@@ -16,17 +16,45 @@
 	var useBlockProps = blockEditor.useBlockProps || function () { return {}; };
 	var ServerSideRender = wp.serverSideRender;
 
-	var componentOptions = [{ value: '', label: '(choose one)' }].concat(
-		Object.keys(P.schema).map(function (k) { return { value: k, label: P.schema[k].label }; })
-	);
+	var componentOptions = [{ value: '', label: '(choose one)' }].concat(P.componentChoices());
+	var itemOptions = P.group.components.map(function (k) { return { value: k, label: P.schema[k].label }; });
+
+	/**
+	 * Controls for one component's options. onValues receives the complete next values.
+	 */
+	function fieldControls(component, values, keyPrefix, onValues) {
+		var controls = [];
+		P.schema[component].fields.forEach(function (f) {
+			if (!P.visible(f, values)) {
+				return;
+			}
+			var value = values[f.name] !== undefined ? values[f.name] : (f['default'] || '');
+			var onChange = function (v) {
+				var next = Object.assign({}, values);
+				next[f.name] = v;
+				onValues(next);
+			};
+			controls.push(f.type === 'text'
+				? el(C.TextControl, { key: keyPrefix + f.name, label: f.label, value: value, placeholder: f.placeholder || '', onChange: onChange })
+				: el(C.SelectControl, { key: keyPrefix + f.name, label: f.label, value: value, options: P.optionsFor(f), onChange: onChange }));
+		});
+		return controls;
+	}
+
+	// Block attributes must not be changed in place: work on copies.
+	function copyItems(items) {
+		return (items || []).map(function (it) {
+			return { component: it.component, values: Object.assign({}, it.values) };
+		});
+	}
 
 	wp.blocks.registerBlockType('agm/component', {
 		apiVersion: 2,
 		title: 'AGM Component',
-		description: 'An address, gathering, link, contact detail or social links from the AGM records.',
+		description: 'An address, gathering, link, contact detail or social links from the AGM records, or a group of them.',
 		category: 'widgets',
 		icon: 'location-alt',
-		keywords: ['agm', 'address', 'gathering', 'giving', 'contact', 'social'],
+		keywords: ['agm', 'address', 'gathering', 'giving', 'contact', 'social', 'group'],
 		attributes: {
 			component: { type: 'string', 'default': '' },
 			values: { type: 'object', 'default': {} },
@@ -44,32 +72,56 @@
 				props.setAttributes({
 					component: nextComponent,
 					values: nextValues,
-					shortcode: nextComponent ? P.build(nextComponent, nextValues) : ''
+					shortcode: nextComponent ? P.buildAny(nextComponent, nextValues) : ''
 				});
 			}
 
 			var controls = [
 				el(C.SelectControl, {
 					key: 'component', label: 'Component', value: component, options: componentOptions,
-					onChange: function (c) { update(c, {}); }
+					onChange: function (c) { update(c, c === 'group' ? { items: [P.newGroupItem()] } : {}); }
 				})
 			];
 
-			if (component && P.schema[component]) {
-				P.schema[component].fields.forEach(function (f) {
-					if (!P.visible(f, values)) {
-						return;
-					}
-					var value = values[f.name] !== undefined ? values[f.name] : (f['default'] || '');
-					var onChange = function (v) {
-						var next = Object.assign({}, values);
-						next[f.name] = v;
-						update(component, next);
+			if (component === 'group') {
+				var items = values.items || [];
+				items.forEach(function (item, i) {
+					var n = i + 1;
+					var setItem = function (nextItem) {
+						var next = copyItems(items);
+						next[i] = nextItem;
+						update('group', { items: next });
 					};
-					controls.push(f.type === 'text'
-						? el(C.TextControl, { key: f.name, label: f.label, value: value, placeholder: f.placeholder || '', onChange: onChange })
-						: el(C.SelectControl, { key: f.name, label: f.label, value: value, options: P.optionsFor(f), onChange: onChange }));
+					var children = [
+						el(C.SelectControl, {
+							key: 'component', label: 'Component ' + n, value: item.component, options: itemOptions,
+							onChange: function (c) { setItem({ component: c, values: {} }); }
+						})
+					].concat(fieldControls(item.component, item.values || {}, 'field-', function (v) {
+						setItem({ component: item.component, values: v });
+					}));
+					if (items.length > 1) {
+						children.push(el(C.Button, {
+							key: 'remove', variant: 'link', isDestructive: true,
+							onClick: function () {
+								var next = copyItems(items);
+								next.splice(i, 1);
+								update('group', { items: next });
+							}
+						}, 'Remove component ' + n));
+					}
+					controls.push(el('div', { key: 'item' + i, className: 'agm-picker-block__item' }, children));
 				});
+				controls.push(el(C.Button, {
+					key: 'add', variant: 'secondary',
+					onClick: function () {
+						var next = copyItems(items);
+						next.push(P.newGroupItem());
+						update('group', { items: next });
+					}
+				}, 'Add component'));
+			} else if (component && P.schema[component]) {
+				controls = controls.concat(fieldControls(component, values, '', function (v) { update(component, v); }));
 			}
 
 			var preview = a.shortcode && ServerSideRender

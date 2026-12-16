@@ -193,7 +193,42 @@ add_action( 'vc_before_init', function () {
 			),
 		),
 	) );
+
+	/*
+	 * AGM Group: a container for the other AGM elements, saved as [agm_group]...[/agm_group].
+	 * Groups already typed inside a Text Block stay text and render as before.
+	 */
+	agm_vc_group_class();
+	vc_map( array(
+		'name'                    => 'AGM Group',
+		'base'                    => 'agm_group',
+		'category'                => $category,
+		'description'             => 'Several AGM components kept together, each on its own line',
+		'as_parent'               => array( 'only' => 'agm_link,agm_address,agm_gathering,agm_contact,agm_social' ),
+		'content_element'         => true,
+		'is_container'            => true,
+		'show_settings_on_create' => false,
+		'controls'                => array( 'move', 'add', 'clone', 'delete' ), // No settings, so no Edit.
+		'js_view'                 => 'VcColumnView',
+		'params'                  => array(),
+	) );
 } );
+
+/**
+ * WPBakery looks up a class named after the shortcode to treat an element as a container.
+ */
+function agm_vc_group_class() {
+	if ( class_exists( 'WPBakeryShortCodesContainer' ) && ! class_exists( 'WPBakeryShortCode_Agm_Group' ) ) {
+		class WPBakeryShortCode_Agm_Group extends WPBakeryShortCodesContainer {
+			/**
+			 * Name the group in the backend editor. WPBakery shows only an icon for containers.
+			 */
+			protected function outputTitle( $title ) {
+				return '<h4 class="wpb_element_title agm-vc-group__title">' . esc_html( $title ) . '</h4>';
+			}
+		}
+	}
+}
 
 /**
  * Shared "Icon" dropdown for every element.

@@ -289,3 +289,8 @@
 .agm-group__item + .agm-group__item {
 	margin-top: 0.25em;
 }
+
+/* In WPBakery's front-end editor each child sits in its own editor wrapper instead. */
+.agm-group--editing > .vc_element + .vc_element {
+	margin-top: 0.25em;
+}

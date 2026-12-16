@@ -9,8 +9,10 @@
 		return;
 	}
 
-	var state = { component: 'link', values: {}, editor: 'content' };
+	// items: the components inside a group, as { component, values }.
+	var state = { component: 'link', values: {}, items: [], editor: 'content' };
 	var overlay = null;
+	var refreshPreview = function () {};
 
 	function el(tag, attrs, children) {
 		var node = document.createElement(tag);
@@ -49,42 +51,109 @@
 		return el('p', { 'class': 'agm-picker__field' }, [el('label', { 'for': id, text: label }), input]);
 	}
 
-	function render() {
-		var dialog = overlay.querySelector('.agm-picker__dialog');
-		dialog.innerHTML = '';
-
-		var compOptions = Object.keys(P.schema).map(function (k) { return { value: k, label: P.schema[k].label }; });
-		var form = el('div', { 'class': 'agm-picker__form' }, [
-			selectField('agm-picker-component', 'Component', compOptions, state.component, function (v) {
-				state.component = v;
-				state.values = {};
-				render();
-			})
-		]);
-
-		P.schema[state.component].fields.forEach(function (f) {
-			if (!P.visible(f, state.values)) {
+	/**
+	 * Inputs for one component's options. Typing in a text field only refreshes the preview,
+	 * so focus stays put; other changes redraw the form, since they can show or hide fields.
+	 */
+	function fieldNodes(component, values, idPrefix) {
+		var nodes = [];
+		P.schema[component].fields.forEach(function (f) {
+			if (!P.visible(f, values)) {
 				return;
 			}
-			var id = 'agm-picker-' + f.name;
-			var value = state.values[f.name] !== undefined ? state.values[f.name] : (f['default'] || '');
+			var id = idPrefix + f.name;
+			var value = values[f.name] !== undefined ? values[f.name] : (f['default'] || '');
 			var onChange = function (v) {
-				state.values[f.name] = v;
-				var keepFocus = f.type === 'text';
-				if (keepFocus) {
-					updatePreview();
+				values[f.name] = v;
+				if (f.type === 'text') {
+					refreshPreview();
 				} else {
 					render();
 				}
 			};
-			form.appendChild(f.type === 'text'
+			nodes.push(f.type === 'text'
 				? textField(id, f.label, value, f.placeholder, onChange)
 				: selectField(id, f.label, P.optionsFor(f), value, onChange));
 		});
+		return nodes;
+	}
+
+	/**
+	 * Group: one fieldset per component, with Remove (when there is more than one) and Add.
+	 */
+	function groupNodes() {
+		var itemOptions = P.group.components.map(function (k) { return { value: k, label: P.schema[k].label }; });
+		var nodes = state.items.map(function (item, i) {
+			var n = i + 1;
+			var prefix = 'agm-picker-item' + i + '-';
+			var children = [
+				el('legend', { text: 'Component ' + n }),
+				selectField(prefix + 'component', 'Component', itemOptions, item.component, function (v) {
+					item.component = v;
+					item.values = {};
+					render();
+				})
+			].concat(fieldNodes(item.component, item.values, prefix));
+			if (state.items.length > 1) {
+				children.push(el('p', { 'class': 'agm-picker__item-actions' }, [
+					el('button', {
+						type: 'button', id: prefix + 'remove', 'class': 'button-link button-link-delete',
+						text: 'Remove component ' + n,
+						onclick: function () {
+							state.items.splice(i, 1);
+							render('agm-picker-add');
+						}
+					})
+				]));
+			}
+			return el('fieldset', { 'class': 'agm-picker__item' }, children);
+		});
+		nodes.push(el('p', { 'class': 'agm-picker__field' }, [
+			el('button', {
+				type: 'button', id: 'agm-picker-add', 'class': 'button', text: 'Add component',
+				onclick: function () {
+					state.items.push(P.newGroupItem());
+					render('agm-picker-item' + (state.items.length - 1) + '-component');
+				}
+			})
+		]));
+		return nodes;
+	}
+
+	function currentShortcode() {
+		return P.buildAny(state.component, state.component === 'group' ? { items: state.items } : state.values);
+	}
+
+	/**
+	 * Draw the dialog. Redrawing replaces every input, so focus returns to the element that had it,
+	 * or to focusId when given.
+	 */
+	function render(focusId) {
+		var dialog = overlay.querySelector('.agm-picker__dialog');
+		var active = document.activeElement;
+		var restoreId = focusId || (active && dialog.contains(active) ? active.id : '');
+		dialog.innerHTML = '';
+
+		if (state.component === 'group' && !state.items.length) {
+			state.items = [P.newGroupItem()];
+		}
+
+		var form = el('div', { 'class': 'agm-picker__form' }, [
+			selectField('agm-picker-component', 'Component', P.componentChoices(), state.component, function (v) {
+				state.component = v;
+				state.values = {};
+				state.items = v === 'group' ? [P.newGroupItem()] : [];
+				render();
+			})
+		]);
+		(state.component === 'group' ? groupNodes() : fieldNodes(state.component, state.values, 'agm-picker-'))
+			.forEach(function (node) {
+				form.appendChild(node);
+			});
 
 		var code = el('code', { 'class': 'agm-picker__code' });
 		var insertBtn = el('button', { type: 'button', 'class': 'button button-primary', text: 'Insert', onclick: function () {
-			var sc = P.build(state.component, state.values);
+			var sc = currentShortcode();
 			if (sc) {
 				insert(sc);
 				close();
@@ -100,12 +169,23 @@
 			insertBtn
 		]));
 
-		function updatePreview() {
-			var sc = P.build(state.component, state.values);
+		refreshPreview = function () {
+			var sc = currentShortcode();
 			code.textContent = sc || 'Choose the required options above.';
 			insertBtn.disabled = !sc;
+		};
+		refreshPreview();
+
+		if (restoreId) {
+			var target = document.getElementById(restoreId);
+			if (target) {
+				target.focus();
+			}
 		}
-		updatePreview();
+	}
+
+	function escapeHtml(text) {
+		return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 	}
 
 	function insert(sc) {
@@ -114,7 +194,11 @@
 			var ed = window.tinymce.get(id);
 			if (ed && !ed.isHidden()) {
 				ed.focus();
-				ed.execCommand('mceInsertContent', false, sc);
+				// A group spans several lines: one paragraph each, so the Visual tab shows them stacked.
+				var html = sc.indexOf('\n') === -1 ? sc : sc.split('\n').map(function (line) {
+					return '<p>' + escapeHtml(line) + '</p>';
+				}).join('');
+				ed.execCommand('mceInsertContent', false, html);
 				return;
 			}
 		}

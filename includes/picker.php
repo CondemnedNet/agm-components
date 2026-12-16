@@ -97,11 +97,14 @@ add_action( 'init', function () {
 } );
 
 /**
- * The block stores the shortcode it built. Only a single AGM component shortcode is accepted.
+ * The block stores the shortcode it built. Only a single AGM component shortcode is accepted,
+ * or an [agm_group] holding nothing but those.
  */
 function agm_render_component_block( $attributes ) {
 	$shortcode = isset( $attributes['shortcode'] ) ? trim( (string) $attributes['shortcode'] ) : '';
-	if ( ! preg_match( '/^\[agm_(link|address|gathering|contact|social)(\s[^\[\]]*)?\]$/', $shortcode ) ) {
+	$single    = '\[agm_(?:link|address|gathering|contact|social)(?:\s[^\[\]]*)?\]';
+	$group     = '\[agm_group\]\s*(?:' . $single . '\s*)+\[\/agm_group\]';
+	if ( ! preg_match( '/^(?:' . $single . '|' . $group . ')$/', $shortcode ) ) {
 		return agm_missing( 'agm/component', 'no component chosen in this block' );
 	}
 	return do_shortcode( $shortcode );

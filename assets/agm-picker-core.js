@@ -81,6 +81,16 @@
 		}
 	};
 
+	/*
+	 * Group: [agm_group] around several components, each on its own line.
+	 * Items are { component, values }, the component one of GROUP.components.
+	 */
+	var GROUP = {
+		label: 'Group (several components)',
+		tag: 'agm_group',
+		components: ['link', 'address', 'gathering', 'contact', 'social']
+	};
+
 	function visible(field, values) {
 		return !field.show || field.show(values || {});
 	}
@@ -122,5 +132,51 @@
 		return '[' + parts.join(' ') + ']';
 	}
 
-	window.AGMPicker = { data: D, schema: SCHEMA, build: build, visible: visible, optionsFor: optionsFor };
+	/**
+	 * Build a group, or '' while it is empty or any item is missing a required choice.
+	 */
+	function buildGroup(items) {
+		items = items || [];
+		if (!items.length) {
+			return '';
+		}
+		var lines = [];
+		for (var i = 0; i < items.length; i++) {
+			var item = items[i] || {};
+			if (GROUP.components.indexOf(item.component) === -1) {
+				return '';
+			}
+			var sc = build(item.component, item.values);
+			if (!sc) {
+				return '';
+			}
+			lines.push(sc);
+		}
+		return '[' + GROUP.tag + ']\n' + lines.join('\n') + '\n[/' + GROUP.tag + ']';
+	}
+
+	/**
+	 * Build any picker choice: a component, or 'group' with values { items: [...] }.
+	 */
+	function buildAny(component, values) {
+		return component === 'group' ? buildGroup((values || {}).items) : build(component, values);
+	}
+
+	/**
+	 * The Component dropdown: every component, then Group.
+	 */
+	function componentChoices() {
+		return Object.keys(SCHEMA).map(function (k) { return { value: k, label: SCHEMA[k].label }; })
+			.concat([{ value: 'group', label: GROUP.label }]);
+	}
+
+	function newGroupItem() {
+		return { component: GROUP.components[0], values: {} };
+	}
+
+	window.AGMPicker = {
+		data: D, schema: SCHEMA, group: GROUP,
+		build: build, buildGroup: buildGroup, buildAny: buildAny,
+		visible: visible, optionsFor: optionsFor, componentChoices: componentChoices, newGroupItem: newGroupItem
+	};
 })();

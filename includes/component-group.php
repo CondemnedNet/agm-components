@@ -14,6 +14,13 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Only shortcodes inside are shown; any other text is ignored.
  */
 add_shortcode( 'agm_group', function ( $atts, $content = '' ) {
+	// WPBakery front-end editor: the content holds WPBakery's own wrapper around each child
+	// (so each one can be edited) and an anchor for new ones. Keep it all as it is.
+	$content = (string) $content;
+	if ( false !== strpos( $content, 'vc_container_anchor' ) || ( function_exists( 'vc_is_page_editable' ) && vc_is_page_editable() ) ) {
+		return '<div class="agm-group agm-group--editing">' . do_shortcode( $content ) . '</div>';
+	}
+
 	$items = '';
 	if ( preg_match_all( '/' . get_shortcode_regex() . '/s', (string) $content, $m ) ) {
 		foreach ( $m[0] as $shortcode ) {

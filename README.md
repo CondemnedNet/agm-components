@@ -7,7 +7,8 @@ way everywhere.
 
 Editors don't need to type shortcodes:
 
-- **WPBakery:** Add Element > AGM Components (link, address, gathering, contact, social).
+- **WPBakery:** Add Element > AGM Components (link, address, gathering, contact, social, and
+  AGM Group, a container for the others).
 - **Classic editor:** an "AGM Component" button beside Add Media builds the shortcode and
   inserts it at the cursor.
 - **Block-based widgets:** an "AGM Component" block with the same choices and a live preview.
@@ -108,6 +109,9 @@ Supported networks: facebook, instagram, youtube, twitter (X), flickr.
 ```
 
 Each shortcode inside goes on its own line; any other text inside is ignored.
+The classic editor button and the widgets block build groups too: choose **Group (several
+components)**, then add and set up each component. In WPBakery, add an **AGM Group** element
+and put AGM elements inside it. A group typed inside a Text Block stays text and still renders.
 
 ### Icons
 

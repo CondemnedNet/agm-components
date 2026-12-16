@@ -94,3 +94,26 @@
 	margin: 0;
 	color: #646970;
 }
+
+/* Group: one box per component */
+
+.agm-picker__item {
+	margin: 0 0 10px;
+	padding: 8px 12px 2px;
+	border: 1px solid #dcdcde;
+}
+
+.agm-picker__item legend {
+	padding: 0 4px;
+	font-weight: 600;
+}
+
+.agm-picker__item-actions {
+	margin: 0 0 8px;
+}
+
+.agm-picker-block__item {
+	margin-bottom: 12px;
+	padding-bottom: 8px;
+	border-bottom: 1px solid #f0f0f1;
+}
