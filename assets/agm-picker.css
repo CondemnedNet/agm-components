@@ -1,0 +1,96 @@
+/* AGM Components picker (admin only): classic editor dialog and widgets block. */
+
+.agm-picker {
+	display: none;
+	position: fixed;
+	inset: 0;
+	z-index: 160000;
+	background: rgba(0, 0, 0, 0.5);
+	align-items: center;
+	justify-content: center;
+}
+
+.agm-picker.is-open {
+	display: flex;
+}
+
+.agm-picker__dialog {
+	width: min(520px, calc(100vw - 32px));
+	max-height: calc(100vh - 64px);
+	overflow: auto;
+	padding: 20px 24px;
+	background: #fff;
+	border-radius: 4px;
+	box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+}
+
+.agm-picker__title {
+	margin: 0 0 12px;
+	font-size: 18px;
+}
+
+.agm-picker__field {
+	margin: 0 0 10px;
+}
+
+.agm-picker__field label {
+	display: block;
+	margin-bottom: 4px;
+	font-weight: 600;
+}
+
+.agm-picker__field select,
+.agm-picker__field input {
+	width: 100%;
+	max-width: none;
+}
+
+.agm-picker__preview {
+	margin: 14px 0 6px;
+}
+
+.agm-picker__code,
+.agm-picker-block__code {
+	display: block;
+	padding: 8px 10px;
+	background: #f6f7f7;
+	border: 1px solid #dcdcde;
+	font-size: 12px;
+	word-break: break-word;
+	white-space: pre-wrap;
+}
+
+.agm-picker__hint {
+	margin: 0 0 12px;
+	color: #646970;
+	font-size: 12px;
+}
+
+.agm-picker__actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: 8px;
+	margin: 0;
+}
+
+.agm-picker-open {
+	margin-left: 4px !important;
+}
+
+/* Widgets block */
+
+.agm-picker-block {
+	padding: 12px;
+	border: 1px dashed #c3c4c7;
+}
+
+.agm-picker-block__controls {
+	margin-top: 12px;
+	padding-top: 12px;
+	border-top: 1px solid #f0f0f1;
+}
+
+.agm-picker-block__empty {
+	margin: 0;
+	color: #646970;
+}

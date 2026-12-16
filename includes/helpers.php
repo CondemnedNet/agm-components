@@ -1,0 +1,215 @@
+<?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Get a published record by slug as a Pods object, or null.
+ * Only published posts are returned: draft, pending, private and trashed records render nothing.
+ */
+function agm_get_record( $kind, $slug ) {
+	$type = agm_pod_name( $kind );
+	$slug = sanitize_title( (string) $slug );
+	if ( ! $type || '' === $slug || ! function_exists( 'pods' ) ) {
+		return null;
+	}
+	$ids = get_posts( array(
+		'post_type'        => $type,
+		'name'             => $slug,
+		'post_status'      => 'publish',
+		'numberposts'      => 1,
+		'fields'           => 'ids',
+		'suppress_filters' => false,
+	) );
+	if ( empty( $ids ) ) {
+		return null;
+	}
+	return agm_get_record_by_id( $kind, $ids[0] );
+}
+
+/**
+ * Get a published record by post ID as a Pods object, or null.
+ */
+function agm_get_record_by_id( $kind, $id ) {
+	$type = agm_pod_name( $kind );
+	$id   = absint( $id );
+	if ( ! $type || ! $id || ! function_exists( 'pods' ) ) {
+		return null;
+	}
+	if ( get_post_type( $id ) !== $type || 'publish' !== get_post_status( $id ) ) {
+		return null;
+	}
+	$pod = pods( $type, $id );
+	return ( $pod && $pod->exists() ) ? $pod : null;
+}
+
+/**
+ * Get the ID of a single related record from a relationship field.
+ * Pods can return an ID, an array of post data, or a list depending on settings.
+ */
+function agm_related_id( $pod, $field ) {
+	$value = $pod->field( $field );
+	if ( empty( $value ) ) {
+		return 0;
+	}
+	if ( is_numeric( $value ) ) {
+		return absint( $value );
+	}
+	if ( is_array( $value ) ) {
+		if ( isset( $value['ID'] ) ) {
+			return absint( $value['ID'] );
+		}
+		$first = reset( $value );
+		if ( is_array( $first ) && isset( $first['ID'] ) ) {
+			return absint( $first['ID'] );
+		}
+		if ( is_numeric( $first ) ) {
+			return absint( $first );
+		}
+	}
+	if ( is_object( $value ) && isset( $value->ID ) ) {
+		return absint( $value->ID );
+	}
+	return 0;
+}
+
+/**
+ * Plain text field value, trimmed.
+ */
+function agm_field( $pod, $field ) {
+	$value = $pod->field( $field );
+	return is_string( $value ) ? trim( $value ) : '';
+}
+
+/**
+ * Normalize a pick-list value: "In Person", "in-person" and "in_person" all become "in_person".
+ */
+function agm_normalize( $value ) {
+	return str_replace( array( ' ', '-' ), '_', strtolower( trim( (string) $value ) ) );
+}
+
+/**
+ * Paragraph text: escaped, line breaks kept.
+ */
+function agm_paragraph( $text ) {
+	return nl2br( esc_html( $text ) );
+}
+
+/**
+ * What to output when a component cannot render.
+ * Visitors get nothing. Logged-in editors get an HTML comment explaining why (view source to see it).
+ */
+function agm_missing( $component, $reason ) {
+	if ( is_user_logged_in() && current_user_can( 'edit_posts' ) ) {
+		return '<!-- ' . esc_html( $component . ': ' . $reason ) . ' -->';
+	}
+	return '';
+}
+
+/**
+ * Pick an allowed value, or fall back to the default.
+ */
+function agm_allowed( $value, $allowed, $default ) {
+	$value = strtolower( trim( (string) $value ) );
+	return in_array( $value, $allowed, true ) ? $value : $default;
+}
+
+/**
+ * True when a URL is a Church Center page, which supports the Church Center modal.
+ */
+function agm_is_church_center( $url ) {
+	$host = wp_parse_url( $url, PHP_URL_HOST );
+	if ( ! $host ) {
+		return false;
+	}
+	$host = strtolower( $host );
+	return 'churchcenter.com' === $host || substr( $host, -strlen( '.churchcenter.com' ) ) === '.churchcenter.com';
+}
+
+/**
+ * Load Planning Center's modal script once.
+ */
+function agm_enqueue_church_center_modal( $in_footer = true ) {
+	if ( wp_script_is( 'church-center-modal', 'enqueued' ) ) {
+		return;
+	}
+	wp_enqueue_script( 'church-center-modal', 'https://js.churchcenter.com/modal/v1', array(), null, $in_footer );
+}
+
+/**
+ * Format a stored time ("11:30:00", "11:30 AM") for display ("11:30 AM").
+ */
+function agm_format_time( $value ) {
+	$value = trim( (string) $value );
+	if ( '' === $value ) {
+		return '';
+	}
+	$ts = strtotime( '1970-01-01 ' . $value . ' UTC' );
+	return false === $ts ? $value : gmdate( 'g:i A', $ts );
+}
+
+/**
+ * Icons. A fixed list (rule 4): an unknown name renders no icon.
+ * Outline icons from Tabler Icons (https://tabler.io/icons), MIT license, see icons-LICENSE.txt.
+ * Tabler name in brackets where it differs. Drawn in the current text color.
+ * Decorative only (aria-hidden), so the text next to an icon must carry the meaning on its own.
+ * To add one: copy the <path> elements from the Tabler outline SVG into a new entry.
+ */
+function agm_icons() {
+	return array(
+		'church'      => '<path d="M3 21l18 0"/><path d="M10 21v-4a2 2 0 0 1 4 0v4"/><path d="M10 5l4 0"/><path d="M12 3l0 5"/><path d="M6 21v-7m-2 2l8 -8l8 8m-2 -2v7"/>', // building-church
+		'map-pin'     => '<path d="M9 11a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/><path d="M17.657 16.657l-4.243 4.243a2 2 0 0 1 -2.827 0l-4.244 -4.243a8 8 0 1 1 11.314 0"/>',
+		'clock'       => '<path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/><path d="M12 7v5l3 3"/>',
+		'calendar'    => '<path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 11h16"/><path d="M11 15h1"/><path d="M12 15v3"/>',
+		'mail'        => '<path d="M3 7a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10"/><path d="M3 7l9 6l9 -6"/>',
+		'phone'       => '<path d="M5 4h4l2 5l-2.5 1.5a11 11 0 0 0 5 5l1.5 -2.5l5 2v4a2 2 0 0 1 -2 2a16 16 0 0 1 -15 -15a2 2 0 0 1 2 -2"/>',
+		'fax'         => '<path d="M17 17h2a2 2 0 0 0 2 -2v-4a2 2 0 0 0 -2 -2h-14a2 2 0 0 0 -2 2v4a2 2 0 0 0 2 2h2"/><path d="M17 9v-4a2 2 0 0 0 -2 -2h-6a2 2 0 0 0 -2 2v4"/><path d="M7 15a2 2 0 0 1 2 -2h6a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2l0 -4"/>', // printer
+		'heart'       => '<path d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/>',
+		'video'       => '<path d="M15 10l4.553 -2.276a1 1 0 0 1 1.447 .894v6.764a1 1 0 0 1 -1.447 .894l-4.553 -2.276v-4"/><path d="M3 8a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2l0 -8"/>',
+		'arrow-right' => '<path d="M5 12l14 0"/><path d="M13 18l6 -6"/><path d="M13 6l6 6"/>',
+		// Social networks, used by agm_social.
+		'facebook'    => '<path d="M7 10v4h3v7h4v-7h3l1 -4h-4v-2a1 1 0 0 1 1 -1h3v-4h-3a5 5 0 0 0 -5 5v2h-3"/>', // brand-facebook
+		'instagram'   => '<path d="M4 8a4 4 0 0 1 4 -4h8a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-8a4 4 0 0 1 -4 -4l0 -8"/><path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/><path d="M16.5 7.5v.01"/>', // brand-instagram
+		'youtube'     => '<path d="M2 8a4 4 0 0 1 4 -4h12a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-12a4 4 0 0 1 -4 -4v-8"/><path d="M10 9l5 3l-5 3l0 -6"/>', // brand-youtube
+		'twitter'     => '<path d="M4 4l11.733 16h4.267l-11.733 -16l-4.267 0"/><path d="M4 20l6.768 -6.768m2.46 -2.46l6.772 -6.772"/>', // brand-x
+		'flickr'      => '<path d="M4 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/><path d="M14 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/>', // brand-flickr
+	);
+}
+
+/**
+ * Names for the WPBakery dropdowns: "Label" => name.
+ */
+function agm_icon_choices() {
+	$choices = array( 'None' => '' );
+	foreach ( array_keys( agm_icons() ) as $name ) {
+		$choices[ ucfirst( str_replace( '-', ' ', $name ) ) ] = $name;
+	}
+	return $choices;
+}
+
+function agm_icon( $name ) {
+	$icons = agm_icons();
+	$name  = strtolower( trim( (string) $name ) );
+	if ( '' === $name || ! isset( $icons[ $name ] ) ) {
+		return '';
+	}
+	return '<svg class="agm-icon agm-icon--' . $name . '" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' . $icons[ $name ] . '</svg>';
+}
+
+/**
+ * Put an icon beside a component's output. $block: true for multi-line output (stacked address,
+ * gathering), so the icon sits at the top of the block. The block form is a full-width wrapper
+ * around an inline-flex group, so the group follows the container's text alignment.
+ * Empty output is returned unwrapped.
+ */
+function agm_with_icon( $html, $name, $block = false ) {
+	$icon = agm_icon( $name );
+	if ( '' === $icon || '' === trim( wp_strip_all_tags( $html, true ) ) ) {
+		return $html;
+	}
+	if ( $block ) {
+		return '<div class="agm-with-icon agm-with-icon--block"><div class="agm-with-icon__inner">' . $icon . '<div class="agm-with-icon__body">' . $html . '</div></div></div>';
+	}
+	return '<span class="agm-with-icon">' . $icon . '<span class="agm-with-icon__body">' . $html . '</span></span>';
+}
+

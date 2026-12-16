@@ -1,0 +1,11 @@
+# Build output
+dist/
+*.zip
+
+# Local settings
+.env
+
+# OS and editor files
+.DS_Store
+.idea/
+.vscode/

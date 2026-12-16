@@ -1,0 +1,291 @@
+/*
+ * AGM Components
+ * Token values are output inline from includes/tokens.php.
+ * The fallbacks after each var() only apply if that output is missing.
+ */
+
+/* ---------- Utilities ---------- */
+
+.agm-sr-only {
+	position: absolute !important;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+/* ---------- Link: inline ----------
+ * Text inherits the surrounding color so it stays readable on light and dark sections.
+ * The underline carries the brand color and marks it as a link.
+ */
+
+.agm-link--inline {
+	color: inherit;
+	text-decoration: underline;
+	text-decoration-color: var(--agm-color-primary, #ff6863);
+	text-decoration-thickness: 2px;
+	text-underline-offset: 3px;
+}
+
+.agm-link--inline:hover,
+.agm-link--inline:focus {
+	text-decoration-color: var(--agm-color-primary-hover, #ff4441);
+	text-decoration-thickness: 3px;
+}
+
+/* ---------- Link: buttons ---------- */
+
+.agm-link[class*="agm-link--button-"] {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--agm-space-sm, 0.5rem);
+	padding: var(--agm-button-padding, 0.75em 1.5em);
+	border: 2px solid transparent;
+	border-radius: var(--agm-radius, 0);
+	font-family: var(--agm-font-family, "Open Sans", Arial, sans-serif);
+	font-weight: var(--agm-button-font-weight, 600);
+	letter-spacing: var(--agm-button-letter-spacing, 0.05em);
+	text-transform: var(--agm-button-text-transform, uppercase);
+	line-height: 1.2;
+	text-decoration: none;
+	cursor: pointer;
+	transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.agm-link--button-primary {
+	background-color: var(--agm-color-primary, #ff6863);
+	border-color: var(--agm-color-primary, #ff6863);
+	color: var(--agm-color-on-primary, #1f1f1f);
+}
+
+.agm-link--button-primary:hover,
+.agm-link--button-primary:focus {
+	background-color: transparent;
+	color: inherit;
+}
+
+.agm-link--button-secondary {
+	background-color: var(--agm-color-secondary, #222222);
+	border-color: var(--agm-color-secondary, #222222);
+	color: var(--agm-color-on-secondary, #ffffff);
+}
+
+.agm-link--button-secondary:hover,
+.agm-link--button-secondary:focus {
+	background-color: var(--agm-color-primary, #ff6863);
+	border-color: var(--agm-color-primary, #ff6863);
+	color: var(--agm-color-on-primary, #1f1f1f);
+}
+
+.agm-link--button-outline {
+	background-color: transparent;
+	border-color: var(--agm-color-primary, #ff6863);
+	color: inherit;
+}
+
+.agm-link--button-outline:hover,
+.agm-link--button-outline:focus {
+	background-color: var(--agm-color-primary, #ff6863);
+	color: var(--agm-color-on-primary, #1f1f1f);
+}
+
+.agm-link:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 3px;
+}
+
+/* ---------- Address ---------- */
+
+.agm-address__lines {
+	font-style: normal;
+	margin: 0;
+	line-height: 1.5;
+}
+
+.agm-address__action {
+	margin: var(--agm-space-sm, 0.5rem) 0 0;
+}
+
+.agm-address__directions {
+	color: inherit;
+	text-decoration: underline;
+	text-decoration-color: var(--agm-color-primary, #ff6863);
+	text-decoration-thickness: 2px;
+	text-underline-offset: 3px;
+}
+
+.agm-address__note {
+	margin-top: var(--agm-space-md, 1rem);
+}
+
+.agm-address__note p {
+	margin: 0;
+}
+
+.agm-address__heading {
+	font-weight: 600;
+	margin-bottom: var(--agm-space-xs, 0.25rem) !important;
+}
+
+/* ---------- Contact ---------- */
+
+.agm-contact a.agm-contact__value {
+	color: inherit;
+	text-decoration: underline;
+	text-decoration-color: var(--agm-color-primary, #ff6863);
+	text-decoration-thickness: 2px;
+	text-underline-offset: 3px;
+}
+
+.agm-contact__label {
+	font-weight: 600;
+}
+
+/* ---------- Gathering ---------- */
+
+.agm-gathering p {
+	margin: 0;
+}
+
+.agm-gathering__name {
+	font-weight: 600;
+}
+
+
+.agm-gathering--card {
+	padding: var(--agm-space-lg, 1.5rem);
+	border: 1px solid var(--agm-color-border, #e4e4e4);
+	border-left: 3px solid var(--agm-color-primary, #ff6863);
+	border-radius: var(--agm-radius, 0);
+}
+
+.agm-gathering--card .agm-gathering__when {
+	margin-bottom: var(--agm-space-sm, 0.5rem);
+}
+
+.agm-gathering__where + .agm-gathering__where {
+	margin-top: var(--agm-space-xs, 0.25rem);
+}
+
+.agm-gathering__summary {
+	margin-top: var(--agm-space-sm, 0.5rem) !important;
+}
+
+/* ---------- Icons ----------
+ * Sized to the text around them. Icons beside a component use the brand color;
+ * icons inside a link or button use the link's own text color.
+ * Alignment: nothing here sets text-align. Inline groups and the inner group of a block
+ * are inline-flex, so they follow the container's left, center or right alignment.
+ */
+
+.agm-icon {
+	width: 1.1em;
+	height: 1.1em;
+	flex: none;
+	vertical-align: -0.15em;
+}
+
+.agm-with-icon,
+.agm-with-icon__inner {
+	display: inline-flex;
+	gap: 0.5em;
+	max-width: 100%;
+}
+
+.agm-with-icon {
+	align-items: center;
+}
+
+.agm-with-icon--block {
+	display: block;
+}
+
+.agm-with-icon__inner {
+	align-items: flex-start;
+}
+
+.agm-with-icon__inner > .agm-icon {
+	margin-top: 0.3em;
+}
+
+.agm-with-icon > .agm-icon,
+.agm-with-icon__inner > .agm-icon {
+	color: var(--agm-color-primary, #ff6863);
+}
+
+.agm-with-icon__body {
+	min-width: 0;
+}
+
+/* Buttons space the icon with their own gap; inline links need a margin. */
+.agm-link--inline > .agm-icon {
+	margin-right: 0.35em;
+}
+
+/* ---------- Social ----------
+ * Inline row that follows the container's alignment. Links take the surrounding text color.
+ */
+
+.agm-social {
+	display: inline-flex;
+	flex-wrap: wrap;
+	gap: 0.75em 1em;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.agm-social__item {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.agm-social__link {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4em;
+	color: inherit;
+	text-decoration: none;
+}
+
+.agm-social--icons .agm-icon {
+	width: 1.4em;
+	height: 1.4em;
+}
+
+.agm-social__link:hover,
+.agm-social__link:focus {
+	color: var(--agm-color-primary, #ff6863);
+}
+
+.agm-social__link:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 3px;
+}
+
+/* ---------- Headings next to components ----------
+ * Titles stay in the page content as headings (h1 to h6), sized by the theme.
+ * A heading directly above a component keeps close to it; the gap goes after the component.
+ * !important because themes often set heading margins with stronger selectors.
+ * Browsers without :has() keep the theme's own spacing.
+ */
+
+:is(h1, h2, h3, h4, h5, h6):has(+ :is(.agm-social, .agm-address, .agm-address__directions, .agm-contact, .agm-gathering, .agm-link, .agm-with-icon, .agm-group)) {
+	margin-bottom: 0.25em !important;
+}
+
+:is(.agm-social, .agm-address, .agm-address__directions, .agm-contact, .agm-gathering, .agm-link, .agm-with-icon, .agm-group) + :is(h1, h2, h3, h4, h5, h6) {
+	margin-top: 1.5em !important;
+}
+
+/* ---------- Group ---------- */
+
+.agm-group__item + .agm-group__item {
+	margin-top: 0.25em;
+}
