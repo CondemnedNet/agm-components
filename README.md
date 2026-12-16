@@ -23,9 +23,14 @@ The design spec lives outside this repo, in the church's technology project.
 
 - WordPress 6.0+, PHP 7.4+
 - **Pods** (required): pods `agm_links`, `agm_locations`, `agm_gatherings` and the settings pod
-  `agm_settings`. An admin notice appears if Pods is not active.
+  `agm_settings`. An admin notice appears if Pods is not active. The plugin defines these pods and
+  their fields itself (`includes/schema.php`), so a fresh site needs nothing set up in Pods Admin.
+  Where a pod already exists in the database (made in Pods Admin, as on the live site), that one is
+  used and the plugin only adds fields it has introduced since (the Social network field).
+  `wp eval 'print_r( agm_schema_status() );'` shows which source each pod comes from.
 - **WPBakery** (optional): only needed for the AGM Components elements.
-- Built for the **Osmosis** theme: colors, font and social URLs are read from its Theme Options.
+- Built for the **Osmosis** theme: colors and font are read from its Theme Options, and so are social
+  URLs for any network without an AGM Link (see `[agm_social]`).
   With another theme the built-in defaults apply.
 
 ## Shortcodes
@@ -85,7 +90,7 @@ The full option lists are in the docblocks at the top of each file in `includes/
 | `label`  | optional text shown before the value                                |
 | `icon`   | optional icon name, e.g. `mail` or `phone`                          |
 
-### `[agm_social]` — social profile links from Theme Options
+### `[agm_social]` — social profile links
 
 ```
 [agm_social networks="facebook,instagram,youtube" display="icons"]
@@ -98,6 +103,49 @@ The full option lists are in the docblocks at the top of each file in `includes/
 | `open`     | `same` (default), `new-tab`                                            |
 
 Supported networks: facebook, instagram, youtube, twitter (X), flickr.
+
+Where the URLs come from: an AGM Link with **Social network** set (in its "Social profile" box) is
+the church's profile on that network; its Destination URL is used, and its Default Label becomes the
+visible text. A network with no such published link falls back to the URL in the Osmosis Theme
+Options. The Social network field is registered by the plugin, so there is nothing to add in Pods Admin.
+
+## Moving the pod definitions into the plugin
+
+Stage 1 (this version): the plugin defines the pods, but a pod that exists in the database wins.
+Stage 2 removes the database copies so the plugin's definitions are the only ones. Records, field
+values and AGM Settings are untouched: they are stored under the same names either way. Rehearsed on
+the local copy of the live site; every record, setting, rendered component and page came out identical.
+
+Steps on a site running this version:
+
+1. Take a full database backup.
+2. Delete the four pod definitions **with this plugin switched off for the command**, and without
+   deleting content. With the plugin on, Pods tries to delete the plugin's Social network field too,
+   fails partway with "Field not found", and leaves AGM Links without its database fields:
+
+   ```
+   wp --skip-plugins=agm-components eval 'foreach ( array( "agm_links", "agm_locations", "agm_gatherings", "agm_settings" ) as $n ) { var_dump( pods_api()->delete_pod( array( "name" => $n ), false, false ) ); }'
+   ```
+
+   Without WP-CLI (not rehearsed): switch the plugin off, delete each pod in Pods Admin without
+   deleting its content, then switch the plugin back on. Pages show nothing for the AGM components
+   while it is off, so do it quickly or out of hours.
+3. Clear the Pods cache (Pods Admin > Settings > Clear Pods Cache), or settings such as Quick Edit
+   keep their old values.
+4. Check: `wp eval 'print_r( agm_schema_status() );'` shows `plugin` for all four, and Pods Admin
+   lists them as "Code". Open a gathering (Location and Online Link still selected) and AGM Settings.
+
+After stage 2, change the pods in `includes/schema.php`, not in Pods Admin (Pods Admin lists them as
+"Code"). Pods' dotted lookups through a relationship (`location.city`, magic tags
+like `{@location.city}`) do not work on code-defined fields; nothing on the site uses them.
+
+## Where used
+
+**AGM Components > Where Used** lists every AGM record and the pages, posts (drafts and private ones
+included) and widgets that use it, plus problems: references to a slug with no record, references to
+unpublished records, and two published links set to the same social network. Each AGM record's edit
+screen also has a **Where used** box. Shortcodes find records by slug, so check here before renaming one.
+Not scanned: Slider Revolution slides, theme options and other plugins' settings.
 
 ### `[agm_group]` — several components as one unit
 

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: AGM Components
  * Description: Reusable display components for AGM content stored in Pods (links, locations, gatherings). Use the shortcodes or the "AGM Components" elements in WPBakery. See the AGM Component Library page for examples.
- * Version: 0.9.2
+ * Version: 0.9.3
  * Requires at least: 6.0
  * Requires PHP: 7.4
  * Requires Plugins: pods
@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'AGM_COMPONENTS_VERSION', '0.9.2' );
+define( 'AGM_COMPONENTS_VERSION', '0.9.3' );
 define( 'AGM_COMPONENTS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'AGM_COMPONENTS_URL', plugin_dir_url( __FILE__ ) );
 
@@ -31,6 +31,7 @@ function agm_pod_name( $kind ) {
 
 require_once AGM_COMPONENTS_DIR . 'includes/helpers.php';
 require_once AGM_COMPONENTS_DIR . 'includes/tokens.php';
+require_once AGM_COMPONENTS_DIR . 'includes/schema.php';
 require_once AGM_COMPONENTS_DIR . 'includes/component-link.php';
 require_once AGM_COMPONENTS_DIR . 'includes/component-address.php';
 require_once AGM_COMPONENTS_DIR . 'includes/component-gathering.php';
@@ -39,6 +40,8 @@ require_once AGM_COMPONENTS_DIR . 'includes/component-social.php';
 require_once AGM_COMPONENTS_DIR . 'includes/component-group.php';
 require_once AGM_COMPONENTS_DIR . 'includes/wpbakery.php';
 require_once AGM_COMPONENTS_DIR . 'includes/picker.php';
+require_once AGM_COMPONENTS_DIR . 'includes/usage.php';
+require_once AGM_COMPONENTS_DIR . 'includes/admin-menu.php';
 
 /* Styles */
 add_action( 'wp_enqueue_scripts', function () {

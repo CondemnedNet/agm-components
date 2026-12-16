@@ -41,6 +41,40 @@
 		return controls;
 	}
 
+	/*
+	 * One inserter entry per component (block variations): the same block, opened with that
+	 * component already chosen. The general "AGM Component" entry stays as well.
+	 */
+	var VARIATIONS = [
+		{ component: 'link', title: 'AGM Link', icon: 'admin-links', keywords: ['giving', 'button', 'livestream'],
+			description: 'A link or button from AGM Links, such as giving or the livestream.' },
+		{ component: 'address', title: 'AGM Address', icon: 'location', keywords: ['location', 'directions', 'map'],
+			description: 'An address from AGM Locations, with an optional directions link.' },
+		{ component: 'gathering', title: 'AGM Gathering', icon: 'clock', keywords: ['service', 'worship', 'time'],
+			description: 'A service or meeting time from AGM Gatherings.' },
+		{ component: 'contact', title: 'AGM Contact', icon: 'phone', keywords: ['phone', 'email', 'mailing address'],
+			description: 'Phone, email, mailing address or another detail from AGM Settings.' },
+		{ component: 'social', title: 'AGM Social', icon: 'share', keywords: ['facebook', 'instagram', 'youtube'],
+			description: 'Social profile links from AGM Links, or Theme Options.' },
+		{ component: 'group', title: 'AGM Group', icon: 'excerpt-view', keywords: ['several', 'together'],
+			description: 'Several AGM components kept together, each on its own line.' }
+	].map(function (v) {
+		var values = v.component === 'group' ? { items: [P.newGroupItem()] } : {};
+		return {
+			name: v.component,
+			title: v.title,
+			description: v.description,
+			icon: v.icon,
+			keywords: ['agm'].concat(v.keywords),
+			scope: ['inserter'],
+			// Components that need no choices (Social) render as soon as they are added.
+			attributes: { component: v.component, values: values, shortcode: P.buildAny(v.component, values) },
+			isActive: function (blockAttributes, variationAttributes) {
+				return blockAttributes.component === variationAttributes.component;
+			}
+		};
+	});
+
 	// Block attributes must not be changed in place: work on copies.
 	function copyItems(items) {
 		return (items || []).map(function (it) {
@@ -52,7 +86,7 @@
 		apiVersion: 2,
 		title: 'AGM Component',
 		description: 'An address, gathering, link, contact detail or social links from the AGM records, or a group of them.',
-		category: 'widgets',
+		category: 'agm', // Registered in includes/picker.php, first in Browse all.
 		icon: 'location-alt',
 		keywords: ['agm', 'address', 'gathering', 'giving', 'contact', 'social', 'group'],
 		attributes: {
@@ -61,6 +95,7 @@
 			shortcode: { type: 'string', 'default': '' }
 		},
 		supports: { html: false },
+		variations: VARIATIONS,
 
 		edit: function (props) {
 			var a = props.attributes;

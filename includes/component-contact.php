@@ -75,7 +75,7 @@ function agm_render_contact( $item, $args ) {
 	switch ( $item ) {
 		case 'phone':
 			$phone = agm_setting( 'main_phone' );
-			if ( '' === $phone ) {
+			if ( ! preg_match( '/\d/', $phone ) ) { // Empty, or a leftover like "() -".
 				return '';
 			}
 			return sprintf( '<a class="agm-contact__value" href="%s">%s</a>', esc_attr( agm_tel_url( $phone ) ), esc_html( $phone ) );
@@ -83,7 +83,7 @@ function agm_render_contact( $item, $args ) {
 		case 'fax':
 			// Plain text: a fax number is not something a visitor can call from the page.
 			$fax = agm_setting( 'fax' );
-			return '' === $fax ? '' : '<span class="agm-contact__value">' . esc_html( $fax ) . '</span>';
+			return ! preg_match( '/\d/', $fax ) ? '' : '<span class="agm-contact__value">' . esc_html( $fax ) . '</span>';
 
 		case 'email':
 			$email = sanitize_email( agm_setting( 'public_email' ) );

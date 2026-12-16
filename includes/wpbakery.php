@@ -170,13 +170,13 @@ add_action( 'vc_before_init', function () {
 		'name'        => 'AGM Social',
 		'base'        => 'agm_social',
 		'category'    => $category,
-		'description' => 'Social profile links from Theme Options',
+		'description' => 'Social profile links from AGM Links (or Theme Options)',
 		'params'      => array(
 			array(
 				'type'        => 'textfield',
 				'heading'     => 'Networks',
 				'param_name'  => 'networks',
-				'description' => 'Optional, comma-separated, sets the order, e.g. facebook,instagram,youtube. Leave empty for every network with a URL in Theme Options.',
+				'description' => 'Optional, comma-separated, sets the order, e.g. facebook,instagram,youtube. Leave empty for every network with a URL (AGM Links, or Theme Options).',
 				'admin_label' => true,
 			),
 			array(

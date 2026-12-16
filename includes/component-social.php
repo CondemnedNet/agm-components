@@ -6,15 +6,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * [agm_social networks="facebook,instagram,youtube" display="icons"]
  *
- * Social profile links. The URLs are read from the theme's own settings (single source),
- * through an adapter, so a theme change only needs a new adapter.
+ * Social profile links. For each network the URL comes from a published AGM Link whose
+ * "Social network" is set to it (the canonical source); a network with no such link falls back
+ * to the theme's own settings, through an adapter.
  *
  * networks  optional comma-separated list, also sets the order
  *           (default: every supported network that has a URL)
  * display   icons | text | both   (default icons; icons always carry a hidden text label)
  * open      same | new-tab   (default same)
  *
- * A network without a valid URL in the theme settings renders nothing.
+ * The visible label is the AGM Link's Default Label, else the network's name.
+ * A network without a valid URL in either place renders nothing.
  * Supported networks: see agm_social_networks().
  */
 add_shortcode( 'agm_social', function ( $atts ) {
@@ -41,8 +43,58 @@ function agm_social_networks() {
 	);
 }
 
+// The "Social network" field on AGM Links is defined in includes/schema.php.
+
 /**
- * Social URLs from the active theme: network => URL. Only valid http(s) URLs are returned.
+ * Social profiles from AGM Links: network => [ 'id' => post ID, 'url' => ..., 'label' => Default Label ].
+ * Published links only, in menu order; if two links name the same network, the first wins.
+ */
+function agm_social_record_links() {
+	static $out = null;
+	if ( null !== $out ) {
+		return $out;
+	}
+	$out = array();
+	if ( ! function_exists( 'pods' ) ) {
+		return $out;
+	}
+	$ids = get_posts( array(
+		'post_type'        => agm_pod_name( 'link' ),
+		'post_status'      => 'publish',
+		'numberposts'      => -1,
+		'fields'           => 'ids',
+		'meta_query'       => array(
+			array(
+				'key'     => 'social_network',
+				'value'   => '',
+				'compare' => '!=',
+			),
+		),
+		'orderby'          => array( 'menu_order' => 'ASC', 'ID' => 'ASC' ),
+		'suppress_filters' => false,
+	) );
+	$supported = agm_social_networks();
+	foreach ( $ids as $id ) {
+		$pod = agm_get_record_by_id( 'link', $id );
+		if ( ! $pod ) {
+			continue;
+		}
+		$network = strtolower( trim( (string) $pod->field( 'social_network' ) ) );
+		if ( ! isset( $supported[ $network ] ) || isset( $out[ $network ] ) ) {
+			continue;
+		}
+		$out[ $network ] = array(
+			'id'    => (int) $id,
+			'url'   => agm_field( $pod, 'destination_url' ),
+			'label' => agm_field( $pod, 'default_label' ),
+		);
+	}
+	return $out;
+}
+
+/**
+ * Social URLs: network => URL. AGM Links first, then the active theme's settings for any
+ * network without a link. Only valid http(s) URLs are returned.
  * Filter 'agm_social_links' to override or to support another theme.
  */
 function agm_social_links() {
@@ -56,6 +108,10 @@ function agm_social_links() {
 		if ( is_array( $options ) && ! empty( $options['social_options'] ) && is_array( $options['social_options'] ) ) {
 			$raw = $options['social_options'];
 		}
+	}
+
+	foreach ( agm_social_record_links() as $network => $record ) {
+		$raw[ $network ] = $record['url'];
 	}
 
 	$raw   = apply_filters( 'agm_social_links', $raw );
@@ -85,7 +141,8 @@ function agm_render_social( $args ) {
 		if ( ! isset( $supported[ $network ], $links[ $network ] ) ) {
 			continue;
 		}
-		$label = $supported[ $network ];
+		$records = agm_social_record_links();
+		$label   = ! empty( $records[ $network ]['label'] ) ? $records[ $network ]['label'] : $supported[ $network ];
 
 		$inner = '';
 		if ( 'text' !== $display ) {
@@ -111,7 +168,7 @@ function agm_render_social( $args ) {
 	}
 
 	if ( '' === $items ) {
-		return agm_missing( 'agm_social', 'no social links with a URL in the theme settings' );
+		return agm_missing( 'agm_social', 'no social links with a URL in AGM Links or the theme settings' );
 	}
 	return '<ul class="agm-social agm-social--' . $display . '">' . $items . '</ul>';
 }

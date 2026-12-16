@@ -77,6 +77,23 @@ add_action( 'admin_enqueue_scripts', function ( $hook ) {
 
 /* ---------- Block (block-based widgets screen) ---------- */
 
+/**
+ * "AGM Components" category, first in the block inserter's Browse all view.
+ */
+add_filter( 'block_categories_all', function ( $categories ) {
+	foreach ( $categories as $category ) {
+		if ( isset( $category['slug'] ) && 'agm' === $category['slug'] ) {
+			return $categories;
+		}
+	}
+	array_unshift( $categories, array(
+		'slug'  => 'agm',
+		'title' => 'AGM Components',
+		'icon'  => null,
+	) );
+	return $categories;
+} );
+
 add_action( 'init', function () {
 	if ( ! function_exists( 'register_block_type' ) ) {
 		return;
@@ -86,6 +103,7 @@ add_action( 'init', function () {
 
 	register_block_type( 'agm/component', array(
 		'api_version'     => 2,
+		'category'        => 'agm',
 		'editor_style'    => 'agm-components-editor',
 		'attributes'      => array(
 			'component' => array( 'type' => 'string', 'default' => '' ),
