@@ -6,6 +6,8 @@
  * Requires at least: 6.0
  * Requires PHP: 7.4
  * Requires Plugins: pods
+ * License: MIT
+ * License URI: https://opensource.org/license/mit
  * Text Domain: agm-components
  */
 

@@ -220,3 +220,8 @@ left out of the zip.
 
 The zip's top-level folder must stay `agm-components/`. WordPress uses it to recognize the
 installed plugin and offer the replacement.
+
+## License
+
+MIT, see `LICENSE`. Use it, change it and share it freely; keep the copyright notice.
+The bundled Tabler Icons are also MIT (`icons-LICENSE.txt`).
