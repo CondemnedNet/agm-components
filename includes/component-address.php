@@ -124,6 +124,14 @@ function agm_render_address( $pod, $args = array() ) {
 		$lines[] = esc_html( $city_line );
 	}
 
+	if ( 'stacked' === $format && agm_inline_context() ) {
+		$html = '<span class="agm-address agm-address--stacked"><span class="agm-address__lines agm-address__lines--inline">' . implode( '<br>', $lines ) . '</span>';
+		if ( $dir_html ) {
+			$html .= '<br>' . $dir_html;
+		}
+		return $html . '</span>';
+	}
+
 	$html  = '<div class="agm-address agm-address--' . $format . '">';
 	$html .= '<address class="agm-address__lines">' . implode( '<br>', $lines ) . '</address>';
 

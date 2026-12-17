@@ -53,7 +53,9 @@ To update, upload the new zip the same way and choose **Replace current with upl
 
 ## Content types
 
-Shortcodes find records by their slug. Fields marked * are required.
+Shortcodes find records by their slug. Slugs use dashes (`giving-online`, not `giving_online`):
+underscores become dashes when a published record is saved, and a shortcode key written with
+underscores still finds its record. Fields marked * are required.
 
 | Pod              | Fields                                                                                  |
 |------------------|-----------------------------------------------------------------------------------------|
@@ -161,6 +163,14 @@ Put each shortcode inside on its own line. Any other text inside the group is ig
 In the classic editor button and the block, choose **Group (several components)**, then add and
 set up each component. In WPBakery, add an **AGM Group** element and put AGM elements inside it.
 A group typed inside a Text Block also renders.
+
+### Inside Osmosis theme elements
+
+AGM shortcodes also work inside the content of these Osmosis elements, which don't run shortcodes
+themselves: Icon Box, Callout, Promo, Quote, Slogan and List. There, `[agm_address format="stacked"]`
+and `[agm_contact item="mailing-address" format="stacked"]` render as lines in the element's
+paragraph, like typed text. Gathering cards, social links and groups are blocks, so they don't sit
+well inside those elements. Add more element tags with the `agm_theme_content_tags` filter.
 
 ### Icons
 

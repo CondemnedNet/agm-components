@@ -107,6 +107,10 @@
 	line-height: 1.5;
 }
 
+.agm-address__lines--inline {
+	line-height: inherit;
+}
+
 .agm-address__action {
 	margin: var(--agm-space-sm, 0.5rem) 0 0;
 }

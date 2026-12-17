@@ -109,6 +109,9 @@ function agm_render_contact( $item, $args ) {
 			$city_line = implode( ', ', array_filter( array( $city, trim( $state . ' ' . $zip ) ) ) );
 			$parts     = array_filter( array( $line1, $line2, $city_line ) );
 			$format    = agm_allowed( $args['format'], array( 'inline', 'stacked' ), 'inline' );
+			if ( 'stacked' === $format && agm_inline_context() ) {
+				return '<span class="agm-contact__value agm-address__lines agm-address__lines--inline">' . implode( '<br>', array_map( 'esc_html', $parts ) ) . '</span>';
+			}
 			if ( 'stacked' === $format ) {
 				return '<address class="agm-contact__value agm-address__lines">' . implode( '<br>', array_map( 'esc_html', $parts ) ) . '</address>';
 			}

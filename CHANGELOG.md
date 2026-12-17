@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.4
+
+- Record slugs (AGM Links, Locations and Gatherings) always use dashes: underscores become dashes when a published record is saved. Shortcode keys work in either form, so `key="giving_online"` keeps finding the record after it becomes `giving-online`.
+- Where Used lists record slugs that still have underscores and shortcode keys written with underscores, as things to tidy up (they still render).
+- Osmosis theme elements: AGM shortcodes inside an Icon Box, Callout, Promo, Quote, Slogan or List now render instead of showing as raw text (those elements don't run shortcodes in their content). Inside them, a stacked address or mailing address renders as lines in the element's own paragraph, so it looks like typed text. Other shortcodes in those elements are left as before. ([#1](https://github.com/CondemnedNet/agm-components/issues/1))
+
 ## 0.9.3
 
 - wp-admin: one **AGM Components** menu holds Gatherings, Links, Locations, Settings and Where Used (they were three top-level menus plus items under Settings and Tools). The old Settings > AGM Settings address redirects.

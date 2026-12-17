@@ -153,7 +153,8 @@ function agm_usage_places() {
 
 /**
  * Usage, indexed:
- *   refs[ kind ][ slug ][ place id ] = [ 'place' => ..., 'count' => n ]
+ *   refs[ kind ][ slug ][ place id ] = [ 'place' => ..., 'count' => n ]   (slug in dashed form)
+ *   underscored[ kind ][ key as written ][ place id ] = same, for keys written with underscores
  *   other[ label ][ place id ]       = [ 'place' => ..., 'count' => n ]   (contact, social, group)
  */
 function agm_usage_index() {
@@ -162,15 +163,26 @@ function agm_usage_index() {
 		return $index;
 	}
 	$index = array(
-		'refs'  => array(),
-		'other' => array(),
+		'refs'        => array(),
+		'underscored' => array(),
+		'other'       => array(),
 	);
 	$map = agm_usage_reference_attrs();
 	foreach ( agm_usage_places() as $place_id => $place ) {
 		foreach ( $place['shortcodes'] as $sc ) {
 			if ( isset( $map[ $sc['tag'] ] ) ) {
 				list( $kind, $attr ) = $map[ $sc['tag'] ];
-				$slug   = isset( $sc['atts'][ $attr ] ) ? sanitize_title( $sc['atts'][ $attr ] ) : '';
+				$raw  = isset( $sc['atts'][ $attr ] ) ? sanitize_title( $sc['atts'][ $attr ] ) : '';
+				$slug = agm_slug( $raw );
+				if ( $raw !== $slug ) {
+					if ( ! isset( $index['underscored'][ $kind ][ $raw ][ $place_id ] ) ) {
+						$index['underscored'][ $kind ][ $raw ][ $place_id ] = array(
+							'place' => $place,
+							'count' => 0,
+						);
+					}
+					$index['underscored'][ $kind ][ $raw ][ $place_id ]['count']++;
+				}
 				$bucket = &$index['refs'][ $kind ][ $slug ];
 			} else {
 				$label = '[' . $sc['tag'] . ']';
@@ -193,7 +205,7 @@ function agm_usage_index() {
 }
 
 /**
- * AGM records of one kind, any status but trash: slug => WP_Post.
+ * AGM records of one kind, any status but trash: slug (dashed form) => WP_Post.
  */
 function agm_usage_records( $kind ) {
 	$out   = array();
@@ -206,7 +218,10 @@ function agm_usage_records( $kind ) {
 	) );
 	foreach ( $posts as $post ) {
 		if ( '' !== $post->post_name ) {
-			$out[ $post->post_name ] = $post;
+			$slug = agm_slug( $post->post_name );
+			if ( ! isset( $out[ $slug ] ) || false === strpos( $post->post_name, '_' ) ) {
+				$out[ $slug ] = $post;
+			}
 		}
 	}
 	return $out;
@@ -285,13 +300,31 @@ function agm_usage_render_page() {
 			$problems[] = '<tr><td>' . esc_html( $title ) . '</td><td><code>' . esc_html( $slug ) . '</code></td><td>' . esc_html( $reason ) . '</td><td>' . agm_usage_places_html( $uses ) . '</td></tr>';
 		}
 
+		// Keys written with underscores: they still work, but slugs use dashes.
+		if ( ! empty( $index['underscored'][ $kind ] ) ) {
+			foreach ( $index['underscored'][ $kind ] as $raw => $uses ) {
+				$problems[] = '<tr><td>' . esc_html( $title ) . '</td><td><code>' . esc_html( $raw ) . '</code></td><td>'
+					. esc_html( 'written with underscores; it still works, but change it to ' . agm_slug( $raw ) )
+					. '</td><td>' . agm_usage_places_html( $uses ) . '</td></tr>';
+			}
+		}
+
+		// Records whose slug still has underscores (saved before dashes were enforced).
+		foreach ( $records as $slug => $post ) {
+			if ( false !== strpos( $post->post_name, '_' ) ) {
+				$problems[] = '<tr><td>' . esc_html( $title ) . '</td><td><code>' . esc_html( $post->post_name ) . '</code></td><td>'
+					. esc_html( 'record slug has underscores; it becomes ' . $slug . ' the next time the record is saved while published, and existing shortcodes keep working' )
+					. '</td><td><span class="description">Open the record and click Update.</span></td></tr>';
+			}
+		}
+
 		// Two published links for the same social network: [agm_social] uses only the first.
 		if ( 'link' === $kind ) {
 			$by_network = array();
 			foreach ( $records as $slug => $post ) {
 				$network = (string) get_post_meta( $post->ID, 'social_network', true );
 				if ( '' !== $network && 'publish' === $post->post_status ) {
-					$by_network[ $network ][] = $slug;
+					$by_network[ $network ][] = $post->post_name;
 				}
 			}
 			$used_links = agm_social_record_links();
@@ -316,7 +349,7 @@ function agm_usage_render_page() {
 			if ( '' === $used ) {
 				$used = '<span class="description">Not used</span>';
 			}
-			$rows  .= '<tr><td><strong>' . $name . '</strong>' . $status . '</td><td><code>' . esc_html( $slug ) . '</code></td><td>' . $used . '</td></tr>';
+			$rows  .= '<tr><td><strong>' . $name . '</strong>' . $status . '</td><td><code>' . esc_html( $post->post_name ) . '</code></td><td>' . $used . '</td></tr>';
 		}
 		if ( '' === $rows ) {
 			$rows = '<tr><td colspan="3"><span class="description">No records.</span></td></tr>';
@@ -338,7 +371,7 @@ function agm_usage_render_page() {
 
 	echo '<h2>Problems</h2>';
 	if ( $problems ) {
-		echo '<p>These render nothing for visitors (logged-in editors see an HTML comment explaining why).</p>';
+		echo '<p>Unless the Why column says it still works, these render nothing for visitors (logged-in editors see an HTML comment explaining why).</p>';
 		echo '<table class="widefat striped agm-usage"><thead><tr><th>Kind</th><th>Slug (key)</th><th>Why</th><th>Used in</th></tr></thead><tbody>'
 			. implode( '', $problems ) . '</tbody></table>'; // Built from escaped parts above.
 	} else {
@@ -366,7 +399,8 @@ add_action( 'add_meta_boxes', function () {
 function agm_usage_render_box( $post, $box ) {
 	$kind  = $box['args']['kind'];
 	$index = agm_usage_index();
-	$uses  = ( '' !== $post->post_name && isset( $index['refs'][ $kind ][ $post->post_name ] ) ) ? $index['refs'][ $kind ][ $post->post_name ] : array();
+	$slug  = agm_slug( $post->post_name );
+	$uses  = ( '' !== $slug && isset( $index['refs'][ $kind ][ $slug ] ) ) ? $index['refs'][ $kind ][ $slug ] : array();
 
 	$social = agm_usage_social_html( $post );
 	if ( $uses ) {

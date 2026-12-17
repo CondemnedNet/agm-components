@@ -4,28 +4,69 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
+ * True while AGM shortcodes render where only inline markup fits, such as inside a theme element
+ * that wraps its content in a paragraph (includes/theme-osmosis.php). Components that can, then
+ * use spans and <br> instead of blocks. Pass true or false to switch it; returns the old value.
+ */
+function agm_inline_context( $set = null ) {
+	static $on = false;
+	if ( null === $set ) {
+		return $on;
+	}
+	$old = $on;
+	$on  = (bool) $set;
+	return $old;
+}
+
+/**
+ * A record slug in its canonical form: sanitized, with dashes instead of underscores.
+ */
+function agm_slug( $slug ) {
+	return str_replace( '_', '-', sanitize_title( (string) $slug ) );
+}
+
+/**
  * Get a published record by slug as a Pods object, or null.
  * Only published posts are returned: draft, pending, private and trashed records render nothing.
+ * Slugs use dashes (see agm_enforce_slug_dashes). A key written with underscores still finds its
+ * record, and so does a dashed key for a record whose slug still has underscores.
  */
 function agm_get_record( $kind, $slug ) {
 	$type = agm_pod_name( $kind );
-	$slug = sanitize_title( (string) $slug );
-	if ( ! $type || '' === $slug || ! function_exists( 'pods' ) ) {
+	$raw  = sanitize_title( (string) $slug );
+	if ( ! $type || '' === $raw || ! function_exists( 'pods' ) ) {
 		return null;
 	}
-	$ids = get_posts( array(
-		'post_type'        => $type,
-		'name'             => $slug,
-		'post_status'      => 'publish',
-		'numberposts'      => 1,
-		'fields'           => 'ids',
-		'suppress_filters' => false,
-	) );
-	if ( empty( $ids ) ) {
-		return null;
+	foreach ( array_unique( array( agm_slug( $raw ), $raw, str_replace( '-', '_', $raw ) ) ) as $name ) {
+		$ids = get_posts( array(
+			'post_type'        => $type,
+			'name'             => $name,
+			'post_status'      => 'publish',
+			'numberposts'      => 1,
+			'fields'           => 'ids',
+			'suppress_filters' => false,
+		) );
+		if ( ! empty( $ids ) ) {
+			return agm_get_record_by_id( $kind, $ids[0] );
+		}
 	}
-	return agm_get_record_by_id( $kind, $ids[0] );
+	return null;
 }
+
+/**
+ * AGM records get slugs with dashes, not underscores, whenever they are saved (editor, Quick Edit,
+ * REST or code). Uniqueness is checked again on the dashed slug.
+ */
+function agm_enforce_slug_dashes( $slug, $post_id, $post_status, $post_type, $post_parent = 0, $original_slug = '' ) {
+	if ( false === strpos( (string) $slug, '_' ) || ! in_array( $post_type, array( agm_pod_name( 'link' ), agm_pod_name( 'location' ), agm_pod_name( 'gathering' ) ), true ) ) {
+		return $slug;
+	}
+	remove_filter( 'wp_unique_post_slug', 'agm_enforce_slug_dashes', 10 );
+	$slug = wp_unique_post_slug( str_replace( '_', '-', $slug ), $post_id, $post_status, $post_type, $post_parent );
+	add_filter( 'wp_unique_post_slug', 'agm_enforce_slug_dashes', 10, 6 );
+	return $slug;
+}
+add_filter( 'wp_unique_post_slug', 'agm_enforce_slug_dashes', 10, 6 );
 
 /**
  * Get a published record by post ID as a Pods object, or null.
@@ -203,7 +244,8 @@ function agm_icon( $name ) {
  * Empty output is returned unwrapped.
  */
 function agm_with_icon( $html, $name, $block = false ) {
-	$icon = agm_icon( $name );
+	$icon  = agm_icon( $name );
+	$block = $block && ! agm_inline_context();
 	if ( '' === $icon || '' === trim( wp_strip_all_tags( $html, true ) ) ) {
 		return $html;
 	}

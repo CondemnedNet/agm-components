@@ -2,7 +2,7 @@
 /**
  * Plugin Name: AGM Components
  * Description: Reusable display components for AGM content stored in Pods (links, locations, gatherings). Use the shortcodes or the "AGM Components" elements in WPBakery. See the AGM Component Library page for examples.
- * Version: 0.9.3
+ * Version: 0.9.4
  * Requires at least: 6.0
  * Requires PHP: 7.4
  * Requires Plugins: pods
@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'AGM_COMPONENTS_VERSION', '0.9.3' );
+define( 'AGM_COMPONENTS_VERSION', '0.9.4' );
 define( 'AGM_COMPONENTS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'AGM_COMPONENTS_URL', plugin_dir_url( __FILE__ ) );
 
@@ -40,6 +40,7 @@ require_once AGM_COMPONENTS_DIR . 'includes/component-gathering.php';
 require_once AGM_COMPONENTS_DIR . 'includes/component-contact.php';
 require_once AGM_COMPONENTS_DIR . 'includes/component-social.php';
 require_once AGM_COMPONENTS_DIR . 'includes/component-group.php';
+require_once AGM_COMPONENTS_DIR . 'includes/theme-osmosis.php';
 require_once AGM_COMPONENTS_DIR . 'includes/wpbakery.php';
 require_once AGM_COMPONENTS_DIR . 'includes/picker.php';
 require_once AGM_COMPONENTS_DIR . 'includes/usage.php';
