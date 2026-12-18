@@ -6,7 +6,7 @@
 (function () {
 	'use strict';
 
-	var D = window.AGM_PICKER_DATA || { records: {}, icons: [] };
+	var D = window.AGM_PICKER_DATA || { records: {}, pages: [], icons: [] };
 
 	function choices(pairs) {
 		return pairs.map(function (p) { return { value: p[0], label: p[1] }; });
@@ -21,11 +21,14 @@
 		link: {
 			label: 'Link', tag: 'agm_link',
 			fields: [
-				{ name: 'key', label: 'Link', type: 'record', kind: 'link', required: true },
+				{ name: 'key', label: 'Link', type: 'record', kind: 'link', required: true, pages: true },
 				{ name: 'variant', label: 'Style', type: 'select', 'default': 'inline', options: choices([
 					['inline', 'Inline link'], ['button-primary', 'Button: primary'],
-					['button-secondary', 'Button: secondary'], ['button-outline', 'Button: outline']]) },
-				{ name: 'label', label: 'Label override', type: 'text', placeholder: 'Leave empty for the record\'s label' },
+					['button-secondary', 'Button: secondary'], ['button-outline', 'Button: outline'],
+					['button-brand', 'Button: brand (navy outline)'], ['button-accent', 'Button: accent (gold)']]) },
+				{ name: 'size', label: 'Size', type: 'select', 'default': '', options: choices([['', 'Default'], ['sm', 'Small']]),
+					show: function (v) { return (v.variant || 'inline').indexOf('button-') === 0; } },
+				{ name: 'label', label: 'Label override', type: 'text', placeholder: 'Leave empty for the record\'s or page\'s label' },
 				{ name: 'open', label: 'Opens in', type: 'select', 'default': 'same', options: choices([
 					['same', 'Same tab'], ['new-tab', 'New tab'], ['modal', 'Church Center pop-up']]) },
 				ICON
@@ -95,11 +98,41 @@
 		return !field.show || field.show(values || {});
 	}
 
+	function pagesFor(field) {
+		return field.pages ? (D.pages || []) : [];
+	}
+
+	/**
+	 * Flat option list. A field that also offers pages and posts gets a disabled
+	 * "--- Pages / Posts ---" separator before them (the block's SelectControl has no optgroups).
+	 */
 	function optionsFor(field) {
 		if (field.type === 'record') {
-			return [{ value: '', label: '(choose one)' }].concat((D.records && D.records[field.kind]) || []);
+			var list = [{ value: '', label: '(choose one)' }].concat((D.records && D.records[field.kind]) || []);
+			var pages = pagesFor(field);
+			if (pages.length) {
+				list.push({ value: '', label: '--- Pages / Posts ---', disabled: true });
+				list = list.concat(pages);
+			}
+			return list;
 		}
 		return field.options || [];
+	}
+
+	/**
+	 * Option groups for the classic dialog's <optgroup>s: [ { label, options } ], or null when the
+	 * field has no pages and posts (use optionsFor). Link records always come first.
+	 */
+	function optionGroupsFor(field) {
+		var pages = pagesFor(field);
+		if (field.type !== 'record' || !pages.length) {
+			return null;
+		}
+		return [
+			{ label: '', options: [{ value: '', label: '(choose one)' }] },
+			{ label: 'Link records', options: (D.records && D.records[field.kind]) || [] },
+			{ label: 'Pages / Posts', options: pages }
+		];
 	}
 
 	/**
@@ -120,6 +153,12 @@
 			}
 			var raw = values[f.name];
 			var val = (raw === undefined || raw === null) ? '' : String(raw);
+			var attr = f.name;
+			// A page or post choice ('page:ID') is written as page="ID" instead of key="slug".
+			if (f.pages && /^page:\d+$/.test(val)) {
+				attr = 'page';
+				val = val.slice(5);
+			}
 			val = f.type === 'text' ? val.replace(/["\[\]]/g, '') : val.trim().replace(/["\[\]]/g, '');
 			if (f.required && val.trim() === '') {
 				return '';
@@ -127,7 +166,7 @@
 			if (val.trim() === '' || val === (f['default'] || '')) {
 				continue;
 			}
-			parts.push(f.name + '="' + val + '"');
+			parts.push(attr + '="' + val + '"');
 		}
 		return '[' + parts.join(' ') + ']';
 	}
@@ -177,6 +216,6 @@
 	window.AGMPicker = {
 		data: D, schema: SCHEMA, group: GROUP,
 		build: build, buildGroup: buildGroup, buildAny: buildAny,
-		visible: visible, optionsFor: optionsFor, componentChoices: componentChoices, newGroupItem: newGroupItem
+		visible: visible, optionsFor: optionsFor, optionGroupsFor: optionGroupsFor, componentChoices: componentChoices, newGroupItem: newGroupItem
 	};
 })();

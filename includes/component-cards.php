@@ -1,0 +1,364 @@
+<?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * [agm_cards style="media" size="wide" rounded="yes"]
+ * [agm_card title="Faith" image="2369" link="/about/"]Keep Christ central in every aspect of life.[/agm_card]
+ * [agm_card title="…Multiplies" label="Grace Multiplies" image="1285" image_style="photo" subtitle="Read Pastor Lou's Vision" page="1383" button="Envision Tomorrow"]Face the future together.[/agm_card]
+ * [/agm_cards]
+ *
+ * A grid of equal-height cards. Only [agm_card] shortcodes inside are shown; any other text is ignored.
+ *
+ * [agm_cards]
+ * class    optional extra CSS class on the grid
+ * rounded  yes | no   (default yes: card corners use the radius-card token)
+ * style    bordered | media   (default bordered; media = borderless white cards with the picture edge to edge,
+ *          meant to sit on a light band)
+ * size     default | wide   (default: narrow cards, 260px at most; wide: 360px at most, for directory pages)
+ * source   optional name of a data source (see the agm_cards_source filter). With a source there are no
+ *          [agm_card] children; any other attributes are passed to the source.
+ *
+ * [agm_card]
+ * title        required, shown as a heading (level 3). A leading or trailing "…" is kept together with its word.
+ * label        optional accessible name for the title (aria-label), e.g. title="…Multiplies" label="Grace Multiplies"
+ * image        optional attachment ID. The picture is decoration (empty alt text) and never a link.
+ * image_style  icon | photo | square   (default icon: small framed picture; photo: 16:9; square: 1:1)
+ * subtitle     optional line under the title
+ * link         optional: an internal path starting with "/" or the key of an AGM link record
+ * page         optional ID of a published page or post (wins over link)
+ * button       optional button label (needs a link). Without a button the title itself becomes the link.
+ * content      optional one line of plain text
+ *
+ * Developers: filters agm_cards_source (supply cards for a source), agm_cards_defaults (default style and size
+ * per source) and agm_cards_output (change the finished grid). agm_render_card() and agm_render_cards_grid()
+ * are the building blocks.
+ */
+add_shortcode( 'agm_cards', function ( $atts, $content = '' ) {
+	$raw = is_array( $atts ) ? $atts : array();
+	$a   = shortcode_atts( array(
+		'class'   => '',
+		'rounded' => '',
+		'style'   => '',
+		'size'    => '',
+		'source'  => '',
+	), $raw, 'agm_cards' );
+
+	$source = sanitize_key( $a['source'] );
+
+	// Defaults a source asks for (such as media style) apply only to attributes the editor left out.
+	if ( '' !== $source ) {
+		$defaults = apply_filters( 'agm_cards_defaults', array(), $source, $raw );
+		if ( is_array( $defaults ) ) {
+			foreach ( array( 'style', 'size', 'rounded' ) as $name ) {
+				if ( '' === trim( (string) $a[ $name ] ) && isset( $defaults[ $name ] ) ) {
+					$a[ $name ] = $defaults[ $name ];
+				}
+			}
+		}
+	}
+	$a['style']   = agm_allowed( $a['style'], array( 'bordered', 'media' ), 'bordered' );
+	$a['size']    = agm_allowed( $a['size'], array( 'default', 'wide' ), 'default' );
+	$a['rounded'] = agm_allowed( $a['rounded'], array( 'yes', 'no' ), 'yes' );
+	$ctx          = array(
+		'style' => $a['style'],
+		'size'  => $a['size'],
+	);
+
+	// A data source supplies the cards.
+	if ( '' !== $source ) {
+		$cards = apply_filters( 'agm_cards_source', null, $source, $raw );
+		if ( null === $cards ) {
+			return agm_missing( 'agm_cards', 'unknown source "' . $source . '"' );
+		}
+		if ( ! is_array( $cards ) || ! $cards ) {
+			return agm_missing( 'agm_cards', 'source "' . $source . '" has nothing to show' );
+		}
+		$items = '';
+		foreach ( $cards as $card ) {
+			$items .= agm_render_card( (array) $card, $ctx );
+		}
+		return apply_filters( 'agm_cards_output', agm_render_cards_grid( array( $items ), $a ), $cards, $raw );
+	}
+
+	// WPBakery front-end editor: the content holds WPBakery's own wrapper around each child
+	// (so each one can be edited) and an anchor for new ones. Keep it all as it is.
+	$content = (string) $content;
+	if ( false !== strpos( $content, 'vc_container_anchor' ) || ( function_exists( 'vc_is_page_editable' ) && vc_is_page_editable() ) ) {
+		agm_cards_context( $ctx );
+		$inner = do_shortcode( $content );
+		agm_cards_context( null );
+		return '<div class="agm-cards agm-cards--editing' . agm_cards_modifier_classes( $a ) . '">' . $inner . '</div>';
+	}
+
+	// Only [agm_card] children count. Whatever the editor put between them (wpautop adds paragraphs
+	// and line breaks) is dropped.
+	$items = array();
+	agm_cards_context( $ctx );
+	if ( preg_match_all( '/' . get_shortcode_regex( array( 'agm_card' ) ) . '/s', $content, $m ) ) {
+		foreach ( $m[0] as $shortcode ) {
+			$html = trim( do_shortcode( $shortcode ) );
+			if ( '' !== $html ) {
+				$items[] = $html;
+			}
+		}
+	}
+	agm_cards_context( null );
+
+	if ( ! $items ) {
+		return agm_missing( 'agm_cards', 'no cards to show (add [agm_card] items or a source)' );
+	}
+	return apply_filters( 'agm_cards_output', agm_render_cards_grid( $items, $a ), array(), $raw );
+} );
+
+/**
+ * [agm_card] on its own renders a grid with one card; inside [agm_cards] it renders the card only.
+ */
+add_shortcode( 'agm_card', function ( $atts, $content = '' ) {
+	$a = shortcode_atts( array(
+		'title'       => '',
+		'label'       => '',
+		'image'       => '',
+		'image_style' => '',
+		'subtitle'    => '',
+		'link'        => '',
+		'page'        => '',
+		'button'      => '',
+	), $atts, 'agm_card' );
+
+	$title = agm_cards_text( $a['title'] );
+	if ( '' === $title ) {
+		return agm_missing( 'agm_card', 'a card needs a title' );
+	}
+
+	$note = '';
+	$card = array(
+		'title'       => $title,
+		'label'       => agm_cards_text( $a['label'] ),
+		'image_id'    => absint( $a['image'] ),
+		'image_style' => $a['image_style'],
+		'subtitle'    => agm_cards_text( $a['subtitle'] ),
+		'text'        => agm_cards_text( $content ),
+		'button'      => agm_cards_text( $a['button'] ),
+	);
+
+	if ( '' !== trim( (string) $a['page'] ) || '' !== trim( (string) $a['link'] ) ) {
+		$link = trim( (string) $a['link'] );
+		$ref  = array(
+			'page'  => $a['page'],
+			'label' => '' !== $card['button'] ? $card['button'] : $title,
+		);
+		if ( '' !== $link && 0 === strpos( $link, '/' ) ) {
+			$ref['href'] = $link;
+		} else {
+			$ref['key'] = $link;
+		}
+		$target = agm_link_target( $ref );
+		if ( '' !== $target['error'] ) {
+			$note = agm_missing( 'agm_card', $target['error'] );
+		} else {
+			$card['url'] = $target['url'];
+		}
+	}
+
+	$ctx = agm_cards_context();
+	if ( $ctx ) {
+		return agm_render_card( $card, $ctx ) . $note;
+	}
+	$ctx = array(
+		'style' => 'bordered',
+		'size'  => 'default',
+	);
+	return agm_render_cards_grid( array( agm_render_card( $card, $ctx ) . $note ), array() );
+} );
+
+/**
+ * The style and size of the [agm_cards] being rendered, so its [agm_card] children know them.
+ * Call with an array to set, null to clear; without an argument it returns the current value.
+ */
+function agm_cards_context( $set = false ) {
+	static $ctx = null;
+	if ( false !== $set ) {
+		$ctx = $set;
+	}
+	return $ctx;
+}
+
+/**
+ * One line of plain text from a shortcode attribute or from its content: markup removed, entities
+ * decoded (WPBakery stores &#8230; and the like), whitespace collapsed.
+ */
+function agm_cards_text( $value ) {
+	$value = wp_strip_all_tags( html_entity_decode( (string) $value, ENT_QUOTES, 'UTF-8' ), true );
+	return trim( preg_replace( '/\s+/u', ' ', $value ) );
+}
+
+/**
+ * Keep an ellipsis (U+2026) at the start or end of a title together with the word next to it, using
+ * U+2060 WORD JOINER, so "…Transforms" never wraps with the dots alone on a line.
+ */
+function agm_cards_title_html( $title ) {
+	$title = (string) $title;
+	$title = preg_replace( '/^(\x{2026})(?=[^\s\x{2060}])/u', "$1\u{2060}", $title );
+	$title = preg_replace( '/(?<=[^\s\x{2060}])(\x{2026})$/u', "\u{2060}$1", $title );
+	return str_replace( "\u{2060}", '&#8288;', esc_html( $title ) );
+}
+
+/**
+ * Modifier classes of the grid (leading space), from the normalised attributes.
+ */
+function agm_cards_modifier_classes( $a ) {
+	$classes = '';
+	if ( isset( $a['style'] ) && 'media' === $a['style'] ) {
+		$classes .= ' agm-cards--media';
+	}
+	if ( isset( $a['size'] ) && 'wide' === $a['size'] ) {
+		$classes .= ' agm-cards--wide';
+	}
+	if ( isset( $a['rounded'] ) && 'no' === $a['rounded'] ) {
+		$classes .= ' agm-cards--square-corners';
+	}
+	if ( ! empty( $a['class'] ) ) {
+		foreach ( preg_split( '/\s+/', (string) $a['class'] ) as $class ) {
+			if ( '' !== sanitize_html_class( $class ) ) {
+				$classes .= ' ' . sanitize_html_class( $class );
+			}
+		}
+	}
+	return $classes;
+}
+
+/**
+ * The grid around finished cards.
+ *
+ * $cards_html: array of card HTML strings. $atts: style, size, rounded, class (normalised or not).
+ */
+function agm_render_cards_grid( array $cards_html, array $atts ) {
+	$atts = array(
+		'style'   => agm_allowed( isset( $atts['style'] ) ? $atts['style'] : '', array( 'bordered', 'media' ), 'bordered' ),
+		'size'    => agm_allowed( isset( $atts['size'] ) ? $atts['size'] : '', array( 'default', 'wide' ), 'default' ),
+		'rounded' => agm_allowed( isset( $atts['rounded'] ) ? $atts['rounded'] : '', array( 'yes', 'no' ), 'yes' ),
+		'class'   => isset( $atts['class'] ) ? $atts['class'] : '',
+	);
+	$html = '<div class="agm-cards' . agm_cards_modifier_classes( $atts ) . '">' . implode( '', $cards_html ) . '</div>';
+	return str_replace( array( "\r", "\n" ), '', $html );
+}
+
+/**
+ * One card.
+ *
+ * $card: title, label, image_id | image_url (+ image_alt, default empty), image_style (icon|photo|square),
+ *        subtitle, text (plain), meta (array of ready-made inline HTML strings, each shown on its own line),
+ *        url, button, classes (array), data (array of data-* name => value).
+ * $ctx:  style (bordered|media), size (default|wide).
+ * Returns '' when the card has no title.
+ */
+function agm_render_card( array $card, array $ctx ) {
+	$card = wp_parse_args( $card, array(
+		'title'       => '',
+		'label'       => '',
+		'image_id'    => 0,
+		'image_url'   => '',
+		'image_alt'   => '',
+		'image_style' => '',
+		'subtitle'    => '',
+		'text'        => '',
+		'meta'        => array(),
+		'url'         => '',
+		'button'      => '',
+		'classes'     => array(),
+		'data'        => array(),
+	) );
+	$media = isset( $ctx['style'] ) && 'media' === $ctx['style'];
+
+	$title = trim( (string) $card['title'] );
+	if ( '' === $title ) {
+		return '';
+	}
+
+	$url = '' !== trim( (string) $card['url'] ) ? esc_url( $card['url'] ) : '';
+
+	// Image. Always decoration: the title and the button carry the meaning, and the picture is never a link.
+	$image_style = agm_allowed( $card['image_style'], array( 'icon', 'photo', 'square' ), 'icon' );
+	$image       = agm_cards_image_html( $card, $image_style );
+	$has_image   = '' !== $image;
+
+	$classes = array( 'agm-card', $has_image ? 'agm-card--' . $image_style : 'agm-card--noimage' );
+	foreach ( (array) $card['classes'] as $class ) {
+		if ( '' !== sanitize_html_class( $class ) ) {
+			$classes[] = sanitize_html_class( $class );
+		}
+	}
+
+	// Title: a link when the card has a link but no button.
+	$button = agm_cards_text( $card['button'] );
+	$heading = agm_cards_title_html( $title );
+	if ( '' !== $url && '' === $button ) {
+		$heading = '<a href="' . $url . '">' . $heading . '</a>';
+	}
+	$h3 = '<h3 class="agm-card__title"' . ( '' !== trim( (string) $card['label'] ) ? ' aria-label="' . esc_attr( $card['label'] ) . '"' : '' ) . '>' . $heading . '</h3>';
+
+	$rest = '';
+	if ( '' !== trim( (string) $card['subtitle'] ) ) {
+		$rest .= '<div class="agm-card__subtitle">' . esc_html( $card['subtitle'] ) . '</div>';
+	}
+	foreach ( (array) $card['meta'] as $meta ) {
+		if ( '' !== trim( (string) $meta ) ) {
+			$rest .= '<div class="agm-card__meta">' . wp_kses( $meta, array(
+				'time' => array( 'datetime' => true ),
+				'span' => array( 'class' => true ),
+				'a'    => array( 'href' => true ),
+			) ) . '</div>';
+		}
+	}
+	if ( '' !== trim( (string) $card['text'] ) ) {
+		$rest .= '<div class="agm-card__text">' . esc_html( $card['text'] ) . '</div>';
+	}
+	if ( '' !== $url && '' !== $button ) {
+		$rest .= '<div class="agm-card__action"><a class="' . esc_attr( agm_button_classes( 'button-brand', 'sm' ) ) . '" href="' . $url . '">' . esc_html( $button ) . '</a></div>';
+	}
+
+	if ( $media ) {
+		$inner = ( $has_image ? '<div class="agm-card__media">' . $image . '</div>' : '' )
+			. '<div class="agm-card__body">' . $h3 . $rest . '</div>';
+	} else {
+		$inner = $h3 . ( $has_image ? '<div class="agm-card__media">' . $image . '</div>' : '' ) . $rest;
+	}
+
+	$data = '';
+	foreach ( (array) $card['data'] as $name => $value ) {
+		$name = preg_replace( '/[^a-z0-9-]/', '', strtolower( (string) $name ) );
+		if ( '' !== $name && is_scalar( $value ) ) {
+			$data .= ' data-' . $name . '="' . esc_attr( (string) $value ) . '"';
+		}
+	}
+
+	return '<div class="' . esc_attr( implode( ' ', $classes ) ) . '"' . $data . '>' . $inner . '</div>';
+}
+
+/**
+ * The <img> of a card, or '' when there is no usable picture.
+ */
+function agm_cards_image_html( $card, $image_style ) {
+	$id = absint( $card['image_id'] );
+	if ( $id ) {
+		if ( 'photo' === $image_style ) {
+			$sizes = wp_get_registered_image_subsizes();
+			$size  = isset( $sizes['grve-image-small-rect-horizontal'] ) ? 'grve-image-small-rect-horizontal' : 'medium_large';
+		} else {
+			$size = 'medium';
+		}
+		return wp_get_attachment_image( $id, $size, false, array(
+			'alt'      => '',
+			'loading'  => 'lazy',
+			'class'    => 'agm-card__img',
+			'decoding' => 'async',
+		) );
+	}
+	$src = '' !== trim( (string) $card['image_url'] ) ? esc_url( $card['image_url'] ) : '';
+	if ( '' !== $src ) {
+		return '<img class="agm-card__img" src="' . $src . '" alt="' . esc_attr( $card['image_alt'] ) . '" loading="lazy" decoding="async" />';
+	}
+	return '';
+}

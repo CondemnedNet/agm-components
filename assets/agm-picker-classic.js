@@ -33,15 +33,23 @@
 		return node;
 	}
 
-	function selectField(id, label, options, value, onChange) {
-		var select = el('select', { id: id, onchange: function () { onChange(select.value); } },
-			options.map(function (o) {
-				var opt = el('option', { value: o.value, text: o.label });
-				if (String(o.value) === String(value)) {
-					opt.selected = true;
-				}
-				return opt;
-			}));
+	function optionNode(o, value) {
+		var opt = el('option', { value: o.value, text: o.label });
+		if (String(o.value) === String(value)) {
+			opt.selected = true;
+		}
+		return opt;
+	}
+
+	// groups: optional [ { label, options } ]; a group without a label is not wrapped in an <optgroup>.
+	function selectField(id, label, options, value, onChange, groups) {
+		var children = groups
+			? groups.map(function (g) {
+				var opts = g.options.map(function (o) { return optionNode(o, value); });
+				return g.label ? el('optgroup', { label: g.label }, opts) : opts;
+			}).reduce(function (all, n) { return all.concat(n); }, [])
+			: options.map(function (o) { return optionNode(o, value); });
+		var select = el('select', { id: id, onchange: function () { onChange(select.value); } }, children);
 		return el('p', { 'class': 'agm-picker__field' }, [el('label', { 'for': id, text: label }), select]);
 	}
 
@@ -73,7 +81,7 @@
 			};
 			nodes.push(f.type === 'text'
 				? textField(id, f.label, value, f.placeholder, onChange)
-				: selectField(id, f.label, P.optionsFor(f), value, onChange));
+				: selectField(id, f.label, P.optionsFor(f), value, onChange, P.optionGroupsFor(f)));
 		});
 		return nodes;
 	}

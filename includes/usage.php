@@ -22,6 +22,9 @@ function agm_usage_reference_attrs() {
 		'agm_link'      => array( 'link', 'key' ),
 		'agm_gathering' => array( 'gathering', 'key' ),
 		'agm_address'   => array( 'location', 'location' ),
+		'agm_ministry'  => array( 'ministry', 'key' ),
+		'agm_person'    => array( 'person', 'key' ),
+		'agm_sermon'    => array( 'sermon', 'key' ),
 	);
 }
 
@@ -30,7 +33,58 @@ function agm_usage_kind_labels() {
 		'link'      => 'AGM Links',
 		'location'  => 'AGM Locations',
 		'gathering' => 'AGM Gatherings',
+		'ministry'  => 'AGM Ministries',
+		'person'    => 'AGM People',
+		'sermon'    => 'AGM Sermons',
 	);
+}
+
+/**
+ * What a shortcode points at: [ [ 'type' => 'key'|'page'|'href', 'value' => string ], ... ].
+ * [agm_link] takes one target, with the render precedence key, then page, then href; with none
+ * given it is an empty key (rendered as nothing, and reported). Other tags return nothing: their
+ * references are the record attributes in agm_usage_reference_attrs(). Other components that link
+ * (such as cards) add their attributes here.
+ */
+function agm_usage_link_targets( $tag, $atts ) {
+	$atts = is_array( $atts ) ? $atts : array();
+	if ( 'agm_card' === $tag ) {
+		// A card's page wins over its link; a link starting with "/" is a path, anything else a link record key.
+		if ( isset( $atts['page'] ) && '' !== trim( (string) $atts['page'] ) ) {
+			return array( array( 'type' => 'page', 'value' => trim( (string) $atts['page'] ) ) );
+		}
+		if ( isset( $atts['link'] ) && '' !== trim( (string) $atts['link'] ) ) {
+			$link = trim( (string) $atts['link'] );
+			return array( array( 'type' => 0 === strpos( $link, '/' ) ? 'href' : 'key', 'value' => $link ) );
+		}
+		return array();
+	}
+	if ( 'agm_link' !== $tag ) {
+		return array();
+	}
+	foreach ( array( 'key', 'page', 'href' ) as $type ) {
+		if ( isset( $atts[ $type ] ) && '' !== trim( (string) $atts[ $type ] ) ) {
+			return array( array( 'type' => $type, 'value' => trim( (string) $atts[ $type ] ) ) );
+		}
+	}
+	return array( array( 'type' => 'key', 'value' => '' ) );
+}
+
+/**
+ * The internal path an href="..." value stands for ("/history/"), or '' when it is not an internal
+ * relative path (same rule as [agm_link]: starts with one slash, no scheme, backslash or whitespace).
+ */
+function agm_usage_internal_path( $href ) {
+	$href = (string) $href;
+	if ( '' === $href || '/' !== $href[0] || 0 === strpos( $href, '//' ) || preg_match( '/[\\\\\\s]/', $href ) ) {
+		return '';
+	}
+	$path = (string) strtok( $href, '?#' );
+	if ( '' === $path ) {
+		return '';
+	}
+	// "/history" and "/history/" are the same place; files such as /doc.pdf keep no trailing slash.
+	return preg_match( '#\.[A-Za-z0-9]{2,5}$#', $path ) ? $path : trailingslashit( $path );
 }
 
 /**
@@ -156,6 +210,8 @@ function agm_usage_places() {
  *   refs[ kind ][ slug ][ place id ] = [ 'place' => ..., 'count' => n ]   (slug in dashed form)
  *   underscored[ kind ][ key as written ][ place id ] = same, for keys written with underscores
  *   other[ label ][ place id ]       = [ 'place' => ..., 'count' => n ]   (contact, social, group)
+ *   pages[ post ID or value as written ][ place id ], hrefs[ internal path ][ place id ],
+ *   badhrefs[ href as written ][ place id ]   (page= and href= targets, see agm_usage_link_targets)
  */
 function agm_usage_index() {
 	static $index = null;
@@ -166,11 +222,62 @@ function agm_usage_index() {
 		'refs'        => array(),
 		'underscored' => array(),
 		'other'       => array(),
+		'pages'       => array(),
+		'hrefs'       => array(),
+		'badhrefs'    => array(),
 	);
 	$map = agm_usage_reference_attrs();
 	foreach ( agm_usage_places() as $place_id => $place ) {
 		foreach ( $place['shortcodes'] as $sc ) {
-			if ( isset( $map[ $sc['tag'] ] ) ) {
+			// page="ID" and href="/path/" targets of links; a key= target goes on to the record index below.
+			$sc_key = null;
+			foreach ( agm_usage_link_targets( $sc['tag'], $sc['atts'] ) as $target ) {
+				if ( 'key' === $target['type'] ) {
+					$sc_key = $target['value'];
+					continue;
+				}
+				if ( 'page' === $target['type'] ) {
+					$bucket_name = 'pages';
+					$bucket_key  = ctype_digit( $target['value'] ) ? (string) (int) $target['value'] : $target['value'];
+				} else {
+					$path        = agm_usage_internal_path( $target['value'] );
+					$bucket_name = '' !== $path ? 'hrefs' : 'badhrefs';
+					$bucket_key  = '' !== $path ? $path : $target['value'];
+				}
+				$bucket = &$index[ $bucket_name ][ $bucket_key ];
+				if ( ! isset( $bucket[ $place_id ] ) ) {
+					$bucket[ $place_id ] = array(
+						'place' => $place,
+						'count' => 0,
+					);
+				}
+				$bucket[ $place_id ]['count']++;
+				unset( $bucket );
+			}
+			if ( 'agm_link' === $sc['tag'] ) {
+				if ( null === $sc_key ) {
+					continue; // Points at a page or path, not a record.
+				}
+				$sc['atts']['key'] = $sc_key;
+			} elseif ( 'agm_card' === $sc['tag'] && null !== $sc_key ) {
+				// A card that links to a link record counts as a use of that record (and is listed as [agm_card] below).
+				$raw  = sanitize_title( $sc_key );
+				$slug = agm_slug( $raw );
+				if ( $raw !== $slug ) {
+					if ( ! isset( $index['underscored']['link'][ $raw ][ $place_id ] ) ) {
+						$index['underscored']['link'][ $raw ][ $place_id ] = array( 'place' => $place, 'count' => 0 );
+					}
+					$index['underscored']['link'][ $raw ][ $place_id ]['count']++;
+				}
+				if ( ! isset( $index['refs']['link'][ $slug ][ $place_id ] ) ) {
+					$index['refs']['link'][ $slug ][ $place_id ] = array( 'place' => $place, 'count' => 0 );
+				}
+				$index['refs']['link'][ $slug ][ $place_id ]['count']++;
+			}
+			// [agm_sermon latest="1"] names no record: it shows whichever sermon is newest.
+			$latest = 'agm_sermon' === $sc['tag'] && empty( $sc['atts']['key'] ) && ! empty( $sc['atts']['latest'] )
+				&& in_array( strtolower( trim( (string) $sc['atts']['latest'] ) ), array( '1', 'yes', 'true' ), true );
+			if ( isset( $map[ $sc['tag'] ] ) && ! $latest ) {
 				list( $kind, $attr ) = $map[ $sc['tag'] ];
 				$raw  = isset( $sc['atts'][ $attr ] ) ? sanitize_title( $sc['atts'][ $attr ] ) : '';
 				$slug = agm_slug( $raw );
@@ -188,6 +295,10 @@ function agm_usage_index() {
 				$label = '[' . $sc['tag'] . ']';
 				if ( 'agm_contact' === $sc['tag'] && ! empty( $sc['atts']['item'] ) ) {
 					$label = '[agm_contact item="' . $sc['atts']['item'] . '"]';
+				} elseif ( 'agm_cards' === $sc['tag'] && ! empty( $sc['atts']['source'] ) ) {
+					$label = '[agm_cards source="' . sanitize_key( $sc['atts']['source'] ) . '"]';
+				} elseif ( $latest ) {
+					$label = '[agm_sermon latest="1"]';
 				}
 				$bucket = &$index['other'][ $label ];
 			}
@@ -294,6 +405,8 @@ function agm_usage_render_page() {
 				$reason = 'no record with this slug';
 			} elseif ( 'publish' !== $records[ $slug ]->post_status ) {
 				$reason = 'record is not published (' . $records[ $slug ]->post_status . ')';
+			} elseif ( 'person' === $kind && ! agm_person_visible( $records[ $slug ]->ID ) ) {
+				$reason = 'person is not set to show on the website';
 			} else {
 				continue;
 			}
@@ -345,6 +458,9 @@ function agm_usage_render_page() {
 				$name = '<a href="' . esc_url( $edit ) . '">' . $name . '</a>';
 			}
 			$status = 'publish' !== $post->post_status ? ' <span class="description">(' . esc_html( $post->post_status ) . ')</span>' : '';
+			if ( 'person' === $kind && 'publish' === $post->post_status && ! agm_person_visible( $post->ID ) ) {
+				$status = ' <span class="description">(not set to show on the website)</span>';
+			}
 			$used   = ( isset( $refs[ $slug ] ) ? agm_usage_places_html( $refs[ $slug ] ) : '' ) . agm_usage_social_html( $post );
 			if ( '' === $used ) {
 				$used = '<span class="description">Not used</span>';
@@ -356,6 +472,49 @@ function agm_usage_render_page() {
 		}
 		$sections .= '<h2>' . esc_html( $title ) . '</h2>'
 			. '<table class="widefat striped agm-usage"><thead><tr><th>Record</th><th>Slug (key)</th><th>Used in</th></tr></thead><tbody>' . $rows . '</tbody></table>';
+	}
+
+	// Links to pages and posts (page="ID"), by the post they point at.
+	$page_rows = array();
+	foreach ( $index['pages'] as $ref => $uses ) {
+		$ref  = (string) $ref;
+		$post = ctype_digit( $ref ) ? get_post( (int) $ref ) : null;
+		if ( ! $post || 'attachment' === $post->post_type || ! is_post_type_viewable( $post->post_type ) ) {
+			$problems[] = '<tr><td>Page / post link</td><td><code>' . esc_html( $ref ) . '</code></td><td>'
+				. esc_html( ctype_digit( $ref ) ? 'no page or post with this ID' : 'not a page or post ID' )
+				. '</td><td>' . agm_usage_places_html( $uses ) . '</td></tr>';
+			continue;
+		}
+		$title = '' !== $post->post_title ? $post->post_title : '(no title)';
+		if ( 'publish' !== $post->post_status ) {
+			$problems[] = '<tr><td>Page / post link</td><td><code>' . esc_html( $ref ) . '</code> ' . esc_html( $title ) . '</td><td>'
+				. esc_html( 'page or post is not published (' . $post->post_status . ')' )
+				. '</td><td>' . agm_usage_places_html( $uses ) . '</td></tr>';
+		}
+		$name = esc_html( $title );
+		$edit = get_edit_post_link( $post->ID, 'raw' );
+		if ( $edit ) {
+			$name = '<a href="' . esc_url( $edit ) . '">' . $name . '</a>';
+		}
+		$status      = 'publish' !== $post->post_status ? ' <span class="description">(' . esc_html( $post->post_status ) . ')</span>' : '';
+		$page_rows[ strtolower( $title ) . '-' . $post->ID ] = '<tr><td><strong>' . $name . '</strong>' . $status . '</td><td><code>' . (int) $post->ID . '</code></td><td>' . agm_usage_places_html( $uses ) . '</td></tr>';
+	}
+	ksort( $page_rows );
+
+	// Links to internal paths (href="/path/"), by path.
+	$href_rows = array();
+	ksort( $index['hrefs'] );
+	foreach ( $index['hrefs'] as $path => $uses ) {
+		$post_id = url_to_postid( home_url( $path ) );
+		$target  = $post_id ? get_the_title( $post_id ) : '';
+		$href_rows[] = '<tr><td><code>' . esc_html( $path ) . '</code></td><td>'
+			. ( '' !== $target ? esc_html( $target ) : '<span class="description">not a page or post</span>' )
+			. '</td><td>' . agm_usage_places_html( $uses ) . '</td></tr>';
+	}
+	foreach ( $index['badhrefs'] as $href => $uses ) {
+		$problems[] = '<tr><td>Internal path (href)</td><td><code>' . esc_html( $href ) . '</code></td><td>'
+			. esc_html( 'not an internal path (must start with one slash, no scheme or spaces); renders nothing' )
+			. '</td><td>' . agm_usage_places_html( $uses ) . '</td></tr>';
 	}
 
 	$other = '';
@@ -379,6 +538,16 @@ function agm_usage_render_page() {
 	}
 
 	echo $sections; // Built from escaped parts above.
+
+	echo '<h2>Pages and posts linked from components</h2>';
+	echo $page_rows
+		? '<table class="widefat striped agm-usage"><thead><tr><th>Page or post</th><th>ID</th><th>Linked from</th></tr></thead><tbody>' . implode( '', $page_rows ) . '</tbody></table>'
+		: '<p class="description">None: no component uses page="..." yet.</p>';
+
+	echo '<h2>Internal paths (href)</h2>';
+	echo $href_rows
+		? '<table class="widefat striped agm-usage"><thead><tr><th>Path</th><th>Goes to</th><th>Used in</th></tr></thead><tbody>' . implode( '', $href_rows ) . '</tbody></table>'
+		: '<p class="description">None: no component uses href="..." yet.</p>';
 
 	echo '<h2>Other components</h2>';
 	echo $other
@@ -412,6 +581,8 @@ function agm_usage_render_box( $post, $box ) {
 	echo $social; // Escaped inside.
 	if ( 'publish' !== $post->post_status && $uses ) {
 		echo '<p><strong>This record is not published, so these places show nothing to visitors.</strong></p>';
+	} elseif ( $uses && agm_pod_name( 'person' ) === $post->post_type && ! agm_person_visible( $post->ID ) ) {
+		echo '<p><strong>This person is not set to show on the website, so these places show nothing to visitors.</strong></p>';
 	}
 	echo '<p><a href="' . esc_url( admin_url( 'admin.php?page=agm-where-used' ) ) . '">All AGM records: where used</a></p>';
 }

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: AGM Components
  * Description: Reusable display components for AGM content stored in Pods (links, locations, gatherings). Use the shortcodes or the "AGM Components" elements in WPBakery. See the AGM Component Library page for examples.
- * Version: 0.9.4
+ * Version: 0.10.0
  * Requires at least: 6.0
  * Requires PHP: 7.4
  * Requires Plugins: pods
@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'AGM_COMPONENTS_VERSION', '0.9.4' );
+define( 'AGM_COMPONENTS_VERSION', '0.10.0' );
 define( 'AGM_COMPONENTS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'AGM_COMPONENTS_URL', plugin_dir_url( __FILE__ ) );
 
@@ -27,6 +27,10 @@ function agm_pod_name( $kind ) {
 		'link'      => 'agm_links',
 		'location'  => 'agm_locations',
 		'gathering' => 'agm_gatherings',
+		'ministry'  => 'agm_ministries',
+		'person'    => 'agm_people',
+		'sermon'    => 'agm_sermons',
+		'series'    => 'agm_series', // Taxonomy of sermons; agm_get_record() does not apply to it.
 	);
 	return isset( $map[ $kind ] ) ? $map[ $kind ] : '';
 }
@@ -45,6 +49,14 @@ require_once AGM_COMPONENTS_DIR . 'includes/wpbakery.php';
 require_once AGM_COMPONENTS_DIR . 'includes/picker.php';
 require_once AGM_COMPONENTS_DIR . 'includes/usage.php';
 require_once AGM_COMPONENTS_DIR . 'includes/admin-menu.php';
+
+require_once AGM_COMPONENTS_DIR . 'includes/content-types.php';
+require_once AGM_COMPONENTS_DIR . 'includes/component-cards.php';
+require_once AGM_COMPONENTS_DIR . 'includes/component-nav.php';
+require_once AGM_COMPONENTS_DIR . 'includes/records-single.php';
+require_once AGM_COMPONENTS_DIR . 'includes/sermons-import.php';
+require_once AGM_COMPONENTS_DIR . 'includes/component-ministries.php';
+require_once AGM_COMPONENTS_DIR . 'includes/component-sermons.php';
 
 /* Styles */
 add_action( 'wp_enqueue_scripts', function () {

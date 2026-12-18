@@ -42,25 +42,6 @@ add_shortcode( 'agm_contact', function ( $atts ) {
 } );
 
 /**
- * Read one value from the AGM Settings page.
- * Uses the Pods API, with a fallback to the option Pods stores it in ("agm_settings_<field>").
- */
-function agm_setting( $field ) {
-	static $pod = null;
-	if ( null === $pod && function_exists( 'pods' ) ) {
-		$pod = pods( 'agm_settings' );
-	}
-	$value = '';
-	if ( $pod ) {
-		$value = $pod->field( $field );
-	}
-	if ( ! is_string( $value ) || '' === trim( $value ) ) {
-		$value = get_option( 'agm_settings_' . $field, '' );
-	}
-	return is_string( $value ) ? trim( $value ) : '';
-}
-
-/**
  * tel: URL from a displayed US number. "(212) 614-0370" becomes "tel:+12126140370".
  */
 function agm_tel_url( $number ) {

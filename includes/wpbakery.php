@@ -14,50 +14,70 @@ add_action( 'vc_before_init', function () {
 
 	$category = 'AGM Components';
 
-	vc_map( array(
-		'name'        => 'AGM Link',
-		'base'        => 'agm_link',
-		'category'    => $category,
-		'description' => 'Giving, livestream and other shared links',
-		'params'      => array(
-			array(
-				'type'        => 'dropdown',
-				'heading'     => 'Link',
-				'param_name'  => 'key',
-				'value'       => agm_vc_options( 'link' ),
-				'admin_label' => true,
-			),
-			array(
-				'type'       => 'dropdown',
-				'heading'    => 'Style',
-				'param_name' => 'variant',
-				'value'      => array(
-					'Inline link'      => 'inline',
-					'Button: primary'  => 'button-primary',
-					'Button: secondary' => 'button-secondary',
-					'Button: outline'  => 'button-outline',
+	// Lean (lazy) mapping: the page and post list is only queried when an editor opens WPBakery,
+	// not on every front-end request.
+	vc_lean_map( 'agm_link', function () use ( $category ) {
+		return array(
+			'name'        => 'AGM Link',
+			'base'        => 'agm_link',
+			'category'    => $category,
+			'description' => 'Giving, livestream and other shared links',
+			'params'      => array(
+				array(
+					'type'        => 'dropdown',
+					'heading'     => 'Link',
+					'param_name'  => 'key',
+					'value'       => agm_vc_options( 'link' ),
+					'admin_label' => true,
 				),
-			),
-			array(
-				'type'        => 'textfield',
-				'heading'     => 'Label override',
-				'param_name'  => 'label',
-				'description' => 'Leave empty to use the link\'s default label.',
-			),
-			array(
-				'type'        => 'dropdown',
-				'heading'     => 'Opens in',
-				'param_name'  => 'open',
-				'value'       => array(
-					'Same tab'                  => 'same',
-					'New tab'                   => 'new-tab',
-					'Church Center pop-up'      => 'modal',
+				array(
+					'type'       => 'dropdown',
+					'heading'    => 'Style',
+					'param_name' => 'variant',
+					'value'      => array(
+						'Inline link'      => 'inline',
+						'Button: primary'  => 'button-primary',
+						'Button: secondary' => 'button-secondary',
+						'Button: outline'  => 'button-outline',
+						'Button: brand (navy outline)' => 'button-brand',
+						'Button: accent (gold)'        => 'button-accent',
+					),
 				),
-				'description' => 'Pop-up only works for Church Center links. On phones it opens a new window instead.',
+				array(
+					'type'       => 'dropdown',
+					'heading'    => 'Size',
+					'param_name' => 'size',
+					'value'      => array( 'Default' => '', 'Small' => 'sm' ),
+					'dependency' => array( 'element' => 'variant', 'value' => array( 'button-primary', 'button-secondary', 'button-outline', 'button-brand', 'button-accent' ) ),
+				),
+				array(
+					'type'        => 'dropdown',
+					'heading'     => 'Or a page or post',
+					'param_name'  => 'page',
+					'value'       => agm_vc_page_options(),
+					'description' => 'Used when Link is empty. Pages A to Z, then posts, newest first. Stays correct if the page\'s address changes.',
+				),
+				array(
+					'type'        => 'textfield',
+					'heading'     => 'Label override',
+					'param_name'  => 'label',
+					'description' => 'Leave empty to use the link\'s (or the page\'s) default label.',
+				),
+				array(
+					'type'        => 'dropdown',
+					'heading'     => 'Opens in',
+					'param_name'  => 'open',
+					'value'       => array(
+						'Same tab'                  => 'same',
+						'New tab'                   => 'new-tab',
+						'Church Center pop-up'      => 'modal',
+					),
+					'description' => 'Pop-up only works for Church Center links. On phones it opens a new window instead.',
+				),
+				agm_vc_icon_param(),
 			),
-			agm_vc_icon_param(),
-		),
-	) );
+		);
+	} );
 
 	vc_map( array(
 		'name'        => 'AGM Address',
@@ -257,6 +277,406 @@ function agm_vc_options( $kind ) {
 	) );
 	foreach ( $posts as $post ) {
 		$options[ $post->post_title . ' (' . $post->post_name . ')' ] = $post->post_name;
+	}
+	return $options;
+}
+
+/**
+ * Dropdown values for "Or a page or post": "Title" => post ID, same list and order as the editor pickers.
+ */
+function agm_vc_page_options() {
+	$options = array( '(none)' => '' );
+	foreach ( agm_picker_page_choices() as $choice ) {
+		$options[ $choice['label'] ] = (string) $choice['id'];
+	}
+	return $options;
+}
+
+/**
+ * AGM Cards: a container for AGM Card elements, saved as [agm_cards]...[/agm_cards].
+ * AGM Card (the child) offers a page or post dropdown, so both are mapped lazily with vc_lean_map():
+ * the page list is only queried when an editor opens WPBakery.
+ */
+add_action( 'vc_before_init', function () {
+	if ( ! function_exists( 'vc_lean_map' ) ) {
+		return;
+	}
+	agm_vc_cards_classes();
+
+	vc_lean_map( 'agm_cards', function () {
+		return array(
+			'name'                    => 'AGM Cards',
+			'base'                    => 'agm_cards',
+			'category'                => 'AGM Components',
+			'description'             => 'A grid of equal-height cards',
+			'as_parent'               => array( 'only' => 'agm_card' ),
+			'content_element'         => true,
+			'is_container'            => true,
+			'show_settings_on_create' => false,
+			'js_view'                 => 'VcColumnView',
+			'params'                  => array(
+				array(
+					'type'        => 'dropdown',
+					'heading'     => 'Source',
+					'param_name'  => 'source',
+					'value'       => array(
+						'None (add AGM Card elements)' => '',
+						'Ministries and serving teams' => 'ministries',
+						'People'                       => 'people',
+						'Sermons'                      => 'sermons',
+						'Sermon series'                => 'series',
+					),
+					'description' => 'With a source, the cards come from the records and any AGM Card elements inside are ignored.',
+					'admin_label' => true,
+				),
+				array(
+					'type'       => 'dropdown',
+					'heading'    => 'Show',
+					'param_name' => 'type',
+					'value'      => array( 'Ministries and serving teams' => '', 'Ministries only' => 'ministry', 'Serving teams only' => 'team' ),
+					'dependency' => array( 'element' => 'source', 'value' => array( 'ministries' ) ),
+				),
+				array(
+					'type'        => 'checkbox',
+					'heading'     => 'Audience',
+					'param_name'  => 'audience',
+					'value'       => array_flip( agm_audience_choices() ),
+					'description' => 'Tick to show only ministries for those audiences. Leave all unticked for every ministry.',
+					'dependency'  => array( 'element' => 'source', 'value' => array( 'ministries' ) ),
+				),
+				array(
+					'type'        => 'dropdown',
+					'heading'     => 'Filter buttons',
+					'param_name'  => 'filter',
+					'value'       => array( 'None' => '', 'By audience' => 'audience' ),
+					'description' => 'Adds buttons above the cards that show one audience at a time. They only appear when JavaScript runs.',
+					'dependency'  => array( 'element' => 'source', 'value' => array( 'ministries' ) ),
+				),
+				array(
+					'type'        => 'checkbox',
+					'heading'     => 'Group',
+					'param_name'  => 'group',
+					'value'       => array( 'Pastors' => 'pastor', 'Staff' => 'staff', 'Leaders' => 'leader', 'Members' => 'member' ),
+					'description' => 'Tick to show only people in those groups. Leave all unticked for everyone set to show on the website.',
+					'dependency'  => array( 'element' => 'source', 'value' => array( 'people' ) ),
+				),
+				array(
+					'type'        => 'dropdown',
+					'heading'     => 'Series',
+					'param_name'  => 'series',
+					'value'       => agm_vc_series_options(),
+					'description' => 'Optional: only the sermons of one series.',
+					'dependency'  => array( 'element' => 'source', 'value' => array( 'sermons' ) ),
+				),
+				array(
+					'type'        => 'textfield',
+					'heading'     => 'Most cards to show',
+					'param_name'  => 'limit',
+					'description' => 'A number, e.g. 6. Leave empty to show them all.',
+					'dependency'  => array( 'element' => 'source', 'value' => array( 'ministries', 'people', 'sermons', 'series' ) ),
+				),
+				array(
+					'type'        => 'dropdown',
+					'heading'     => 'Style',
+					'param_name'  => 'style',
+					'value'       => array(
+						'Default (bordered; media for ministries, people, sermons and series)' => '',
+						'Bordered'                                                            => 'bordered',
+						'Media (picture on top, no border; use on a light band)'              => 'media',
+					),
+				),
+				array(
+					'type'       => 'dropdown',
+					'heading'    => 'Card size',
+					'param_name' => 'size',
+					'value'      => array(
+						'Default (narrow; wide for ministries)' => '',
+						'Narrow'                                => 'default',
+						'Wide (directory pages)'                => 'wide',
+					),
+				),
+				array(
+					'type'       => 'dropdown',
+					'heading'    => 'Rounded corners',
+					'param_name' => 'rounded',
+					'value'      => array( 'Yes' => 'yes', 'No' => 'no' ),
+				),
+				array(
+					'type'       => 'textfield',
+					'heading'    => 'Extra class name',
+					'param_name' => 'class',
+				),
+			),
+		);
+	} );
+
+	vc_lean_map( 'agm_card', function () {
+		return array(
+			'name'        => 'AGM Card',
+			'base'        => 'agm_card',
+			'category'    => 'AGM Components',
+			'description' => 'One card: title, picture, text and a button',
+			'as_child'    => array( 'only' => 'agm_cards' ),
+			'params'      => array(
+				array(
+					'type'        => 'textfield',
+					'heading'     => 'Title',
+					'param_name'  => 'title',
+					'admin_label' => true,
+				),
+				array(
+					'type'        => 'textfield',
+					'heading'     => 'Accessible name for the title',
+					'param_name'  => 'label',
+					'description' => 'Optional. Read by screen readers instead of the title, e.g. "Grace Multiplies" for the title "…Multiplies".',
+				),
+				array(
+					'type'       => 'attach_image',
+					'heading'    => 'Image',
+					'param_name' => 'image',
+				),
+				array(
+					'type'       => 'dropdown',
+					'heading'    => 'Image style',
+					'param_name' => 'image_style',
+					'value'      => array( 'Icon (small, framed)' => 'icon', 'Photo (16:9)' => 'photo', 'Square (1:1)' => 'square' ),
+					'dependency' => array( 'element' => 'image', 'not_empty' => true ),
+				),
+				array(
+					'type'       => 'textfield',
+					'heading'    => 'Subtitle',
+					'param_name' => 'subtitle',
+				),
+				array(
+					'type'        => 'textfield',
+					'heading'     => 'Link',
+					'param_name'  => 'link',
+					'description' => 'An internal path such as /history/ or the key of an AGM link. Leave empty when you choose a page below.',
+				),
+				array(
+					'type'        => 'dropdown',
+					'heading'     => 'Or a page or post',
+					'param_name'  => 'page',
+					'value'       => agm_vc_page_options(),
+					'description' => 'Stays correct if the page\'s address changes. Wins over Link.',
+				),
+				array(
+					'type'        => 'textfield',
+					'heading'     => 'Button label',
+					'param_name'  => 'button',
+					'description' => 'Optional. Without a button the title becomes the link.',
+				),
+				array(
+					'type'        => 'textarea',
+					'heading'     => 'Text',
+					'param_name'  => 'content',
+					'description' => 'One short line of plain text.',
+				),
+			),
+		);
+	} );
+} );
+
+/**
+ * WPBakery looks up a class named after the shortcode to treat an element as a container (AGM Cards)
+ * or as a child element (AGM Card).
+ */
+function agm_vc_cards_classes() {
+	if ( class_exists( 'WPBakeryShortCodesContainer' ) && ! class_exists( 'WPBakeryShortCode_Agm_Cards' ) ) {
+		class WPBakeryShortCode_Agm_Cards extends WPBakeryShortCodesContainer {
+		}
+	}
+	if ( class_exists( 'WPBakeryShortCode' ) && ! class_exists( 'WPBakeryShortCode_Agm_Card' ) ) {
+		class WPBakeryShortCode_Agm_Card extends WPBakeryShortCode {
+		}
+	}
+}
+
+/**
+ * Ministry, person, sermon and previous / next elements. They list records or terms, so they are
+ * mapped lazily with vc_lean_map(): the lists are only queried when an editor opens WPBakery.
+ */
+add_action( 'vc_before_init', function () {
+	if ( ! function_exists( 'vc_lean_map' ) ) {
+		return;
+	}
+	$category = 'AGM Components';
+
+	vc_lean_map( 'agm_ministry', function () use ( $category ) {
+		return array(
+			'name'        => 'AGM Ministry',
+			'base'        => 'agm_ministry',
+			'category'    => $category,
+			'description' => 'One ministry or serving team as a card',
+			'params'      => array_merge(
+				array(
+					array(
+						'type'        => 'dropdown',
+						'heading'     => 'Ministry or team',
+						'param_name'  => 'key',
+						'value'       => agm_vc_options( 'ministry' ),
+						'admin_label' => true,
+					),
+				),
+				agm_vc_card_look_params( true )
+			),
+		);
+	} );
+
+	vc_lean_map( 'agm_person', function () use ( $category ) {
+		return array(
+			'name'        => 'AGM Person',
+			'base'        => 'agm_person',
+			'category'    => $category,
+			'description' => 'One person as a card',
+			'params'      => array_merge(
+				array(
+					array(
+						'type'        => 'dropdown',
+						'heading'     => 'Person',
+						'param_name'  => 'key',
+						'value'       => agm_vc_person_options(),
+						'description' => 'Only people set to show on the website are listed.',
+						'admin_label' => true,
+					),
+				),
+				agm_vc_card_look_params( false )
+			),
+		);
+	} );
+
+	vc_lean_map( 'agm_sermon', function () use ( $category ) {
+		return array(
+			'name'        => 'AGM Sermon',
+			'base'        => 'agm_sermon',
+			'category'    => $category,
+			'description' => 'A sermon with its video player',
+			'params'      => array(
+				array(
+					'type'        => 'dropdown',
+					'heading'     => 'Newest sermon',
+					'param_name'  => 'latest',
+					'value'       => array( 'No, I will choose one' => '', 'Yes, always show the newest' => 'yes' ),
+					'admin_label' => true,
+				),
+				array(
+					'type'        => 'dropdown',
+					'heading'     => 'Sermon',
+					'param_name'  => 'key',
+					'value'       => agm_vc_sermon_options(),
+					'description' => 'Newest first. Published sermons only.',
+					'dependency'  => array( 'element' => 'latest', 'is_empty' => true ),
+					'admin_label' => true,
+				),
+				array(
+					'type'        => 'dropdown',
+					'heading'     => 'Only from the series',
+					'param_name'  => 'series',
+					'value'       => agm_vc_series_options(),
+					'description' => 'Optional: the newest sermon of one series.',
+					'dependency'  => array( 'element' => 'latest', 'value' => array( 'yes' ) ),
+				),
+				array(
+					'type'       => 'textfield',
+					'heading'    => 'Extra class name',
+					'param_name' => 'class',
+				),
+			),
+		);
+	} );
+
+	vc_lean_map( 'agm_nav', function () use ( $category ) {
+		return array(
+			'name'                    => 'AGM Previous / Next',
+			'base'                    => 'agm_nav',
+			'category'                => $category,
+			'description'             => 'Previous, back and next links of a ministry, team, person or sermon page',
+			'show_settings_on_create' => false,
+			'params'                  => array(),
+		);
+	} );
+} );
+
+/**
+ * Style, size, rounded and class parameters for AGM Ministry and AGM Person. The first choice is empty, so the
+ * shortcode's own default applies (media style; wide cards for ministries).
+ */
+function agm_vc_card_look_params( $wide_default ) {
+	return array(
+		array(
+			'type'       => 'dropdown',
+			'heading'    => 'Style',
+			'param_name' => 'style',
+			'value'      => array(
+				'Default (media: picture on top, no border; use on a light band)' => '',
+				'Bordered'                                                       => 'bordered',
+			),
+		),
+		array(
+			'type'       => 'dropdown',
+			'heading'    => 'Card size',
+			'param_name' => 'size',
+			'value'      => array(
+				( $wide_default ? 'Default (wide)' : 'Default (narrow)' ) => '',
+				'Narrow'                                                  => 'default',
+				'Wide (directory pages)'                                  => 'wide',
+			),
+		),
+		array(
+			'type'       => 'dropdown',
+			'heading'    => 'Rounded corners',
+			'param_name' => 'rounded',
+			'value'      => array( 'Yes' => 'yes', 'No' => 'no' ),
+		),
+		array(
+			'type'       => 'textfield',
+			'heading'    => 'Extra class name',
+			'param_name' => 'class',
+		),
+	);
+}
+
+/**
+ * Dropdown values for AGM Person: "Name (slug)" => slug, published people who are set to show on the website.
+ */
+function agm_vc_person_options() {
+	$options = array( '(choose one)' => '' );
+	foreach ( agm_records_query( agm_pod_name( 'person' ) ) as $id ) {
+		if ( agm_person_visible( $id ) ) {
+			$post = get_post( $id );
+			$options[ $post->post_title . ' (' . $post->post_name . ')' ] = $post->post_name;
+		}
+	}
+	return $options;
+}
+
+/**
+ * Dropdown values for AGM Sermon: "Title (slug)" => slug, newest first, 200 at most.
+ */
+function agm_vc_sermon_options() {
+	$options = array( '(choose one)' => '' );
+	foreach ( agm_sermon_ids( array( 'limit' => 200 ) ) as $id ) {
+		$post = get_post( $id );
+		$options[ $post->post_title . ' (' . $post->post_name . ')' ] = $post->post_name;
+	}
+	return $options;
+}
+
+/**
+ * Dropdown values for a sermon series: "Name" => slug.
+ */
+function agm_vc_series_options() {
+	$options = array( '(any series)' => '' );
+	$terms   = get_terms( array(
+		'taxonomy'   => agm_pod_name( 'series' ),
+		'hide_empty' => false,
+		'number'     => 200,
+		'orderby'    => 'name',
+	) );
+	if ( ! is_wp_error( $terms ) ) {
+		foreach ( $terms as $term ) {
+			$options[ $term->name ] = $term->slug;
+		}
 	}
 	return $options;
 }

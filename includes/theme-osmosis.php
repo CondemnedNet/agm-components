@@ -59,3 +59,25 @@ add_filter( 'do_shortcode_tag', function ( $output, $tag ) {
 	}
 	return $output;
 }, 10, 2 );
+
+/**
+ * Under Osmosis, the single pages of ministries, people and sermons use the theme's page template.
+ * Its post template (single.php) would add a second featured image, the date / author / comments
+ * line and an empty About the Author box around the plugin's own content. Other themes are left as
+ * they are. Change the list with the 'agm_osmosis_page_template_types' filter.
+ */
+add_filter( 'template_include', function ( $template ) {
+	if ( ! function_exists( 'agm_is_osmosis_theme' ) || ! agm_is_osmosis_theme() ) {
+		return $template;
+	}
+	$types = (array) apply_filters( 'agm_osmosis_page_template_types', array(
+		agm_pod_name( 'ministry' ),
+		agm_pod_name( 'person' ),
+		agm_pod_name( 'sermon' ),
+	) );
+	if ( ! is_singular( $types ) ) {
+		return $template;
+	}
+	$page = locate_template( 'page.php' );
+	return $page ? $page : $template;
+}, 20 );

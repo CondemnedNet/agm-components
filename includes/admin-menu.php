@@ -10,7 +10,12 @@ if ( ! defined( 'ABSPATH' ) ) {
  *     Gatherings    (AGM Gatherings list)
  *     Links         (AGM Links list)
  *     Locations     (AGM Locations list)
+ *     Ministries    (AGM Ministries list)
+ *     People        (AGM People list)
+ *     Sermons       (AGM Sermons list)
+ *     Series        (the sermon series, a taxonomy)
  *     Settings      (AGM Settings, made by Pods)
+ *     Sermon import (includes/sermons-import.php)
  *     Where Used    (includes/usage.php)
  *
  * Done with WordPress hooks, not Pods options, so it works the same whether a pod is defined in
@@ -27,6 +32,9 @@ add_filter( 'register_post_type_args', function ( $args, $post_type ) {
 		agm_pod_name( 'gathering' ) => 'Gatherings',
 		agm_pod_name( 'link' )      => 'Links',
 		agm_pod_name( 'location' )  => 'Locations',
+		agm_pod_name( 'ministry' )  => 'Ministries',
+		agm_pod_name( 'person' )    => 'People',
+		agm_pod_name( 'sermon' )    => 'Sermons',
 	);
 	if ( ! isset( $short[ $post_type ] ) || empty( $args['show_ui'] ) ) {
 		return $args;
@@ -49,8 +57,37 @@ add_action( 'admin_menu', function () {
 		'dashicons-screenoptions',
 		26 // Just below Comments, where the three AGM menus used to be.
 	);
+	$series = get_taxonomy( agm_pod_name( 'series' ) );
+	if ( $series ) {
+		add_submenu_page( AGM_ADMIN_MENU, 'Sermon series', 'Series', $series->cap->manage_terms, agm_series_menu_slug() );
+	}
 	add_submenu_page( AGM_ADMIN_MENU, 'AGM Components: where used', 'Where Used', 'edit_posts', 'agm-where-used', 'agm_usage_render_page' );
 }, 9 );
+
+/**
+ * Menu slug of the Series screen (the standard term list of the taxonomy).
+ */
+function agm_series_menu_slug() {
+	return 'edit-tags.php?taxonomy=' . agm_pod_name( 'series' ) . '&post_type=' . agm_pod_name( 'sermon' );
+}
+
+/**
+ * While on the Series screens, keep AGM Components open with Series highlighted.
+ */
+add_filter( 'parent_file', function ( $parent_file ) {
+	global $taxonomy;
+	if ( isset( $taxonomy ) && agm_pod_name( 'series' ) === $taxonomy ) {
+		return AGM_ADMIN_MENU;
+	}
+	return $parent_file;
+} );
+add_filter( 'submenu_file', function ( $submenu_file ) {
+	global $taxonomy;
+	if ( isset( $taxonomy ) && agm_pod_name( 'series' ) === $taxonomy ) {
+		return agm_series_menu_slug();
+	}
+	return $submenu_file;
+} );
 
 /**
  * Move Pods' AGM Settings page from Settings into this menu (same page slug, same Pods screen),
@@ -71,7 +108,12 @@ add_action( 'admin_menu', function () {
 		'edit.php?post_type=' . agm_pod_name( 'gathering' ),
 		'edit.php?post_type=' . agm_pod_name( 'link' ),
 		'edit.php?post_type=' . agm_pod_name( 'location' ),
+		'edit.php?post_type=' . agm_pod_name( 'ministry' ),
+		'edit.php?post_type=' . agm_pod_name( 'person' ),
+		'edit.php?post_type=' . agm_pod_name( 'sermon' ),
+		agm_series_menu_slug(),
 		$slug,
+		'agm-sermon-import',
 		'agm-where-used',
 	);
 	$items = array();

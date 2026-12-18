@@ -1,27 +1,39 @@
 # AGM Components
 
 A WordPress plugin that keeps a church website's shared facts in one place and shows them
-consistently. Links, locations, gatherings (service and meeting times) and organization contact
-details are stored as structured content in [Pods](https://pods.io/), and rendered on pages and
-in widgets as shortcodes. Change a phone number, address or service time once and it updates
-everywhere it appears.
+consistently. Links, locations, gatherings (service and meeting times), organization contact
+details, ministries, people and sermons are stored as structured content in
+[Pods](https://pods.io/), and rendered on pages and in widgets as shortcodes. Change a phone
+number, address or service time once and it updates everywhere it appears.
 
 ## Features
 
-- **Content types:** AGM Links, AGM Locations, AGM Gatherings and an AGM Settings page, with their
+- **Content types:** AGM Links, AGM Locations, AGM Gatherings, AGM Ministries (ministries and
+  serving teams), AGM People, AGM Sermons with sermon series, and an AGM Settings page, with their
   fields. The plugin defines them itself, so there is nothing to set up in Pods Admin.
 - **Components:** shortcodes for links and buttons, addresses, gathering times, contact details,
-  social profile links, and groups of these.
+  social profile links, groups of these, card grids, ministry and people cards, sermon players,
+  and previous / next navigation.
+- **Pages for records:** every ministry, team, person and sermon has its own page, and every sermon
+  series has a page of its own. They work with any theme.
+- **Sermon import:** creates sermon records from a YouTube playlist (optional, off until you turn it on).
 - **Editor pickers:** components can be added without typing shortcodes:
-  - **WPBakery:** Add Element > AGM Components, including an **AGM Group** container.
+  - **WPBakery:** Add Element > AGM Components, including **AGM Group** and **AGM Cards** containers,
+    **AGM Ministry**, **AGM Person**, **AGM Sermon** and **AGM Previous / Next**.
   - **Classic editor:** an **AGM Component** button beside Add Media builds the shortcode and
     inserts it at the cursor.
   - **Block-based widgets:** an **AGM Components** block category, with one entry per component
     and a live preview.
+
+  The classic editor button and the block offer the link, address, gathering, contact and social
+  components and groups. The card, ministry, person, sermon and previous / next components are
+  added as shortcodes or with WPBakery.
 - **Where Used report:** shows which pages, posts and widgets use each record, and lists problems.
+- **Design tokens:** colors, radii and spacing as CSS custom properties (`--agm-color-primary` and so
+  on), read from the Osmosis theme when it is active, and overridable with a filter.
 - **One admin menu:** everything is under **AGM Components** in wp-admin.
 
-Record dropdowns list published records only. Draft, private or trashed records render nothing.
+Record dropdowns list published records only (and, for people, only those set to show on the website). Draft, private or trashed records render nothing.
 When a component can't render, visitors see nothing. Logged-in editors get an HTML comment that
 explains why (view the page source).
 
@@ -43,13 +55,18 @@ To update, upload the new zip the same way and choose **Replace current with upl
 
 ## Admin menu
 
-| Item        | What it is                              |
-|-------------|-----------------------------------------|
-| Gatherings  | AGM Gatherings records                  |
-| Links       | AGM Links records                       |
-| Locations   | AGM Locations records                   |
-| Settings    | the AGM Settings page (contact details) |
-| Where Used  | the Where Used report                   |
+| Item          | What it is                                                              |
+|---------------|-------------------------------------------------------------------------|
+| Gatherings    | AGM Gatherings records                                                  |
+| Links         | AGM Links records                                                       |
+| Locations     | AGM Locations records                                                   |
+| Ministries    | AGM Ministries records (ministries and serving teams)                   |
+| People        | AGM People records                                                      |
+| Sermons       | AGM Sermons records                                                     |
+| Series        | the sermon series (a taxonomy of sermons)                               |
+| Settings      | the AGM Settings page (contact details, back links, sermon import)      |
+| Sermon import | check the YouTube playlist, upload a CSV, see the log, restore discards |
+| Where Used    | the Where Used report                                                   |
 
 ## Content types
 
@@ -62,7 +79,29 @@ underscores still finds its record. Fields marked * are required.
 | `agm_links`      | Destination URL\*, Default Label\*, Social network                                      |
 | `agm_locations`  | Street Address\*, Address Line 2, City\*, State\*, Postal Code\*, Country\* (default US), Directions URL, Parking Information, Accessibility Information |
 | `agm_gatherings` | Day\*, Start Time\*, End Time, Location (an AGM Location), Online Link (an AGM Link), Summary, Attendance Mode\* (online, hybrid, in person) |
-| `agm_settings`   | Legal Name, Main Phone, Fax, Public Email, Mailing Address Line 1 and 2, Mailing City, Mailing State, Mailing Postal Code |
+| `agm_ministries` | Type\* (ministry or serving team, default ministry), Audience (any of all, women, men, youth, kids, families), Summary (160 characters at most), Description, Gathering (an AGM Gathering), Contact (an email address or phone number), Sign-up link (an AGM Link), Sign-up button label, Leaders (AGM People, several), Sort order. The featured image is the card and page picture. |
+| `agm_people`     | Role, Bio, Highlights (one per line, plain text), Group (any of pastor, staff, leader, member), Show on the website (off by default), Sort order, and Consent recorded on (administrators only). The featured image is the photo. |
+| `agm_sermons`    | Service date, YouTube video ID (11 characters), Sermon start (`h:mm:ss`, `mm:ss` or seconds), Preacher (an AGM Person), Preacher (name), Scripture, Audio URL, Notes, and Thumbnail URL (filled by the import). The featured image is the poster. |
+| `agm_series`     | The sermon series, a taxonomy of sermons. Artwork, Start date and End date, plus the standard name and description. |
+| `agm_settings`   | Legal Name, Main Phone, Fax, Public Email, Mailing Address Line 1 and 2, Mailing City, Mailing State, Mailing Postal Code, Back links (pages for ministries, serving teams, people and sermons), YouTube playlist ID, Check the playlist automatically, Status of imported sermons |
+
+Notes on the newer types:
+
+- **Ministries** are sorted by Sort order (lowest first), then by title. Leaders are chosen on the
+  ministry. A person's page lists the ministries they lead from that, so there is nothing to keep
+  in sync. The Contact field is shown whenever it is filled in. The Sign-up button label replaces
+  "Join the Team" (serving teams) or "Learn More" (ministries).
+- **People** are private by default. A person appears on the website only when **Show on the
+  website** is on and the record is published. Anyone else is left out of every list, card, link,
+  previous / next bar, search result, REST response (for people who cannot edit) and sitemap, and
+  their page returns "not found" (the preview of a draft still works for editors). Consent
+  recorded on is for the office's own records and is never output anywhere.
+- **Sermons** show the preacher from the person record when that person is shown on the website,
+  and otherwise the Preacher (name) text.
+- Description, Bio and Notes are rich text and may contain shortcodes.
+- The **Back links** in AGM Settings choose the page each previous / next bar returns to. When one
+  is empty the plugin looks for the page at `/ministries/`, `/serve/`, `/leadership/` and
+  `/sermons/`.
 
 The definitions are in `includes/schema.php`. To change a content type or its fields, edit that
 file and release a new version.
@@ -83,15 +122,23 @@ The full option lists are in the docblock at the top of each file in `includes/`
 
 ```
 [agm_link key="giving-online" variant="button-primary" label="Give Now" open="modal"]
+[agm_link page="1383" variant="button-outline"]
+[agm_link href="/history/" label="Our story"]
 ```
 
-| Option    | Values                                                                     |
-|-----------|----------------------------------------------------------------------------|
-| `key`     | agm_links slug (required)                                                  |
-| `variant` | `inline` (default), `button-primary`, `button-secondary`, `button-outline` |
-| `label`   | text override (default: the record's Default Label, then its title)        |
-| `open`    | `same` (default), `new-tab`, `modal` (Church Center URLs only)             |
-| `icon`    | optional icon name, shown inside the link                                  |
+| Option    | Values                                                                                                      |
+|-----------|-------------------------------------------------------------------------------------------------------------|
+| `key`     | agm_links slug: a link record, for external or reused addresses                                             |
+| `page`    | ID of a published page or post, an internal link that survives a change of address (label: the title)       |
+| `href`    | an internal path such as `/history/` (one leading slash, no scheme). Anything else renders nothing          |
+| `variant` | `inline` (default), `button-primary`, `button-secondary`, `button-outline`, `button-brand`, `button-accent` |
+| `size`    | `sm` for a smaller button (buttons only)                                                                    |
+| `label`   | text override (default: the record's Default Label, then its title)                                         |
+| `open`    | `same` (default), `new-tab`, `modal` (Church Center URLs only)                                              |
+| `icon`    | optional icon name, shown inside the link                                                                   |
+
+Give one of `key`, `page` or `href`. If several are given, `key` wins, then `page`, then `href`.
+External addresses always go through a link record, so they can be changed in one place.
 
 ### `[agm_address]`: an address from AGM Locations
 
@@ -164,6 +211,117 @@ In the classic editor button and the block, choose **Group (several components)*
 set up each component. In WPBakery, add an **AGM Group** element and put AGM elements inside it.
 A group typed inside a Text Block also renders.
 
+### `[agm_cards]` and `[agm_card]`: a grid of cards
+
+```
+[agm_cards]
+[agm_card title="Faith" image="2369" link="/about/"]Keep Christ central in every aspect of life.[/agm_card]
+[agm_card title="…Multiplies" label="Grace Multiplies" image="1285" image_style="photo" subtitle="Read Pastor Lou's Vision" page="1383" button="Envision Tomorrow"]Face the future together.[/agm_card]
+[/agm_cards]
+```
+
+Equal-height cards in a responsive grid. Only `[agm_card]` shortcodes inside the grid are shown.
+
+| `[agm_cards]` option | Values                                                                                                   |
+|----------------------|----------------------------------------------------------------------------------------------------------|
+| `style`              | `bordered` (default), or `media`: borderless white cards with the picture edge to edge, for a light band |
+| `size`               | `default` (narrow cards), or `wide` (for directory pages)                                                |
+| `rounded`            | `yes` (default) or `no`                                                                                  |
+| `class`              | optional extra CSS class                                                                                 |
+| `source`             | optional: fill the grid from records instead of `[agm_card]` items (see the next sections)               |
+
+| `[agm_card]` option | Values                                                                                                       |
+|---------------------|--------------------------------------------------------------------------------------------------------------|
+| `title`             | required; shown as a heading                                                                                 |
+| `label`             | optional accessible name for the title, for a shortened or decorated title                                   |
+| `image`             | optional media library ID. The picture is decoration and never a link                                        |
+| `image_style`       | `icon` (default: small framed picture), `photo` (16:9), `square` (1:1)                                       |
+| `subtitle`          | optional line under the title                                                                                |
+| `link`              | optional: an internal path starting with `/`, or the key of an AGM link                                      |
+| `page`              | optional: ID of a published page or post (wins over `link`)                                                  |
+| `button`            | optional button label. Without a button, the title is the link                                               |
+
+The text between the tags is one short line of plain text. A card whose link cannot be shown is
+shown without the link. In WPBakery use **AGM Cards** and put **AGM Card** elements inside it.
+
+#### Cards from records
+
+`source` fills the grid from records. The sources below use the media style, so put them on a light band.
+
+```
+[agm_cards source="ministries" type="ministry" audience="women,youth" limit="6" filter="audience"]
+[agm_cards source="ministries" type="team" limit="3"]
+[agm_cards source="people" group="pastor,staff"]
+[agm_cards source="sermons" series="series-slug" limit="6" order="desc"]
+[agm_cards source="series" limit="4"]
+```
+
+| Source       | Options                                                                                                                  |
+|--------------|--------------------------------------------------------------------------------------------------------------------------|
+| `ministries` | `type`: `ministry` or `team` (default: both together). `audience`: one or more of `all`, `women`, `men`, `youth`, `kids`, `families`, separated by commas. `limit`. `filter="audience"`. Wide cards by default. |
+| `people`     | `group`: one or more of `pastor`, `staff`, `leader`, `member`, separated by commas (default: everyone). `limit`. Only people set to show on the website. |
+| `sermons`    | `series`: a series slug. `limit`. `order`: `desc` (default, newest first) or `asc`.                                      |
+| `series`     | `limit`. Series that have published sermons, newest first.                                                               |
+
+`style`, `size`, `rounded` and `class` work with every source and replace the source's defaults.
+Cards for ministries and people link to their own page with a **Learn More** button.
+
+`filter="audience"` adds a row of buttons (All, then each audience in use) above a ministries
+grid. A button shows only the ministries for that audience; a ministry whose audience includes
+**All** shows under every button. The buttons and the "N ministries shown" status line appear only
+when JavaScript runs, so without it every card stays visible.
+
+### `[agm_ministry]` and `[agm_person]`: one card
+
+```
+[agm_ministry key="youth"]
+[agm_person key="jane-doe"]
+```
+
+| Option                          | Values                                                                      |
+|---------------------------------|-----------------------------------------------------------------------------|
+| `key`                           | the record's slug (required)                                                |
+| `style`, `size`, `rounded`, `class` | the same as `[agm_cards]` (default: media style; ministries wide)       |
+
+Nothing shows when the record is not published, or when the person is not set to show on the website.
+
+### `[agm_nav]`: previous / next links
+
+```
+[agm_nav]
+```
+
+The bar that links to the previous record, back to the list page and to the next record: "Previous:
+Youth", "Back to Ministries", "Next: Vessels of Honor". It takes no options and shows the bar of
+the page being viewed, so it renders on the page of a ministry, serving team, person or sermon and
+nothing anywhere else. Those pages already start with the bar; use the shortcode to place it again,
+for example at the end of a long description. Ministries and teams are separate sequences, people
+are in their list order (only those shown on the website), sermons follow their series by service
+date (or all sermons when they have no series). There is no wrap-around: at the ends the slot stays
+empty and **Back** stays centred. In WPBakery use **AGM Previous / Next**.
+
+### `[agm_sermon]`: a sermon with its player
+
+```
+[agm_sermon latest="1"]
+[agm_sermon key="sermon-slug"]
+```
+
+| Option   | Values                                                                              |
+|----------|-------------------------------------------------------------------------------------|
+| `latest` | `1` shows the newest published sermon (by service date)                             |
+| `key`    | the slug of a sermon (wins over `latest`)                                           |
+| `series` | with `latest`: the slug of a series, for the newest sermon of that series          |
+| `class`  | optional extra CSS class                                                            |
+
+Shows a poster with a play button, then the title, date, preacher, series, scripture and a "Watch the
+full service" link to YouTube. The video loads from `youtube-nocookie.com` only after the visitor
+presses play, starting at the sermon's start time, so a page makes no request to YouTube or Google
+until then. Without JavaScript the poster is a plain link to the video. A sermon with no video but
+an audio URL shows an audio player instead. The poster is the featured image, otherwise the local copy
+of the YouTube thumbnail made by the import, otherwise text only. Lists of sermons are
+`[agm_cards source="sermons"]`.
+
 ### Inside Osmosis theme elements
 
 AGM shortcodes also work inside the content of these Osmosis elements, which don't run shortcodes
@@ -179,6 +337,129 @@ Outline icons from Tabler Icons (MIT, see `icons-LICENSE.txt`): `church`, `map-p
 `agm_icons()` in `includes/helpers.php`. Icons are decorative only, so the text next to them must
 make sense on its own.
 
+## Buttons, colors and dark surfaces
+
+### Buttons
+
+One set of button classes is shared by every component, so a button written by hand looks exactly
+like a shortcode button:
+
+```html
+<a class="agm-button agm-button--outline" href="/give/">Give</a>
+```
+
+| Class                 | Look                                                                        |
+|-----------------------|-----------------------------------------------------------------------------|
+| `agm-button`          | required on every button (shape, padding, font, focus outline)              |
+| `agm-button--primary` | filled with the primary color                                               |
+| `agm-button--secondary` | filled with the secondary (dark) color                                    |
+| `agm-button--outline` | outline in the primary color, filled on hover                               |
+| `agm-button--brand`   | navy outline and text, filled navy with white text on hover (cards)         |
+| `agm-button--accent`  | gold fill with indigo text, transparent with a gold border on hover         |
+| `agm-button--sm`      | add to any of the above for a smaller button                                |
+
+Buttons have a visible keyboard focus outline and use the `--agm-radius-button` radius (6px).
+Use a hand-written button for a link on one page; prefer an AGM Link record
+(`[agm_link key="..." variant="button-outline"]`) for an external address or one used in several places,
+because Where Used can then report it. The older `.agm-link--button-*` classes still work as aliases.
+
+### Dark surfaces
+
+Put `class="agm-on-dark"` (in WPBakery: Extra class name) on a row or section with a dark
+background. Inside it, the primary color becomes the gold accent, so icons, underlines and primary
+buttons stay readable: primary buttons turn gold with indigo text, and hover is transparent with a
+gold border. `agm-band-dark` is recognized as an alias for content that already uses that class.
+With the Osmosis theme the footer (`#grve-footer`) counts as a dark surface automatically, as long as
+the accent color reaches 4.5:1 against the footer color (`color-surface-dark`). Add or
+remove selectors with the `agm_dark_surface_selectors` filter.
+
+### Design tokens
+
+Colors, radii and spacing are CSS custom properties named `--agm-<token>` (for example
+`--agm-color-primary`), written after the component stylesheet. Order of precedence: built-in
+defaults, then the Osmosis Theme Options when that theme is active, then the text colors computed
+from the result, then the `agm_components_tokens` filter, which wins.
+
+| Token                                          | Default                  | Notes                                                                    |
+|------------------------------------------------|--------------------------|--------------------------------------------------------------------------|
+| `color-primary`, `color-primary-hover`         | `#ff6863`, `#ff4441`     | Osmosis: accent color options                                            |
+| `color-on-primary`                             | computed                 | white, or `#1f1f1f` when white would be under 4.5:1 contrast             |
+| `color-secondary`, `color-on-secondary`        | `#222222`, computed      | not read from the theme                                                  |
+| `color-accent`, `color-accent-hover`           | `#e0b84f`, `#f0cf7a`     | gold; Osmosis: second accent color option                                |
+| `color-on-accent`                              | `#262262`                | falls back to white or near-black if it fails 4.5:1                      |
+| `color-brand-navy`                             | `#262262`                | fixed; cards and brand buttons                                           |
+| `color-text`, `color-heading`, `color-border`, `color-muted` | theme or defaults | Osmosis: body text, heading and border colors                |
+| `color-surface-dark`                           | `#303030`                | Osmosis: footer color                                                    |
+| `font-family`                                  | Open Sans                | Osmosis: body font                                                       |
+| `radius`, `radius-button`, `radius-card`       | `0`, `6px`, `6px`        |                                                                          |
+| `button-padding`, `button-font-weight`, `button-letter-spacing`, `button-text-transform` | | button typography                                |
+| `space-xs`, `space-sm`, `space-md`, `space-lg` | 0.25 to 1.5rem           |                                                                          |
+
+To change one, for example the button radius:
+
+```php
+add_filter( 'agm_components_tokens', function ( $tokens ) {
+	$tokens['radius-button'] = '999px';
+	return $tokens;
+} );
+```
+
+## Records, pages and routing
+
+Ministries, serving teams, people and sermons have their own pages: `/ministries/<slug>/`,
+`/people/<slug>/` and `/sermons/<slug>/`. Sermon series have `/sermons/series/<slug>/`. The types
+have no archive page, so `/ministries/`, `/serve/` and `/sermons/` stay ordinary pages that you
+build with the components above. A page under one of those bases (such as `/sermons/toolbox/`)
+always wins over a record with the same slug, and a record cannot be given a slug that such a page
+has.
+
+The pages are added through the page content, so they work with any theme and show the theme's own
+title and layout:
+
+- **Ministry or team:** previous / back / next bar, picture, type, meeting time, leaders (only people shown
+  on the website), contact, description and sign-up button.
+- **Person:** the bar, photo, role, highlights, bio and the ministries they lead.
+- **Sermon:** the bar, player, details and notes. The bar follows the series by service date; a sermon
+  with no series goes through all sermons.
+- **Series:** artwork, description and its sermons, oldest first.
+
+The bar's **Back** button goes to the page chosen in AGM Settings (Back link: ministries, serving
+teams, people, sermons), and for a sermon in a series to the series page.
+
+Under the Osmosis theme these pages use the theme's page template, so they have no post
+author, date or comments. Change the list of types with the `agm_osmosis_page_template_types` filter.
+The plugin shows its own picture on these pages only under Osmosis, because other themes show the
+featured image themselves (filter `agm_record_show_image`).
+
+Rewrite rules are rebuilt automatically once after the plugin is installed or updated.
+
+## Sermon import
+
+**AGM Components > Sermon import** creates sermon records from a YouTube playlist. It reads the
+public feed (`https://www.youtube.com/feeds/videos.xml?playlist_id=<ID>`, no API key). The ID is the
+**YouTube playlist ID** in AGM Settings; empty means the channel's automatic Live streams playlist.
+
+- **Off by default.** Nothing is read from YouTube until an administrator turns on **Check the
+  playlist automatically** in AGM Settings. Then WordPress checks every three hours (WP-Cron).
+- **Check now** runs the import at once, and works either way. Only administrators can run it.
+- Each new video becomes a sermon with the status set in AGM Settings (**Status of imported
+  sermons**, default draft). The import only creates records: a video that already has a sermon (in any
+  status, including the trash) is never created again, and for an existing sermon only empty fields
+  are filled in. Videos that have not started yet are picked up later.
+- The service date is the published time in New York, moved back to the Sunday when it falls on a
+  Sunday or on a Monday before noon, because streams are often published after midnight.
+- A title written as `Title | Preacher | Date` fills the title, Preacher (name) and service date.
+- A copy of each video's thumbnail is saved in `wp-content/uploads/agm-sermons/` (not in the Media
+  Library), so visitors' browsers never request an image from YouTube. A failed download is logged
+  and the poster is text only.
+- The feed holds only the newest 15 videos. For older ones upload a **CSV file** with the columns
+  `youtube_id,title,date` (header row optional, date as `2026-12-14`). They are created as drafts.
+- **Discard** (a row action in the Sermons list) moves a sermon to the trash and remembers its video ID,
+  so it is never imported again (for a duplicate stream or a non-service video). **Restore** on the
+  Sermon import page takes the video off the list.
+- The page shows the settings, the discard list and a log of the last 20 runs (seen, created, skipped,
+  errors). A missing feed or one with no entries is logged as an error.
+
 ## Where Used
 
 **AGM Components > Where Used** lists every AGM record and the pages, posts (including drafts and
@@ -186,10 +467,56 @@ private ones) and widgets that use it. It also lists problems:
 
 - a reference to a slug that has no record
 - a reference to an unpublished record
+- a reference to a person who is not set to show on the website
+- a `page="..."` link to a page or post that is missing or not published
+- an `href="..."` that is not an internal path
 - two published links set to the same social network
+
+It also lists the pages and posts linked with `page="..."`, the internal paths linked with
+`href="..."`, and the other components in use (card grids by source, `[agm_nav]`,
+`[agm_sermon latest="1"]`, contact, social and group). Ministries, people and sermons are
+tracked by the `key` of `[agm_ministry]`, `[agm_person]` and `[agm_sermon]`.
 
 Each record's edit screen also has a **Where used** box. Check it before renaming a slug.
 Slider Revolution slides, theme options and other plugins' settings aren't scanned.
+
+## Developer hooks
+
+Filters for changing how the plugin behaves. Put the code in a child theme or a small plugin.
+
+| Filter                              | Arguments and return value                                                                                      |
+|-------------------------------------|-----------------------------------------------------------------------------------------------------------------|
+| `agm_components_tokens`             | `( array $tokens )`: the design tokens by name (without `--agm-`). Runs last, so it overrides computed colors.  |
+| `agm_dark_surface_selectors`        | `( array $selectors )`: CSS selectors of dark surfaces (default `.agm-on-dark`, `.agm-band-dark`, and `#grve-footer` under Osmosis). |
+| `agm_cards_source`                  | `( null $cards, string $source, array $atts )`: return an array of cards for `source="<name>"`, an empty array for "nothing to show", or leave `null` for an unknown source. `$atts` are the shortcode's own attributes. |
+| `agm_cards_defaults`                | `( array $defaults, string $source, array $atts )`: return `style`, `size` or `rounded` defaults for a source. They apply only to attributes the shortcode leaves out. |
+| `agm_cards_output`                  | `( string $html, array $cards, array $atts )`: the finished grid; wrap or extend it (the audience filter does).  |
+| `agm_nav_context`                   | `( null $args, WP_Post $post )`: return the arguments of `agm_render_nav()` (`label`, `prev`, `next`, `back`, each a link as `array( 'url' => '/path/', 'title' => 'Name' )`) for a post, or `null`. |
+| `agm_osmosis_page_template_types`   | `( array $post_types )`: record types that use the Osmosis page template (default ministries, people, sermons). |
+| `agm_record_show_image`             | `( bool $show, int $post_id )`: whether a record's page adds its featured image (default: only under Osmosis).  |
+| `agm_series_wrapper`                | `( array $wrapper )`: `array( opening HTML, closing HTML )` that the series page sits in.                       |
+| `agm_theme_content_tags`            | `( array $tags )`: Osmosis element shortcodes in which AGM shortcodes are rendered.                             |
+| `agm_social_links`                  | `( array $links )`: the social links before `[agm_social]` renders them.                                        |
+| `agm_load_church_center_modal`      | `( bool $load )`: return `false` to leave out the Church Center pop-up script.                                  |
+
+A card for `agm_cards_source` is an array with `title`, `label`, `image_id` (or `image_url` and
+`image_alt`), `image_style` (`icon`, `photo` or `square`), `subtitle`, `text` (plain text), `meta`
+(HTML strings, such as a `<time>`), `url` (relative), `button` (label), `classes` and `data`
+(`data-*` attributes). Set `image_style` explicitly. For example:
+
+```php
+add_filter( 'agm_cards_source', function ( $cards, $source, $atts ) {
+	if ( 'events' !== $source ) {
+		return $cards;
+	}
+	return array(
+		array( 'title' => 'Easter Sunday', 'url' => '/easter/', 'button' => 'Learn More' ),
+	);
+}, 10, 3 );
+```
+
+`agm_render_card()`, `agm_render_cards_grid()`, `agm_render_nav()`, `agm_link_target()` and
+`agm_button_classes()` are the building blocks the components use.
 
 ## Development
 
@@ -198,8 +525,9 @@ Plain PHP, CSS and vanilla JS. No Composer and no npm build step.
 ```
 agm-components.php     plugin header and constants; loads includes/
 includes/              one file per component, plus the content types, helpers, design tokens,
-                       WPBakery, pickers, Where Used and the admin menu
-assets/                front-end CSS and the editor picker JS and CSS
+                       single pages, sermon import, WPBakery, pickers, Where Used and the admin menu
+templates/             the series page template
+assets/                front-end CSS and JS (cards filter, sermon player) and the editor picker JS and CSS
 bin/build.sh           release build (not included in the zip)
 ```
 

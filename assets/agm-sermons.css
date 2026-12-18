@@ -1,0 +1,225 @@
+/*
+ * AGM Components: sermon player, sermon details, single sermon page and series page.
+ * Colors, radii and fonts come from the tokens output by includes/tokens.php.
+ */
+
+/* ---------- Player ---------- */
+
+.agm-player {
+	position: relative;
+	aspect-ratio: 16 / 9;
+	max-width: 100%;
+	margin: 0 0 var(--agm-space-md, 1rem);
+	overflow: hidden;
+	border-radius: var(--agm-radius-card, 6px);
+	background: var(--agm-color-brand-navy, #262262);
+}
+
+.agm-player--audio {
+	aspect-ratio: auto;
+	background: none;
+	overflow: visible;
+}
+
+.agm-player--audio audio {
+	display: block;
+	width: 100%;
+}
+
+.agm-player__button {
+	position: absolute;
+	inset: 0;
+	display: block;
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	color: #fff;
+	text-decoration: none;
+	cursor: pointer;
+}
+
+.agm-player__img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.agm-player__title {
+	display: block;
+	box-sizing: border-box;
+	max-width: 100%;
+	padding: 0 var(--agm-space-lg, 1.5rem);
+	font-family: var(--agm-font-family, "Open Sans", Arial, sans-serif);
+	font-size: clamp(18px, 3vw, 28px);
+	font-weight: 700;
+	line-height: 1.25;
+	text-align: center;
+	text-transform: none;
+}
+
+.agm-player--text .agm-player__button {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.agm-player__icon {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: clamp(48px, 9vw, 72px);
+	height: clamp(48px, 9vw, 72px);
+	border-radius: 50%;
+	background: var(--agm-color-brand-navy, #262262);
+	box-shadow: 0 0 0 2px #fff;
+	transform: translate( -50%, -50% );
+	transition: background-color 0.15s ease;
+}
+
+.agm-player--text .agm-player__icon {
+	top: auto;
+	bottom: var(--agm-space-md, 1rem);
+	transform: translateX( -50% );
+}
+
+.agm-player__icon svg {
+	width: 55%;
+	height: 55%;
+	fill: #fff;
+}
+
+.agm-player__button:hover .agm-player__icon {
+	background: var(--agm-color-primary, #ff6863);
+}
+
+.agm-player__button:focus-visible {
+	outline: 3px solid var(--agm-color-accent, #e0b84f);
+	outline-offset: -3px;
+}
+
+.agm-player__frame {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	border: 0;
+}
+
+/* ---------- Sermon details ---------- */
+
+.agm-sermon {
+	max-width: 100%;
+	font-family: var(--agm-font-family, "Open Sans", Arial, sans-serif);
+}
+
+.agm-sermon__title {
+	margin: 0 0 var(--agm-space-sm, 0.5rem);
+	color: var(--agm-color-heading, #454545);
+}
+
+.agm-sermon__meta {
+	margin: 0 0 var(--agm-space-md, 1rem);
+	padding: 0;
+}
+
+.agm-sermon__row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 0.5em;
+	margin: 0 0 var(--agm-space-xs, 0.25rem);
+}
+
+.agm-sermon__row dt {
+	margin: 0;
+	color: var(--agm-color-muted, #808080);
+	font-weight: 600;
+}
+
+.agm-sermon__row dt::after {
+	content: ":";
+}
+
+.agm-sermon__row dd {
+	margin: 0;
+}
+
+.agm-sermon__full {
+	margin: 0 0 var(--agm-space-lg, 1.5rem);
+	font-weight: 600;
+}
+
+.agm-sermon__notes {
+	margin: 0 0 var(--agm-space-lg, 1.5rem);
+}
+
+.agm-sermon__heading,
+.agm-series__heading {
+	margin: 0 0 var(--agm-space-sm, 0.5rem);
+	color: var(--agm-color-heading, #454545);
+	font-size: 1.25em;
+}
+
+/* ---------- Series page ---------- */
+
+.agm-series {
+	font-family: var(--agm-font-family, "Open Sans", Arial, sans-serif);
+}
+
+.agm-series__artwork {
+	max-width: 720px;
+	margin: 0 0 var(--agm-space-lg, 1.5rem);
+	overflow: hidden;
+	border-radius: var(--agm-radius-card, 6px);
+}
+
+.agm-series__img {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+
+.agm-series__title {
+	margin: 0 0 var(--agm-space-sm, 0.5rem);
+	color: var(--agm-color-heading, #454545);
+}
+
+.agm-series__dates {
+	margin: 0 0 var(--agm-space-md, 1rem);
+	color: var(--agm-color-muted, #808080);
+	font-weight: 600;
+}
+
+.agm-series__description {
+	margin: 0 0 var(--agm-space-lg, 1.5rem);
+}
+
+.agm-series__sermons {
+	margin: 0 0 var(--agm-space-lg, 1.5rem);
+	padding: var(--agm-space-lg, 1.5rem) var(--agm-space-md, 1rem);
+	border-radius: var(--agm-radius-card, 6px);
+	background: #f3f3f8;
+}
+
+.agm-series-main {
+	box-sizing: border-box;
+	width: 100%;
+	max-width: 1100px;
+	margin: 0 auto;
+	padding: var(--agm-space-lg, 1.5rem) var(--agm-space-md, 1rem);
+}
+
+#grve-content-area .agm-series {
+	padding: 40px 0;
+}
+
+.agm-series__heading {
+	margin-bottom: var(--agm-space-md, 1rem);
+}

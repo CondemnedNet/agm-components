@@ -54,11 +54,25 @@ function agm_get_record( $kind, $slug ) {
 }
 
 /**
+ * Every AGM post type: links, locations, gatherings, ministries, people, sermons.
+ */
+function agm_record_post_types() {
+	return array(
+		agm_pod_name( 'link' ),
+		agm_pod_name( 'location' ),
+		agm_pod_name( 'gathering' ),
+		agm_pod_name( 'ministry' ),
+		agm_pod_name( 'person' ),
+		agm_pod_name( 'sermon' ),
+	);
+}
+
+/**
  * AGM records get slugs with dashes, not underscores, whenever they are saved (editor, Quick Edit,
  * REST or code). Uniqueness is checked again on the dashed slug.
  */
 function agm_enforce_slug_dashes( $slug, $post_id, $post_status, $post_type, $post_parent = 0, $original_slug = '' ) {
-	if ( false === strpos( (string) $slug, '_' ) || ! in_array( $post_type, array( agm_pod_name( 'link' ), agm_pod_name( 'location' ), agm_pod_name( 'gathering' ) ), true ) ) {
+	if ( false === strpos( (string) $slug, '_' ) || ! in_array( $post_type, agm_record_post_types(), true ) ) {
 		return $slug;
 	}
 	remove_filter( 'wp_unique_post_slug', 'agm_enforce_slug_dashes', 10 );
@@ -112,6 +126,152 @@ function agm_related_id( $pod, $field ) {
 		return absint( $value->ID );
 	}
 	return 0;
+}
+
+/**
+ * IDs of the records in a relationship field that holds several (people for a ministry), in the order
+ * they were saved. Published or not: callers filter. Works for single relationships too.
+ */
+function agm_related_ids( $pod, $field ) {
+	$value = $pod->field( $field );
+	if ( empty( $value ) ) {
+		return array();
+	}
+	if ( is_object( $value ) ) {
+		$value = array( $value );
+	} elseif ( ! is_array( $value ) || isset( $value['ID'] ) ) {
+		$value = array( $value );
+	}
+	$ids = array();
+	foreach ( $value as $item ) {
+		if ( is_array( $item ) && isset( $item['ID'] ) ) {
+			$item = $item['ID'];
+		} elseif ( is_object( $item ) && isset( $item->ID ) ) {
+			$item = $item->ID;
+		}
+		if ( is_numeric( $item ) && absint( $item ) ) {
+			$ids[] = absint( $item );
+		}
+	}
+	return array_values( array_unique( $ids ) );
+}
+
+/**
+ * Read one value from the AGM Settings page ($default when empty).
+ * Text comes through the Pods API (so it is formatted as on the Settings page), with a fallback to
+ * the option Pods stores it in ("agm_settings_<field>"). A page chosen in a settings field comes back
+ * as its ID, whatever shape Pods stored it in.
+ */
+function agm_setting( $field, $default = '' ) {
+	static $pod = null;
+	if ( null === $pod && function_exists( 'pods' ) ) {
+		$pod = pods( 'agm_settings' );
+	}
+	$value = '';
+	if ( $pod ) {
+		$value = $pod->field( $field );
+	}
+	if ( ! is_string( $value ) || '' === trim( $value ) ) {
+		$value = get_option( 'agm_settings_' . $field, '' );
+	}
+	if ( is_array( $value ) ) {
+		$first = reset( $value );
+		if ( isset( $value['ID'] ) ) {
+			$value = $value['ID'];
+		} elseif ( is_array( $first ) && isset( $first['ID'] ) ) {
+			$value = $first['ID'];
+		} else {
+			$value = is_scalar( $first ) ? $first : '';
+		}
+	}
+	$value = is_scalar( $value ) ? trim( (string) $value ) : '';
+	return '' !== $value ? $value : $default;
+}
+
+/**
+ * ID of the published page chosen in an AGM Settings field, else the published page at $fallback_path
+ * ("serve"), else 0. For the Back links of the previous / next bars.
+ */
+function agm_setting_page_id( $field, $fallback_path ) {
+	$id = absint( agm_setting( $field, 0 ) );
+	if ( $id && 'page' === get_post_type( $id ) && 'publish' === get_post_status( $id ) ) {
+		return $id;
+	}
+	$page = get_page_by_path( $fallback_path, OBJECT, 'page' );
+	return ( $page && 'publish' === $page->post_status ) ? (int) $page->ID : 0;
+}
+
+/**
+ * Relative permalink ("/history/") of a published post, '' otherwise.
+ */
+function agm_relative_permalink( $post_id ) {
+	$post_id = absint( $post_id );
+	if ( ! $post_id || 'publish' !== get_post_status( $post_id ) ) {
+		return '';
+	}
+	$url = get_permalink( $post_id );
+	return $url ? wp_make_link_relative( $url ) : '';
+}
+
+/**
+ * True only for a published person who is set to show on the website. Everything that outputs a
+ * person (components, single page, navigation, search, REST, sitemap) goes through this rule.
+ */
+function agm_person_visible( $post_id ) {
+	$post_id = absint( $post_id );
+	if ( ! $post_id || get_post_type( $post_id ) !== agm_pod_name( 'person' ) || 'publish' !== get_post_status( $post_id ) ) {
+		return false;
+	}
+	$flag = get_post_meta( $post_id, 'show_on_site', true );
+	return in_array( strtolower( trim( (string) $flag ) ), array( '1', 'yes', 'true', 'on' ), true );
+}
+
+/**
+ * Published records of a type as IDs in display order: sort_order ascending (missing counts as 0),
+ * then title. Sorted in PHP, so for the small sets these types hold (capped at 500).
+ * $args: 'meta' => array( key => value or list of values ) keeps records whose meta matches (any of a
+ * list; pick lists with several values are stored as one meta row per value); 'limit' => max IDs.
+ */
+function agm_records_query( $post_type, $args = array() ) {
+	$query = array(
+		'post_type'        => $post_type,
+		'post_status'      => 'publish',
+		'numberposts'      => 500,
+		'fields'           => 'ids',
+		'suppress_filters' => false,
+	);
+	$meta = ( isset( $args['meta'] ) && is_array( $args['meta'] ) ) ? $args['meta'] : array();
+	foreach ( $meta as $key => $value ) {
+		$query['meta_query'][] = array(
+			'key'     => $key,
+			'value'   => $value,
+			'compare' => is_array( $value ) ? 'IN' : '=',
+		);
+	}
+	$ids = get_posts( $query );
+	if ( empty( $ids ) ) {
+		return array();
+	}
+	update_meta_cache( 'post', $ids );
+	$rows = array();
+	foreach ( $ids as $id ) {
+		$rows[] = array(
+			'id'    => (int) $id,
+			'order' => (float) get_post_meta( $id, 'sort_order', true ),
+			'title' => strtolower( get_the_title( $id ) ),
+		);
+	}
+	usort( $rows, function ( $a, $b ) {
+		if ( $a['order'] !== $b['order'] ) {
+			return $a['order'] < $b['order'] ? -1 : 1;
+		}
+		return strcmp( $a['title'], $b['title'] );
+	} );
+	$ids = wp_list_pluck( $rows, 'id' );
+	if ( ! empty( $args['limit'] ) ) {
+		$ids = array_slice( $ids, 0, absint( $args['limit'] ) );
+	}
+	return $ids;
 }
 
 /**

@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.10.0
+
+### What changes on the live site on install
+
+- `[agm_link]` buttons (`variant="button-primary|secondary|outline"`, about 40 on the live site) get 6px rounded corners, matching the Osmosis round buttons, and slightly smaller responsive padding and type. Outline and primary buttons now show their border; a CSS specificity problem used to make every border transparent. ([#3](https://github.com/CondemnedNet/agm-components/issues/3))
+- Button text colour is computed from the button colour so it reaches 4.5:1. With the live palette (coral primary, dark secondary) the text stays as it is: dark on primary, white on secondary. ([#4](https://github.com/CondemnedNet/agm-components/issues/4))
+- The old `.agm-link--button-*` classes are still output next to the new `.agm-button` classes. They will be removed in a later release.
+- wp-admin: the AGM Components menu gains Ministries, People, Sermons, Series and Sermon import, and AGM Settings gains a Pages and sermons section. Nothing shows on the site until records are published and placed on pages.
+- The sermon import is **off** until "Check the playlist automatically" is turned on in AGM Settings. The plugin makes no YouTube requests on install.
+- Rewrite rules are flushed once after the update, for the new record addresses (`/ministries/…`, `/people/…`, `/sermons/…`, `/sermons/series/…`). Existing pages keep their addresses: a child page such as `/sermons/toolbox/` always wins over a record with the same slug.
+
+### New
+
+- **Design tokens:** `radius-button`, `radius-card`, `color-brand-navy` (#262262), `color-accent` (Osmosis Primary Color 2), `color-accent-hover`, `color-on-accent` and `color-surface-dark`.
+- **Buttons:** `.agm-button` with the variants primary, secondary, outline, brand and accent, plus a small size (`agm-button--sm`). `[agm_link]` takes `size="sm"`, `page` (a page or post ID, so the link follows renames; the label defaults to its title) and `href` (an internal path only). The editor pickers list published pages and posts after the link records. ([#3](https://github.com/CondemnedNet/agm-components/issues/3))
+- **Dark surfaces:** inside `.agm-on-dark` (also `.agm-band-dark`) the accent replaces the primary colour, so icons, underlines and primary buttons stay readable. Under Osmosis the footer counts as a dark surface when the accent reaches 4.5:1 on the footer colour, so the current live palette leaves the footer unchanged. Selectors can be changed with the `agm_dark_surface_selectors` filter. ([#4](https://github.com/CondemnedNet/agm-components/issues/4))
+- **Cards:** `[agm_cards]` / `[agm_card]` show a responsive card grid, written by hand or filled from ministries, teams, people, sermons or series (`source=`). Styles bordered and media, sizes default and wide, optional square corners. A title that starts or ends with "…" never breaks after the ellipsis. ([#2](https://github.com/CondemnedNet/agm-components/issues/2))
+- **Ministries and serving teams** (AGM Ministries): leaders, gathering, location, contact, sign-up link, highlights, audience. `[agm_ministry key="…"]` shows one; `[agm_cards source="ministries"]` lists them, with an optional audience filter that degrades to the full list without JavaScript. ([#5](https://github.com/CondemnedNet/agm-components/issues/5))
+- **People** (AGM People): role, bio, photo, a "show on the website" switch and a consent date only administrators can see. A hidden person has no page (404) and is left out of lists, site search, the REST API and the sitemap. `[agm_person key="…"]` shows one person. ([#5](https://github.com/CondemnedNet/agm-components/issues/5))
+- **Record pages:** each published ministry, team, person and sermon has its own page, with Previous / Back / Next navigation (also `[agm_nav]`). The Back targets are set in AGM Settings. Works with Osmosis, classic themes and block themes. ([#5](https://github.com/CondemnedNet/agm-components/issues/5))
+- **Sermons and series** (AGM Sermons, Series): `[agm_sermon latest="yes"]` or `key="…"` shows a click-to-play player. Nothing loads from YouTube until the visitor presses play; it then uses youtube-nocookie and starts at the sermon's start time. Without JavaScript the poster is a plain link to the video. Each series has a page at `/sermons/series/<slug>/`. ([#6](https://github.com/CondemnedNet/agm-components/issues/6))
+- **Sermon import:** an optional three-hourly check of a YouTube playlist (default: the channel's Live streams playlist) creates sermons (drafts by default) with a local copy of the thumbnail. The Sermon import page has Check now, a CSV backfill, a Discard list and a short log. ([#6](https://github.com/CondemnedNet/agm-components/issues/6))
+- **WPBakery:** new elements AGM Cards (container), AGM Card, AGM Ministry, AGM Person, AGM Sermon and AGM Previous / Next. AGM Link gains Size and a page/post choice. Elements are lean-mapped, so their record lists are only queried when the editor opens.
+- **Where Used** covers page links, internal paths, cards, ministries, people and sermons, and flags hidden people and unpublished pages.
+- README: a list of developer hooks.
+
+### Fixed
+
+- `[agm_link]` outline and primary button borders were transparent (see above).
+
 ## 0.9.4
 
 - Record slugs (AGM Links, Locations and Gatherings) always use dashes: underscores become dashes when a published record is saved. Shortcode keys work in either form, so `key="giving_online"` keeps finding the record after it becomes `giving-online`.

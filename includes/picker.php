@@ -36,6 +36,68 @@ function agm_picker_records( $kind ) {
 }
 
 /**
+ * Published pages (A-Z) then published posts (newest first), 200 each, for the Link dropdowns.
+ * The AGM Component Library page is left out. Returns [ [ 'id' => int, 'label' => string ] ]:
+ * the label is the title, plus " (slug)" when another entry has the same title.
+ * Used by the pickers and by the WPBakery AGM Link element, so they always agree.
+ */
+function agm_picker_page_choices() {
+	$posts = array_merge(
+		get_posts( array(
+			'post_type'   => 'page',
+			'post_status' => 'publish',
+			'numberposts' => 200,
+			'orderby'     => 'title',
+			'order'       => 'ASC',
+		) ),
+		get_posts( array(
+			'post_type'   => 'post',
+			'post_status' => 'publish',
+			'numberposts' => 200,
+			'orderby'     => 'date',
+			'order'       => 'DESC',
+		) )
+	);
+	$posts = array_values( array_filter( $posts, function ( $post ) {
+		return 'agm-component-library' !== $post->post_name;
+	} ) );
+
+	$titles = array();
+	foreach ( $posts as $post ) {
+		$key            = strtolower( $post->post_title );
+		$titles[ $key ] = isset( $titles[ $key ] ) ? $titles[ $key ] + 1 : 1;
+	}
+	$out = array();
+	foreach ( $posts as $post ) {
+		$label = '' !== trim( $post->post_title ) ? trim( $post->post_title ) : '(no title)';
+		if ( $titles[ strtolower( $post->post_title ) ] > 1 ) {
+			$label .= ' (' . $post->post_name . ')';
+		}
+		$out[] = array(
+			'id'    => (int) $post->ID,
+			'label' => $label,
+		);
+	}
+	return $out;
+}
+
+/**
+ * Pages and posts for the picker's Link field: [ { value: 'page:ID', label, group: 'pages' } ].
+ * A choice is written to the shortcode as page="ID".
+ */
+function agm_picker_pages() {
+	$out = array();
+	foreach ( agm_picker_page_choices() as $choice ) {
+		$out[] = array(
+			'value' => 'page:' . $choice['id'],
+			'label' => $choice['label'],
+			'group' => 'pages',
+		);
+	}
+	return $out;
+}
+
+/**
  * Register the shared picker script with its data (records, icon names).
  */
 function agm_register_picker_core() {
@@ -49,6 +111,7 @@ function agm_register_picker_core() {
 			'location'  => agm_picker_records( 'location' ),
 			'gathering' => agm_picker_records( 'gathering' ),
 		),
+		'pages'   => agm_picker_pages(),
 		'icons'   => array_keys( agm_icons() ),
 	);
 	wp_add_inline_script( 'agm-picker-core', 'window.AGM_PICKER_DATA = ' . wp_json_encode( $data ) . ';', 'before' );
