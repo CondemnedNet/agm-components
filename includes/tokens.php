@@ -164,6 +164,7 @@ function agm_dark_surface_css() {
 	if ( in_array( '#grve-footer', $selectors, true ) ) {
 		$css .= '#grve-footer .agm-button--primary{color:var(--agm-color-on-primary);}';
 		$css .= '#grve-footer .agm-button--primary:hover,#grve-footer .agm-button--primary:focus{color:var(--agm-color-primary);}';
+		$css .= '#grve-footer .agm-button--outline{color:var(--agm-color-primary);}';
 		$css .= '#grve-footer .agm-button--outline:hover,#grve-footer .agm-button--outline:focus{color:var(--agm-color-on-primary);}';
 		$css .= '#grve-footer .agm-button--secondary{color:var(--agm-color-on-secondary);}';
 		$css .= '#grve-footer .agm-button--secondary:hover,#grve-footer .agm-button--secondary:focus{color:var(--agm-color-on-primary);}';

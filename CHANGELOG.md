@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.1
+
+- Outline buttons (`[agm_link variant="button-outline"]`, `.agm-button--outline`) have text in the primary colour, matching their border; it was the theme's body text grey. This affects the outline buttons already on the live site. ([#9](https://github.com/CondemnedNet/agm-components/issues/9))
+- `[agm_card]`: new `icon` and `icon_size` options show an icon above the title, with six new icons (`desktop`, `mobile`, `chart-line`, `calendar-check`, `key`, `lifebuoy`). ([#7](https://github.com/CondemnedNet/agm-components/issues/7))
+- `[agm_card]`: the text keeps its line breaks and may hold `[agm_contact]`, `[agm_address]`, `[agm_gathering]` and `[agm_link]`, rendered in place. New `open` option (`new-tab`, or `modal` for the Church Center pop-up) for the card button. ([#8](https://github.com/CondemnedNet/agm-components/issues/8))
+- Ministry, team, person and sermon pages under Osmosis: a compact navy header (130px, 115px on phones) replaces the theme's 350px title bar, and the picture is at most 720px wide. Youth at 1366px went from 1,837px to 1,349px tall. Other themes are unchanged. ([#10](https://github.com/CondemnedNet/agm-components/issues/10))
+
 ## 0.10.0
 
 ### What changes on the live site on install

@@ -29,7 +29,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  * link         optional: an internal path starting with "/" or the key of an AGM link record
  * page         optional ID of a published page or post (wins over link)
  * button       optional button label (needs a link). Without a button the title itself becomes the link.
- * content      optional one line of plain text
+ * icon         optional icon name from agm_icons(), shown above the title (unknown name: no icon)
+ * icon_size    md (36px, default) | sm (30px)
+ * open         same | new-tab | modal (modal: Church Center pop-up, Church Center links only)
+ * content      optional text. Line breaks are kept, other markup is removed. These components may sit
+ *              in the text and render in place: [agm_contact], [agm_address], [agm_gathering], [agm_link].
  *
  * Developers: filters agm_cards_source (supply cards for a source), agm_cards_defaults (default style and size
  * per source) and agm_cards_output (change the finished grid). agm_render_card() and agm_render_cards_grid()
@@ -125,6 +129,9 @@ add_shortcode( 'agm_card', function ( $atts, $content = '' ) {
 		'link'        => '',
 		'page'        => '',
 		'button'      => '',
+		'icon'        => '',
+		'icon_size'   => '',
+		'open'        => '',
 	), $atts, 'agm_card' );
 
 	$title = agm_cards_text( $a['title'] );
@@ -139,8 +146,11 @@ add_shortcode( 'agm_card', function ( $atts, $content = '' ) {
 		'image_id'    => absint( $a['image'] ),
 		'image_style' => $a['image_style'],
 		'subtitle'    => agm_cards_text( $a['subtitle'] ),
-		'text'        => agm_cards_text( $content ),
+		'body_html'   => agm_cards_body_html( $content ),
 		'button'      => agm_cards_text( $a['button'] ),
+		'icon'        => $a['icon'],
+		'icon_size'   => $a['icon_size'],
+		'open'        => $a['open'],
 	);
 
 	if ( '' !== trim( (string) $a['page'] ) || '' !== trim( (string) $a['link'] ) ) {
@@ -192,6 +202,48 @@ function agm_cards_context( $set = false ) {
 function agm_cards_text( $value ) {
 	$value = wp_strip_all_tags( html_entity_decode( (string) $value, ENT_QUOTES, 'UTF-8' ), true );
 	return trim( preg_replace( '/\s+/u', ' ', $value ) );
+}
+
+/**
+ * The HTML of a card's text (#8): text lines (line breaks kept, other markup removed, escaped) and the
+ * allowed AGM components rendered in place, each in its own <div> so wpautop never wraps them in <p>.
+ */
+function agm_cards_body_html( $content ) {
+	$content = (string) $content;
+	if ( '' === trim( $content ) ) {
+		return '';
+	}
+	$allowed = apply_filters( 'agm_card_body_shortcodes', array( 'agm_contact', 'agm_address', 'agm_gathering', 'agm_link' ) );
+	$html    = '';
+	$pos     = 0;
+	preg_match_all( '/' . get_shortcode_regex( $allowed ) . '/s', $content, $m, PREG_OFFSET_CAPTURE );
+	foreach ( $m[0] as $match ) {
+		$html .= agm_cards_body_text( substr( $content, $pos, $match[1] - $pos ) );
+		$out   = trim( do_shortcode( $match[0] ) );
+		if ( '' !== $out ) {
+			$html .= '<div class="agm-card__component">' . $out . '</div>';
+		}
+		$pos = $match[1] + strlen( $match[0] );
+	}
+	$html .= agm_cards_body_text( substr( $content, $pos ) );
+	return $html;
+}
+
+/**
+ * Text lines of a card body: line breaks kept, other markup and shortcodes removed, each line escaped.
+ */
+function agm_cards_body_text( $text ) {
+	$text  = strip_shortcodes( (string) $text );
+	$text  = preg_replace( '#<br\s*/?>|</p>\s*<p[^>]*>|</div>\s*<div[^>]*>#i', "\n", $text );
+	$text  = wp_strip_all_tags( html_entity_decode( $text, ENT_QUOTES, 'UTF-8' ) );
+	$lines = array();
+	foreach ( preg_split( '/\R/u', $text ) as $line ) {
+		$line = trim( preg_replace( '/[ \t\x{00A0}]+/u', ' ', $line ) );
+		if ( '' !== $line ) {
+			$lines[] = esc_html( $line );
+		}
+	}
+	return $lines ? '<div class="agm-card__text">' . implode( '<br>', $lines ) . '</div>' : '';
 }
 
 /**
@@ -249,7 +301,8 @@ function agm_render_cards_grid( array $cards_html, array $atts ) {
  * One card.
  *
  * $card: title, label, image_id | image_url (+ image_alt, default empty), image_style (icon|photo|square),
- *        subtitle, text (plain), meta (array of ready-made inline HTML strings, each shown on its own line),
+ *        subtitle, text (plain), body_html (ready-made, from agm_cards_body_html), icon, icon_size (md|sm),
+ *        open (same|new-tab|modal), meta (array of ready-made inline HTML strings, each shown on its own line),
  *        url, button, classes (array), data (array of data-* name => value).
  * $ctx:  style (bordered|media), size (default|wide).
  * Returns '' when the card has no title.
@@ -264,6 +317,10 @@ function agm_render_card( array $card, array $ctx ) {
 		'image_style' => '',
 		'subtitle'    => '',
 		'text'        => '',
+		'body_html'   => '',
+		'icon'        => '',
+		'icon_size'   => '',
+		'open'        => '',
 		'meta'        => array(),
 		'url'         => '',
 		'button'      => '',
@@ -315,8 +372,26 @@ function agm_render_card( array $card, array $ctx ) {
 	if ( '' !== trim( (string) $card['text'] ) ) {
 		$rest .= '<div class="agm-card__text">' . esc_html( $card['text'] ) . '</div>';
 	}
+	$rest .= (string) $card['body_html'];
 	if ( '' !== $url && '' !== $button ) {
-		$rest .= '<div class="agm-card__action"><a class="' . esc_attr( agm_button_classes( 'button-brand', 'sm' ) ) . '" href="' . $url . '">' . esc_html( $button ) . '</a></div>';
+		$attrs  = '';
+		$suffix = '';
+		$open   = agm_allowed( $card['open'], array( 'same', 'new-tab', 'modal' ), 'same' );
+		if ( 'modal' === $open && agm_is_church_center( $url ) ) {
+			$attrs .= ' data-open-in-church-center-modal="true"';
+			agm_enqueue_church_center_modal( true );
+		} elseif ( 'new-tab' === $open ) {
+			$attrs  .= ' target="_blank" rel="noopener"';
+			$suffix  = '<span class="agm-sr-only"> (opens in a new tab)</span>';
+		}
+		$rest .= '<div class="agm-card__action"><a class="' . esc_attr( agm_button_classes( 'button-brand', 'sm' ) ) . '" href="' . $url . '"' . $attrs . '>' . esc_html( $button ) . $suffix . '</a></div>';
+	}
+
+	$icon = agm_icon( $card['icon'] );
+	if ( '' !== $icon ) {
+		$size = agm_allowed( $card['icon_size'], array( 'md', 'sm' ), 'md' );
+		$h3   = '<div class="agm-card__icon agm-card__icon--' . $size . '">' . $icon . '</div>' . $h3;
+		$classes[] = 'agm-card--has-icon';
 	}
 
 	if ( $media ) {

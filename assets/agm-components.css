@@ -107,7 +107,7 @@
 .agm-link--button-outline {
 	background-color: transparent;
 	border-color: var(--agm-color-primary, #ff6863);
-	color: inherit;
+	color: var(--agm-color-primary, #ff6863);
 }
 
 .agm-button--outline:hover,
@@ -518,6 +518,42 @@
 
 .agm-card__action {
 	margin-top: auto;
+}
+
+/* Icon above the title (icon="…"): 36px, 30px with icon_size="sm". */
+.agm-card__icon {
+	display: flex;
+	justify-content: center;
+	margin: 0 0 clamp(6px, 1vw, 10px);
+	color: var(--agm-color-primary, #ff6863);
+	line-height: 0;
+}
+
+.agm-card__icon .agm-icon {
+	width: 36px;
+	height: 36px;
+	stroke-width: 1.75;
+}
+
+.agm-card__icon--sm .agm-icon {
+	width: 30px;
+	height: 30px;
+}
+
+/* A component inside the card text ([agm_contact], [agm_address], [agm_gathering], [agm_link]). */
+.agm-card__component {
+	margin: 0 0 clamp(8px, 1.2vw, 14px);
+	font-size: clamp(12px, 1.4vw, 14px);
+	line-height: 1.4;
+}
+
+.agm-card__component:last-child {
+	margin-bottom: 0;
+}
+
+.agm-card__component address {
+	margin: 0;
+	font-style: normal;
 }
 
 /* Media style: no border, picture edge to edge, text in a padded block below it. */

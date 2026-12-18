@@ -452,7 +452,7 @@ add_filter( 'the_content', function ( $content ) {
 	}
 	$html .= '</div>';
 	$busy  = false;
-	return $content . $html;
+	return ( function_exists( 'agm_record_header' ) ? agm_record_header( $post ) : '' ) . $content . $html;
 }, 20 );
 
 /**

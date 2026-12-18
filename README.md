@@ -240,8 +240,21 @@ Equal-height cards in a responsive grid. Only `[agm_card]` shortcodes inside the
 | `link`              | optional: an internal path starting with `/`, or the key of an AGM link                                      |
 | `page`              | optional: ID of a published page or post (wins over `link`)                                                  |
 | `button`            | optional button label. Without a button, the title is the link                                               |
+| `open`              | `same` (default), `new-tab`, or `modal` (Church Center pop-up, Church Center links only)                      |
+| `icon`              | optional icon above the title: any name in the Icons list below. An unknown name shows no icon               |
+| `icon_size`         | `md` (default, 36px) or `sm` (30px, for a 4-across grid)                                                      |
 
-The text between the tags is one short line of plain text. A card whose link cannot be shown is
+The text between the tags may run over several lines; line breaks are kept and other markup is
+removed. These components may sit in the text and render in place: `[agm_contact]`, `[agm_address]`,
+`[agm_gathering]` and `[agm_link]` (filter `agm_card_body_shortcodes`). For example:
+
+```
+[agm_card title="By Mail" icon="mail"]Mail checks payable to:
+Abounding Grace Ministries
+[agm_contact item="mailing-address" format="stacked"][/agm_card]
+```
+
+A card whose link cannot be shown is
 shown without the link. In WPBakery use **AGM Cards** and put **AGM Card** elements inside it.
 
 #### Cards from records
@@ -333,7 +346,8 @@ well inside those elements. Add more element tags with the `agm_theme_content_ta
 ### Icons
 
 Outline icons from Tabler Icons (MIT, see `icons-LICENSE.txt`): `church`, `map-pin`, `clock`,
-`calendar`, `mail`, `phone`, `fax`, `heart`, `video`, `arrow-right`. The list is in
+`calendar`, `calendar-check`, `mail`, `phone`, `fax`, `heart`, `video`, `arrow-right`, `desktop`,
+`mobile`, `chart-line`, `key`, `lifebuoy`. The list is in
 `agm_icons()` in `includes/helpers.php`. Icons are decorative only, so the text next to them must
 make sense on its own.
 
@@ -430,6 +444,9 @@ Under the Osmosis theme these pages use the theme's page template, so they have 
 author, date or comments. Change the list of types with the `agm_osmosis_page_template_types` filter.
 The plugin shows its own picture on these pages only under Osmosis, because other themes show the
 featured image themselves (filter `agm_record_show_image`).
+Under Osmosis the theme's tall title bar is replaced by a compact navy header with a small line above
+the title (Ministries, Serving Teams, People, or the sermon's series), and the picture is at most
+720px wide (16:9). Other themes keep their own title (filter `agm_record_header`).
 
 Rewrite rules are rebuilt automatically once after the plugin is installed or updated.
 
@@ -494,6 +511,8 @@ Filters for changing how the plugin behaves. Put the code in a child theme or a 
 | `agm_nav_context`                   | `( null $args, WP_Post $post )`: return the arguments of `agm_render_nav()` (`label`, `prev`, `next`, `back`, each a link as `array( 'url' => '/path/', 'title' => 'Name' )`) for a post, or `null`. |
 | `agm_osmosis_page_template_types`   | `( array $post_types )`: record types that use the Osmosis page template (default ministries, people, sermons). |
 | `agm_record_show_image`             | `( bool $show, int $post_id )`: whether a record's page adds its featured image (default: only under Osmosis).  |
+| `agm_record_header`                 | `( bool $show, WP_Post $post )`: whether a record's page has the compact header instead of the theme title (default: only under Osmosis). |
+| `agm_card_body_shortcodes`          | `( array $tags )`: shortcodes that may render inside `[agm_card]` text.                                          |
 | `agm_series_wrapper`                | `( array $wrapper )`: `array( opening HTML, closing HTML )` that the series page sits in.                       |
 | `agm_theme_content_tags`            | `( array $tags )`: Osmosis element shortcodes in which AGM shortcodes are rendered.                             |
 | `agm_social_links`                  | `( array $links )`: the social links before `[agm_social]` renders them.                                        |
@@ -529,6 +548,7 @@ includes/              one file per component, plus the content types, helpers, 
 templates/             the series page template
 assets/                front-end CSS and JS (cards filter, sermon player) and the editor picker JS and CSS
 bin/build.sh           release build (not included in the zip)
+bin/release.sh         tag, push and publish a GitHub release (not included in the zip)
 ```
 
 ### Build
@@ -553,8 +573,11 @@ left out of the zip.
 1. Bump the version in **both** places in `agm-components.php`: the `Version:` header line and
    the `AGM_COMPONENTS_VERSION` define.
 2. Add the release to `CHANGELOG.md`.
-3. Commit, then tag it: `git tag -a vX.Y.Z`.
-4. Run `bin/build.sh`.
+3. Commit on `main`.
+4. Run `bin/release.sh` (add `-y` to skip the question). It checks that the CHANGELOG has a
+   section for the version and that the tag is new, builds the zip, tags `vX.Y.Z`, pushes `main`
+   and the tag, creates the GitHub release with that CHANGELOG section as notes and the zip
+   attached, and copies the zip to `~/Downloads`.
 
 The zip's top-level folder must stay `agm-components/`. WordPress uses it to recognize the
 installed plugin and offer the replacement.

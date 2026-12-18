@@ -81,3 +81,18 @@ add_filter( 'template_include', function ( $template ) {
 	$page = locate_template( 'page.php' );
 	return $page ? $page : $template;
 }, 20 );
+
+/**
+ * Under Osmosis, record pages show the plugin's compact header (agm_record_header) instead of the
+ * theme's 350px title bar, as if "Disable title" were ticked on the page.
+ */
+add_filter( 'get_post_metadata', function ( $value, $object_id, $meta_key ) {
+	if ( 'grve_disable_title' !== $meta_key || is_admin() || ! did_action( 'wp' ) || ! function_exists( 'agm_record_header_enabled' ) ) {
+		return $value;
+	}
+	$types = array( agm_pod_name( 'ministry' ), agm_pod_name( 'person' ), agm_pod_name( 'sermon' ) );
+	if ( ! is_singular( $types ) || (int) $object_id !== get_queried_object_id() ) {
+		return $value;
+	}
+	return agm_record_header_enabled( get_post( $object_id ) ) ? array( 'yes' ) : $value;
+}, 10, 3 );

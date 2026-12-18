@@ -37,8 +37,35 @@ add_filter( 'the_content', function ( $content ) {
 	$busy = true;
 	$html = agm_pod_name( 'ministry' ) === $post->post_type ? agm_render_ministry_single( $post ) : agm_render_person_single( $post );
 	$busy = false;
-	return $content . $html;
+	return agm_record_header( $post ) . $content . $html;
 }, 20 );
+
+/**
+ * Compact header of a record page (#10): a navy band with a small kicker line and the title as h1.
+ * Shown where the theme's own title is switched off, which the plugin does under Osmosis (its title bar
+ * is 350px tall; see theme-osmosis.php). Other themes keep their own title, so nothing is added there.
+ * Change with the 'agm_record_header' filter (true / false, post).
+ */
+function agm_record_header_enabled( $post ) {
+	$on = function_exists( 'agm_is_osmosis_theme' ) && agm_is_osmosis_theme();
+	return (bool) apply_filters( 'agm_record_header', $on, $post );
+}
+
+function agm_record_header( $post ) {
+	if ( ! agm_record_header_enabled( $post ) ) {
+		return '';
+	}
+	if ( agm_pod_name( 'ministry' ) === $post->post_type ) {
+		$kicker = 'team' === agm_ministry_type( $post->ID ) ? 'Serving Teams' : 'Ministries';
+	} elseif ( agm_pod_name( 'person' ) === $post->post_type ) {
+		$kicker = 'People';
+	} else {
+		$series = function_exists( 'agm_sermon_series' ) ? agm_sermon_series( $post->ID ) : null;
+		$kicker = $series ? $series->name : 'Sermons';
+	}
+	return '<header class="agm-record-header"><p class="agm-record-header__kicker">' . esc_html( $kicker ) . '</p>'
+		. '<h1 class="agm-record-header__title">' . esc_html( get_the_title( $post ) ) . '</h1></header>';
+}
 
 /**
  * Description / bio text: stored unsanitised, so it is filtered like post content, and may hold shortcodes.

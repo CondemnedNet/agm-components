@@ -164,6 +164,51 @@
 
 .agm-record__media--wide {
 	aspect-ratio: 16 / 9;
+	max-width: 720px;
+	margin-left: auto;
+	margin-right: auto;
+}
+
+/* Compact record header (Osmosis; replaces the theme's title bar). */
+.agm-record-header {
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	min-height: 130px;
+	margin: 0 0 var(--agm-space-md, 1rem);
+	padding: 20px 24px;
+	border-radius: var(--agm-radius-card, 6px);
+	background: var(--agm-color-brand-navy, #262262);
+	color: #ffffff;
+	text-align: center;
+}
+
+.agm-record-header__kicker {
+	margin: 0 0 6px;
+	color: var(--agm-color-accent, #e0b84f);
+	font-size: 13px;
+	font-weight: 600;
+	letter-spacing: 0.08em;
+	line-height: 1.2;
+	text-transform: uppercase;
+}
+
+/* #grve-main-content: Osmosis colours every h1 in its content area (#grve-main-content h1). */
+.agm-record-header__title,
+#grve-main-content .agm-record-header__title {
+	margin: 0;
+	color: #ffffff;
+	font-size: clamp(24px, 3.2vw, 36px);
+	line-height: 1.15;
+	text-transform: uppercase;
+}
+
+@media (max-width: 600px) {
+	.agm-record-header {
+		min-height: 115px;
+		padding: 16px;
+	}
 }
 
 .agm-record__media--square {
