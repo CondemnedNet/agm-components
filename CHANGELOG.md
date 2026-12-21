@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.11.0
+
+### What changes on the live site on install
+
+- **Button colours follow Theme Options.** Primary (filled) buttons and card buttons use Osmosis Primary Color 1. With the current coral Primary 1 they turn coral, so update the Theme Options palette before or with this release. ([#11](https://github.com/CondemnedNet/agm-components/issues/11))
+- `[agm_link variant="button-secondary"]` (9 uses on live) now renders as a filled primary button. `variant="button-accent"` on a light background renders indigo instead of gold; on dark it is unchanged. Other `variant` values render as before. ([#11](https://github.com/CondemnedNet/agm-components/issues/11))
+- Card buttons use the secondary (outline) emphasis instead of the navy brand button; the record-page Back link is secondary; Previous / Next and the sermon "Watch the full service" link are plain underlined links. ([#11](https://github.com/CondemnedNet/agm-components/issues/11))
+- `variant="button-brand"` on a dark surface is a gold outline; it was navy on navy. ([#11](https://github.com/CondemnedNet/agm-components/issues/11))
+- **Media:** six AGM image sizes are generated for every new upload (`agm-header`, `agm-hero`, `agm-card`, `agm-card-sm`, `agm-detail`, `agm-square`). Existing files are not touched; theme and core sizes are unchanged. The six asset roles are created on the first wp-admin page load. ([#13](https://github.com/CondemnedNet/agm-components/issues/13))
+- Ministries get a "Show on the website" switch, on for every existing ministry. ([#12](https://github.com/CondemnedNet/agm-components/issues/12))
+
+### New
+
+- **Emphasis scale:** `[agm_link emphasis="primary|secondary|tertiary"]` replaces `variant` in the pickers and WPBakery; `[agm_cards]` / `[agm_card]` take `button_emphasis`. Old `variant` shortcodes keep working, and Where Used lists them under "to tidy up" with the suggested replacement. ([#11](https://github.com/CondemnedNet/agm-components/issues/11))
+- **Design tokens from JSON:** palette, semantic and alias tokens live in `tokens/*.json` (DTCG) and `bin/build-tokens.php` (plain PHP) generates `assets/agm-tokens.css` and `includes/tokens-generated.php`. `bin/build.sh` fails if they are stale. New `agm_components_dark_tokens` filter. ([#11](https://github.com/CondemnedNet/agm-components/issues/11))
+- **Generic records:** ministries, people and sermons are entries in one content-type registry; a new Pods type gets cards, filtering, a detail page and Previous / Back / Next from one entry. Shared fields (visibility, subtitle, summary, body, video) and a shared Categories taxonomy (`agm_category`) usable as a card filter; the audience filter is unchanged. Video links may be YouTube or Vimeo, loaded only after the visitor presses play. ([#12](https://github.com/CondemnedNet/agm-components/issues/12))
+- **Asset roles and image sizes:** Media > Asset roles (header, hero, card, detail, icon, people) with recommended size, ratio and file-size limit. Image pickers for AGM cards, featured images and the hero show only fitting images, with a "Show all images" toggle. Upload guidance warns about small, mis-shaped or heavy images; an optional file-name prefix assigns the role. AGM Components > Image sizes lets you stop generating unused sizes for new uploads, with an optional request log. Where Used gains a Site images section. ([#13](https://github.com/CondemnedNet/agm-components/issues/13))
+- **Hero band:** `[agm_hero]` (and the AGM Hero WPBakery element): a full-width band with a poster image, optional MP4 / WebM background video, heading, intro and up to two buttons, with overlay, height and focal-point options. The video is only fetched when the band is in view and motion is allowed (not under reduce-motion, Save-Data, a remembered pause, or on phones unless enabled); a keyboard pause / play button is always available. Without JavaScript the poster shows. ([#14](https://github.com/CondemnedNet/agm-components/issues/14))
+
+### Fixed
+
+- A hidden ministry no longer appears in site search. ([#12](https://github.com/CondemnedNet/agm-components/issues/12))
+
 ## 0.10.1
 
 - Outline buttons (`[agm_link variant="button-outline"]`, `.agm-button--outline`) have text in the primary colour, matching their border; it was the theme's body text grey. This affects the outline buttons already on the live site. ([#9](https://github.com/CondemnedNet/agm-components/issues/9))
