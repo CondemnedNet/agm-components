@@ -52,6 +52,7 @@ require_once AGM_COMPONENTS_DIR . 'includes/admin-menu.php';
 
 require_once AGM_COMPONENTS_DIR . 'includes/content-types.php';
 require_once AGM_COMPONENTS_DIR . 'includes/component-cards.php';
+require_once AGM_COMPONENTS_DIR . 'includes/component-hero.php';
 require_once AGM_COMPONENTS_DIR . 'includes/component-nav.php';
 require_once AGM_COMPONENTS_DIR . 'includes/records-single.php';
 require_once AGM_COMPONENTS_DIR . 'includes/sermons-import.php';

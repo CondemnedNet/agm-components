@@ -1,0 +1,32 @@
+/* Hero band [agm_hero]. Colours from tokens only. */
+.agm-hero { position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden;
+	box-sizing: border-box; width: 100%; color: var(--agm-color-overlay-text); text-align: center;
+	background: var(--agm-color-overlay-bg);
+	/* Secondary buttons get white text on the hero (decision D5). */
+	--agm-color-action-secondary-text: var(--agm-color-overlay-text); }
+.agm-hero--sm { min-height: clamp(240px, 25vw, 400px); }
+.agm-hero--md { min-height: clamp(320px, 34.4vw, 560px); }   /* about 470px at 1366px wide */
+.agm-hero--lg { min-height: clamp(400px, 45vw, 720px); }
+.agm-hero__media, .agm-hero__overlay { position: absolute; inset: 0; }
+.agm-hero__poster, .agm-hero__video { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none;
+	object-fit: cover; object-position: var(--agm-hero-focus, 50% 50%); }
+.agm-hero__video { opacity: 0; transition: opacity 0.4s ease; }
+.agm-hero.has-played .agm-hero__video { opacity: 1; }           /* JS: first 'playing' event; stays when paused */
+.agm-hero__overlay { background: var(--agm-color-overlay-bg); opacity: var(--agm-hero-overlay, 0.7); }
+.agm-hero__content { position: relative; z-index: 1; box-sizing: border-box; width: 100%; max-width: 820px;
+	padding: clamp(24px, 4vw, 48px) clamp(16px, 4vw, 32px) clamp(64px, 7vw, 80px); }  /* bottom room for the toggle */
+.agm-hero .agm-hero__heading { margin: 0 0 0.4em; color: inherit; }   /* size from the theme's h1/h2/h3 */
+.agm-hero__intro { margin: 0 auto 1.2em; max-width: 40em; font-size: clamp(15px, 1.6vw, 18px); line-height: 1.6; }
+.agm-hero__actions { display: flex; flex-wrap: wrap; gap: var(--agm-space-sm, 0.5rem); justify-content: center; }
+.agm-hero__toggle { position: absolute; right: clamp(12px, 2vw, 24px); bottom: clamp(12px, 2vw, 24px); z-index: 2;
+	display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: 44px; height: 44px;
+	padding: 0; border: 2px solid var(--agm-color-overlay-text); border-radius: 50%;
+	background: var(--agm-color-overlay-bg); color: var(--agm-color-overlay-text); cursor: pointer; }
+.agm-hero__toggle[hidden] { display: none; }
+.agm-hero__toggle:hover, .agm-hero__toggle:focus-visible { background: var(--agm-color-overlay-text); color: var(--agm-color-overlay-bg); }
+.agm-hero__toggle:focus-visible { outline: 2px solid var(--agm-color-overlay-text); outline-offset: 3px; }
+.agm-hero__icon { display: none; line-height: 0; }
+.agm-hero__icon .agm-icon { width: 20px; height: 20px; vertical-align: 0; }
+.agm-hero__icon--play, .agm-hero.is-playing .agm-hero__icon--pause { display: block; }
+.agm-hero.is-playing .agm-hero__icon--play { display: none; }
+@media (prefers-reduced-motion: reduce) { .agm-hero__video { transition: none; } }
