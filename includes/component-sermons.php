@@ -297,7 +297,7 @@ function agm_render_sermon_details( $post_id, $with_title ) {
 	$video = trim( (string) get_post_meta( $post_id, 'youtube_id', true ) );
 	if ( preg_match( '/^[A-Za-z0-9_-]{11}$/', $video ) ) {
 		// No start time on purpose: the player above starts at the sermon, this link at 0:00.
-		$html .= '<p class="agm-sermon__full"><a href="' . esc_url( 'https://www.youtube.com/watch?v=' . $video ) . '" rel="noopener" target="_blank">Watch the full service<span class="screen-reader-text"> (opens YouTube in a new tab)</span></a></p>';
+		$html .= '<p class="agm-sermon__full"><a class="agm-link agm-link--tertiary" href="' . esc_url( 'https://www.youtube.com/watch?v=' . $video ) . '" rel="noopener" target="_blank">Watch the full service<span class="screen-reader-text"> (opens YouTube in a new tab)</span></a></p>';
 	}
 	return $html . '</div>';
 }

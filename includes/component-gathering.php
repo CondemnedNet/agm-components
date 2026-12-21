@@ -75,7 +75,7 @@ function agm_render_gathering( $pod, $args = array() ) {
 		}
 		if ( in_array( $mode, array( 'online', 'hybrid' ), true ) ) {
 			$where[] = $online
-				? agm_render_link( $online, array( 'variant' => 'inline' ) )
+				? agm_render_link( $online, array( 'emphasis' => 'tertiary' ) )
 				: '<span class="agm-gathering__online-text">Online</span>';
 		}
 		foreach ( array_filter( $where ) as $line ) {

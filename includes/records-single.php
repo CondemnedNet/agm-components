@@ -161,7 +161,7 @@ function agm_render_ministry_single( $post ) {
 			if ( '' === $label ) {
 				$label = 'team' === $type ? 'Join the Team' : 'Learn More';
 			}
-			$html .= '<div class="agm-record__action">' . agm_render_link( $signup, array( 'variant' => 'button-primary', 'label' => $label, 'open' => 'modal' ) ) . '</div>';
+			$html .= '<div class="agm-record__action">' . agm_render_link( $signup, array( 'emphasis' => 'primary', 'label' => $label, 'open' => 'modal' ) ) . '</div>';
 		}
 	}
 

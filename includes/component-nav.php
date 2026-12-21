@@ -76,7 +76,7 @@ function agm_render_nav( $args ) {
 
 	$html .= '<div class="agm-nav__slot agm-nav__slot--back">';
 	if ( $back ) {
-		$html .= '<a class="' . esc_attr( agm_button_classes( 'outline' ) ) . ' agm-nav__back" href="' . $back['url'] . '">Back to ' . $back['title'] . '</a>';
+		$html .= '<a class="' . esc_attr( agm_button_classes( 'secondary' ) ) . ' agm-nav__back" href="' . $back['url'] . '">Back to ' . $back['title'] . '</a>';
 	}
 	$html .= '</div>';
 
