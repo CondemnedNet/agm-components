@@ -189,14 +189,28 @@ function agm_asset_image_size( $attachment_id, $slot, $fallback = 'large' ) {
 		$candidates[] = $slot_sizes[ $slot ];
 	}
 	$registered = wp_get_registered_image_subsizes();
-	$meta       = wp_get_attachment_metadata( $attachment_id );
-	$have       = ( is_array( $meta ) && ! empty( $meta['sizes'] ) ) ? $meta['sizes'] : array();
 	foreach ( $candidates as $size ) {
-		if ( 'full' === $size || ( isset( $registered[ $size ] ) && isset( $have[ $size ] ) ) ) {
+		if ( 'full' === $size || ( isset( $registered[ $size ] ) && agm_asset_image_has_size( $attachment_id, $size ) ) ) {
 			return $size;
 		}
 	}
 	return $fallback;
+}
+
+/**
+ * Whether this image has a copy for the size: listed in its metadata, or the original is exactly that
+ * size (WordPress makes no copy then, and the original serves).
+ */
+function agm_asset_image_has_size( $attachment_id, $size ) {
+	$meta = wp_get_attachment_metadata( $attachment_id );
+	if ( ! is_array( $meta ) ) {
+		return false;
+	}
+	if ( ! empty( $meta['sizes'][ $size ] ) ) {
+		return true;
+	}
+	$registered = wp_get_registered_image_subsizes();
+	return isset( $registered[ $size ] ) && ! empty( $meta['width'] ) && (int) $meta['width'] === (int) $registered[ $size ]['width'] && (int) $meta['height'] === (int) $registered[ $size ]['height'];
 }
 
 /* ---------- Taxonomy on media, seeding ---------- */
@@ -323,8 +337,6 @@ function agm_asset_guidance_html( $attachment_id ) {
 		$path  = get_attached_file( $attachment_id );
 		$bytes = ( $path && file_exists( $path ) ) ? (int) filesize( $path ) : 0;
 	}
-	$have = ( is_array( $meta ) && ! empty( $meta['sizes'] ) ) ? $meta['sizes'] : array();
-
 	$html = '';
 	foreach ( $roles as $term ) {
 		$rw    = (int) get_term_meta( $term->term_id, 'recommended_width', true );
@@ -361,7 +373,7 @@ function agm_asset_guidance_html( $attachment_id ) {
 		if ( $kb && $bytes > $kb * 1024 ) {
 			$notices[] = sprintf( 'File is %1$d KB; the limit is %2$d KB.', (int) round( $bytes / 1024 ), $kb );
 		}
-		if ( '' !== $size && 'full' !== $size && isset( wp_get_registered_image_subsizes()[ $size ] ) && ! isset( $have[ $size ] ) && $width && $width >= (int) wp_get_registered_image_subsizes()[ $size ]['width'] ) {
+		if ( '' !== $size && 'full' !== $size && isset( wp_get_registered_image_subsizes()[ $size ] ) && ! agm_asset_image_has_size( $attachment_id, $size ) ) {
 			$notices[] = sprintf( 'This image has no %1$s copy (it was uploaded before the size existed, or while it was turned off). <code>wp media regenerate %2$d --only-missing</code> makes it.', esc_html( $size ), (int) $attachment_id );
 		}
 		foreach ( $notices as $notice ) {
