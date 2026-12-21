@@ -27,6 +27,10 @@
     "muted":   { "$value": "{color.gray.500}" },
     "surface": {
       "dark": { "$value": "{color.navy.950}" }
+    },
+    "overlay": {
+      "bg":   { "$value": "{color.indigo.900}", "$description": "Layer over hero media." },
+      "text": { "$value": "{color.white}" }
     }
   }
 }

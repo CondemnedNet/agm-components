@@ -59,6 +59,20 @@ function agm_usage_link_targets( $tag, $atts ) {
 		}
 		return array();
 	}
+	if ( 'agm_hero' === $tag ) {
+		// Up to two buttons, each with the same rule as a card (page wins over link).
+		$targets = array();
+		foreach ( array( 1, 2 ) as $n ) {
+			$page = isset( $atts[ 'button' . $n . '_page' ] ) ? trim( (string) $atts[ 'button' . $n . '_page' ] ) : '';
+			$link = isset( $atts[ 'button' . $n . '_link' ] ) ? trim( (string) $atts[ 'button' . $n . '_link' ] ) : '';
+			if ( '' !== $page ) {
+				$targets[] = array( 'type' => 'page', 'value' => $page );
+			} elseif ( '' !== $link ) {
+				$targets[] = array( 'type' => 0 === strpos( $link, '/' ) ? 'href' : 'key', 'value' => $link );
+			}
+		}
+		return $targets;
+	}
 	if ( 'agm_link' !== $tag ) {
 		return array();
 	}
@@ -68,6 +82,24 @@ function agm_usage_link_targets( $tag, $atts ) {
 		}
 	}
 	return array( array( 'type' => 'key', 'value' => '' ) );
+}
+
+/**
+ * Media library files a shortcode uses: [ [ 'id' => attachment ID, 'field' => 'image'|'video'|'video_webm' ], ... ].
+ * Only [agm_hero] uses media this way; other tags return nothing (a card's image is a decoration and
+ * is reported by the asset roles, not here).
+ */
+function agm_usage_media_refs( $tag, $atts ) {
+	$refs = array();
+	if ( 'agm_hero' !== $tag || ! is_array( $atts ) ) {
+		return $refs;
+	}
+	foreach ( array( 'image', 'video', 'video_webm' ) as $field ) {
+		if ( isset( $atts[ $field ] ) && ctype_digit( trim( (string) $atts[ $field ] ) ) && (int) $atts[ $field ] > 0 ) {
+			$refs[] = array( 'id' => (int) $atts[ $field ], 'field' => $field );
+		}
+	}
+	return $refs;
 }
 
 /**
@@ -227,15 +259,17 @@ function agm_usage_index() {
 		'pages'       => array(),
 		'hrefs'       => array(),
 		'badhrefs'    => array(),
+		'media'       => array(),
+		'hero'        => array(),
 	);
 	$map = agm_usage_reference_attrs();
 	foreach ( agm_usage_places() as $place_id => $place ) {
 		foreach ( $place['shortcodes'] as $sc ) {
 			// page="ID" and href="/path/" targets of links; a key= target goes on to the record index below.
-			$sc_key = null;
+			$sc_keys = array();
 			foreach ( agm_usage_link_targets( $sc['tag'], $sc['atts'] ) as $target ) {
 				if ( 'key' === $target['type'] ) {
-					$sc_key = $target['value'];
+					$sc_keys[] = $target['value'];
 					continue;
 				}
 				if ( 'page' === $target['type'] ) {
@@ -256,6 +290,31 @@ function agm_usage_index() {
 				$bucket[ $place_id ]['count']++;
 				unset( $bucket );
 			}
+			if ( 'agm_hero' === $sc['tag'] ) {
+				// A hero without a heading or a background image renders nothing.
+				$hero_reasons = array();
+				if ( '' === agm_cards_text( isset( $sc['atts']['heading'] ) ? $sc['atts']['heading'] : '' ) ) {
+					$hero_reasons[] = 'no heading; the hero renders nothing';
+				}
+				if ( empty( $sc['atts']['image'] ) || ! ctype_digit( trim( (string) $sc['atts']['image'] ) ) ) {
+					$hero_reasons[] = 'no background image; the hero renders nothing';
+				}
+				foreach ( $hero_reasons as $reason ) {
+					if ( ! isset( $index['hero'][ $reason ][ $place_id ] ) ) {
+						$index['hero'][ $reason ][ $place_id ] = array( 'place' => $place, 'count' => 0 );
+					}
+					$index['hero'][ $reason ][ $place_id ]['count']++;
+				}
+			}
+			foreach ( agm_usage_media_refs( $sc['tag'], $sc['atts'] ) as $ref ) {
+				$media = &$index['media'][ $ref['id'] ][ $place_id ];
+				if ( ! isset( $media ) ) {
+					$media = array( 'place' => $place, 'count' => 0, 'fields' => array() );
+				}
+				$media['count']++;
+				$media['fields'][ $ref['field'] ] = true;
+				unset( $media );
+			}
 			// Older [agm_link variant="..."]: it still works, but emphasis is the current name.
 			if ( 'agm_link' === $sc['tag'] && isset( $sc['atts']['variant'] ) && '' !== trim( (string) $sc['atts']['variant'] ) ) {
 				$has_emphasis = isset( $sc['atts']['emphasis'] ) && '' !== agm_allowed( $sc['atts']['emphasis'], agm_emphasis_levels(), '' );
@@ -266,24 +325,27 @@ function agm_usage_index() {
 				$index['variants'][ $variant_key ][ $place_id ]['count']++;
 			}
 			if ( 'agm_link' === $sc['tag'] ) {
-				if ( null === $sc_key ) {
+				if ( ! $sc_keys ) {
 					continue; // Points at a page or path, not a record.
 				}
-				$sc['atts']['key'] = $sc_key;
-			} elseif ( 'agm_card' === $sc['tag'] && null !== $sc_key ) {
-				// A card that links to a link record counts as a use of that record (and is listed as [agm_card] below).
-				$raw  = sanitize_title( $sc_key );
-				$slug = agm_slug( $raw );
-				if ( $raw !== $slug ) {
-					if ( ! isset( $index['underscored']['link'][ $raw ][ $place_id ] ) ) {
-						$index['underscored']['link'][ $raw ][ $place_id ] = array( 'place' => $place, 'count' => 0 );
+				$sc['atts']['key'] = $sc_keys[0];
+			} elseif ( in_array( $sc['tag'], array( 'agm_card', 'agm_hero' ), true ) ) {
+				// A card or hero button that links to a link record counts as a use of that record
+				// (and the component is listed under its own tag below).
+				foreach ( $sc_keys as $sc_key ) {
+					$raw  = sanitize_title( $sc_key );
+					$slug = agm_slug( $raw );
+					if ( $raw !== $slug ) {
+						if ( ! isset( $index['underscored']['link'][ $raw ][ $place_id ] ) ) {
+							$index['underscored']['link'][ $raw ][ $place_id ] = array( 'place' => $place, 'count' => 0 );
+						}
+						$index['underscored']['link'][ $raw ][ $place_id ]['count']++;
 					}
-					$index['underscored']['link'][ $raw ][ $place_id ]['count']++;
+					if ( ! isset( $index['refs']['link'][ $slug ][ $place_id ] ) ) {
+						$index['refs']['link'][ $slug ][ $place_id ] = array( 'place' => $place, 'count' => 0 );
+					}
+					$index['refs']['link'][ $slug ][ $place_id ]['count']++;
 				}
-				if ( ! isset( $index['refs']['link'][ $slug ][ $place_id ] ) ) {
-					$index['refs']['link'][ $slug ][ $place_id ] = array( 'place' => $place, 'count' => 0 );
-				}
-				$index['refs']['link'][ $slug ][ $place_id ]['count']++;
 			}
 			// [agm_sermon latest="1"] names no record: it shows whichever sermon is newest.
 			$latest = 'agm_sermon' === $sc['tag'] && empty( $sc['atts']['key'] ) && ! empty( $sc['atts']['latest'] )
@@ -559,6 +621,49 @@ function agm_usage_render_page() {
 			. '</td><td>' . agm_usage_places_html( $uses ) . '</td></tr>';
 	}
 
+	// Media used by components: heroes (images and videos), with a Problems row for a missing or wrong file.
+	$media_labels = array( 'image' => 'Background image', 'video' => 'Video (MP4)', 'video_webm' => 'Video (WebM)' );
+	$media_rows   = array();
+	foreach ( $index['hero'] as $reason => $uses ) {
+		$problems[] = '<tr><td>[agm_hero]</td><td></td><td>' . esc_html( $reason ) . '</td><td>' . agm_usage_places_html( $uses ) . '</td></tr>';
+	}
+	foreach ( $index['media'] as $attachment_id => $uses ) {
+		$post   = get_post( (int) $attachment_id );
+		$fields = array();
+		foreach ( $uses as $use ) {
+			$fields = array_merge( $fields, array_keys( $use['fields'] ) );
+		}
+		$fields = array_values( array_intersect( array_keys( $media_labels ), $fields ) );
+		if ( ! $post || 'attachment' !== $post->post_type ) {
+			$problems[] = '<tr><td>[agm_hero] media</td><td><code>' . (int) $attachment_id . '</code></td><td>no file in the media library with this ID</td><td>' . agm_usage_places_html( $uses ) . '</td></tr>';
+			continue;
+		}
+		$mime  = (string) get_post_mime_type( $post );
+		$wants = array( 'image' => 'an image', 'video' => 'an MP4 video (video/mp4)', 'video_webm' => 'a WebM video (video/webm)' );
+		foreach ( $fields as $field ) {
+			$ok = 'image' === $field ? wp_attachment_is_image( $post ) : ( 'video' === $field ? 'video/mp4' === $mime : 'video/webm' === $mime );
+			if ( ! $ok ) {
+				$problems[] = '<tr><td>[agm_hero] media</td><td><code>' . esc_html( $field ) . '="' . (int) $attachment_id . '"</code> ' . esc_html( $post->post_title ) . '</td><td>'
+					. esc_html( 'this file is ' . ( '' !== $mime ? $mime : 'of unknown type' ) . ', but ' . $field . ' needs ' . $wants[ $field ] . ( 'image' === $field ? '; the hero renders nothing' : '; it is ignored' ) )
+					. '</td><td>' . agm_usage_places_html( $uses ) . '</td></tr>';
+			}
+		}
+		$file  = get_attached_file( $post->ID );
+		$title = esc_html( '' !== $post->post_title ? $post->post_title : '(no title)' );
+		$edit  = get_edit_post_link( $post->ID, 'raw' );
+		if ( $edit ) {
+			$title = '<a href="' . esc_url( $edit ) . '">' . $title . '</a>';
+		}
+		$used_as = array();
+		foreach ( $fields as $field ) {
+			$used_as[] = $media_labels[ $field ];
+		}
+		$media_rows[ strtolower( $post->post_title ) . '-' . $post->ID ] = '<tr><td><strong>' . $title . '</strong>'
+			. ( $file ? ' <span class="description">' . esc_html( basename( $file ) ) . '</span>' : '' )
+			. '</td><td>' . esc_html( implode( ', ', $used_as ) ) . '</td><td>' . agm_usage_places_html( $uses ) . '</td></tr>';
+	}
+	ksort( $media_rows );
+
 	$other = '';
 	ksort( $index['other'] );
 	foreach ( $index['other'] as $label => $uses ) {
@@ -590,6 +695,11 @@ function agm_usage_render_page() {
 	echo $href_rows
 		? '<table class="widefat striped agm-usage"><thead><tr><th>Path</th><th>Goes to</th><th>Used in</th></tr></thead><tbody>' . implode( '', $href_rows ) . '</tbody></table>'
 		: '<p class="description">None: no component uses href="..." yet.</p>';
+
+	echo '<h2>Media used by components</h2>';
+	echo $media_rows
+		? '<table class="widefat striped agm-usage"><thead><tr><th>Media</th><th>Used as</th><th>Used in</th></tr></thead><tbody>' . implode( '', $media_rows ) . '</tbody></table>'
+		: '<p class="description">None: no component uses a media file yet (heroes are listed here).</p>';
 
 	echo '<h2>Other components</h2>';
 	echo $other
