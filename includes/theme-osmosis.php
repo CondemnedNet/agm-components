@@ -61,7 +61,15 @@ add_filter( 'do_shortcode_tag', function ( $output, $tag ) {
 }, 10, 2 );
 
 /**
- * Under Osmosis, the single pages of ministries, people and sermons use the theme's page template.
+ * The registered record types that exist as post types, for the Osmosis page template and header.
+ */
+function agm_record_page_types() {
+	return array_values( array_filter( array_keys( agm_record_types() ), 'post_type_exists' ) );
+}
+
+/**
+ * Under Osmosis, the single pages of every registered record type (ministries, people, sermons and
+ * any type added to the registry) use the theme's page template.
  * Its post template (single.php) would add a second featured image, the date / author / comments
  * line and an empty About the Author box around the plugin's own content. Other themes are left as
  * they are. Change the list with the 'agm_osmosis_page_template_types' filter.
@@ -70,11 +78,7 @@ add_filter( 'template_include', function ( $template ) {
 	if ( ! function_exists( 'agm_is_osmosis_theme' ) || ! agm_is_osmosis_theme() ) {
 		return $template;
 	}
-	$types = (array) apply_filters( 'agm_osmosis_page_template_types', array(
-		agm_pod_name( 'ministry' ),
-		agm_pod_name( 'person' ),
-		agm_pod_name( 'sermon' ),
-	) );
+	$types = (array) apply_filters( 'agm_osmosis_page_template_types', agm_record_page_types() );
 	if ( ! is_singular( $types ) ) {
 		return $template;
 	}
@@ -90,7 +94,7 @@ add_filter( 'get_post_metadata', function ( $value, $object_id, $meta_key ) {
 	if ( 'grve_disable_title' !== $meta_key || is_admin() || ! did_action( 'wp' ) || ! function_exists( 'agm_record_header_enabled' ) ) {
 		return $value;
 	}
-	$types = array( agm_pod_name( 'ministry' ), agm_pod_name( 'person' ), agm_pod_name( 'sermon' ) );
+	$types = agm_record_page_types();
 	if ( ! is_singular( $types ) || (int) $object_id !== get_queried_object_id() ) {
 		return $value;
 	}

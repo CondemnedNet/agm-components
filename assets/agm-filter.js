@@ -1,5 +1,6 @@
 /*
- * AGM Components: audience filter for [agm_cards source="ministries" filter="audience"].
+ * AGM Components: card filter for [agm_cards source="..." filter="..."] (category, audience, group, or any
+ * facet added with the agm_card_facets filter).
  * Without JavaScript the buttons stay hidden and every card is shown.
  */
 ( function () {
@@ -14,15 +15,19 @@
 			return;
 		}
 
-		function audiences( card ) {
-			return ( card.getAttribute( 'data-audience' ) || '' ).split( /\s+/ ).filter( Boolean );
+		// Which card attribute to read (data-<facet>) and which value matches every button (none, or "all" for audiences).
+		var facet = root.getAttribute( 'data-facet' ) || 'audience';
+		var wildcard = root.hasAttribute( 'data-wildcard' ) ? root.getAttribute( 'data-wildcard' ) : ( 'audience' === facet ? 'all' : '' );
+
+		function values( card ) {
+			return ( card.getAttribute( 'data-' + facet ) || '' ).split( /\s+/ ).filter( Boolean );
 		}
 
 		function apply( value, announce ) {
 			var shown = 0;
 			Array.prototype.forEach.call( cards, function ( card ) {
-				var list = audiences( card );
-				var match = '' === value || list.indexOf( value ) !== -1 || list.indexOf( 'all' ) !== -1;
+				var list = values( card );
+				var match = '' === value || list.indexOf( value ) !== -1 || ( wildcard && list.indexOf( wildcard ) !== -1 );
 				card.hidden = ! match;
 				if ( match ) {
 					shown++;

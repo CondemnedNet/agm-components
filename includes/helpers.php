@@ -54,17 +54,18 @@ function agm_get_record( $kind, $slug ) {
 }
 
 /**
- * Every AGM post type: links, locations, gatherings, ministries, people, sermons.
+ * Every AGM post type: links, locations, gatherings, ministries, people, sermons, and any type
+ * added to the record registry (includes/records.php).
  */
 function agm_record_post_types() {
-	return array(
+	return array_values( array_unique( array_merge( array(
 		agm_pod_name( 'link' ),
 		agm_pod_name( 'location' ),
 		agm_pod_name( 'gathering' ),
 		agm_pod_name( 'ministry' ),
 		agm_pod_name( 'person' ),
 		agm_pod_name( 'sermon' ),
-	);
+	), array_keys( agm_record_types() ) ) ) );
 }
 
 /**
@@ -215,15 +216,12 @@ function agm_relative_permalink( $post_id ) {
 
 /**
  * True only for a published person who is set to show on the website. Everything that outputs a
- * person (components, single page, navigation, search, REST, sitemap) goes through this rule.
+ * person (components, single page, navigation, search, REST, sitemap) goes through the shared
+ * visibility rule of the record registry (agm_record_visible() in includes/records.php).
  */
 function agm_person_visible( $post_id ) {
 	$post_id = absint( $post_id );
-	if ( ! $post_id || get_post_type( $post_id ) !== agm_pod_name( 'person' ) || 'publish' !== get_post_status( $post_id ) ) {
-		return false;
-	}
-	$flag = get_post_meta( $post_id, 'show_on_site', true );
-	return in_array( strtolower( trim( (string) $flag ) ), array( '1', 'yes', 'true', 'on' ), true );
+	return $post_id && get_post_type( $post_id ) === agm_pod_name( 'person' ) && agm_record_visible( $post_id );
 }
 
 /**

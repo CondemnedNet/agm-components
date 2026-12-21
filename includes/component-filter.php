@@ -1,0 +1,162 @@
+<?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * The filter above a card grid: [agm_cards source="people" filter="category"].
+ *
+ * One component for every registered type (includes/records.php) and every facet. A facet is a way to
+ * sort records into buttons: category (the shared Categories), audience (ministries), group (people).
+ * Add one with the 'agm_card_facets' filter; no other code is needed.
+ *
+ * The buttons appear only when JavaScript runs; without it every card stays visible.
+ */
+
+/**
+ * The facets, key => array(
+ *   'label'    lowercase noun for "Filter by category",
+ *   'applies'  callable( array $type ): bool   whether the facet works for a record type,
+ *   'values'   callable( int $post_id, array $type ): array   the facet values (slugs) of a record,
+ *   'choices'  callable( array $type ): array   every choice, value => label, in button order,
+ *   'wildcard' a value that matches every button ('all' for audiences), '' for none
+ * ).
+ */
+function agm_card_facets() {
+	$facets = array(
+		'category' => array(
+			'label'    => 'category',
+			'applies'  => function ( $type ) {
+				return ! empty( $type['category'] );
+			},
+			'values'   => function ( $post_id, $type ) {
+				$slugs = array();
+				foreach ( agm_record_terms( $post_id ) as $term ) {
+					$slugs[] = $term->slug;
+				}
+				return $slugs;
+			},
+			'choices'  => function ( $type ) {
+				$taxonomy = agm_pod_name( 'category' );
+				$terms    = taxonomy_exists( $taxonomy ) ? get_terms( array( 'taxonomy' => $taxonomy, 'hide_empty' => false ) ) : array();
+				$out      = array();
+				foreach ( agm_category_terms_ordered( is_wp_error( $terms ) ? array() : $terms ) as $term ) {
+					$out[ $term->slug ] = $term->name;
+				}
+				return $out;
+			},
+			'wildcard' => '',
+		),
+		'audience' => array(
+			'label'    => 'audience',
+			'applies'  => function ( $type ) {
+				return agm_pod_name( 'ministry' ) === $type['post_type'];
+			},
+			'values'   => function ( $post_id, $type ) {
+				return array_values( array_unique( array_map( 'sanitize_key', (array) get_post_meta( $post_id, 'audience', false ) ) ) );
+			},
+			'choices'  => function ( $type ) {
+				return agm_audience_choices();
+			},
+			'wildcard' => 'all',
+		),
+		'group'    => array(
+			'label'    => 'group',
+			'applies'  => function ( $type ) {
+				return agm_pod_name( 'person' ) === $type['post_type'];
+			},
+			'values'   => function ( $post_id, $type ) {
+				return array_values( array_unique( array_map( 'sanitize_key', (array) get_post_meta( $post_id, 'people_group', false ) ) ) );
+			},
+			'choices'  => function ( $type ) {
+				return agm_people_group_choices();
+			},
+			'wildcard' => '',
+		),
+	);
+	return (array) apply_filters( 'agm_card_facets', $facets );
+}
+
+/**
+ * The facets that work for a type, key => facet. Malformed entries are skipped.
+ */
+function agm_card_facets_for( $type ) {
+	$out = array();
+	foreach ( agm_card_facets() as $key => $facet ) {
+		$key = is_string( $key ) ? sanitize_key( $key ) : '';
+		if ( '' === $key || ! is_array( $facet ) || empty( $facet['applies'] ) || empty( $facet['values'] ) || empty( $facet['choices'] )
+			|| ! is_callable( $facet['applies'] ) || ! is_callable( $facet['values'] ) || ! is_callable( $facet['choices'] ) ) {
+			continue;
+		}
+		if ( call_user_func( $facet['applies'], $type ) ) {
+			$facet           = wp_parse_args( $facet, array( 'label' => $key, 'wildcard' => '' ) );
+			$out[ $key ]     = $facet;
+		}
+	}
+	return $out;
+}
+
+/**
+ * filter="<facet>" on a grid of a registered type: a row of buttons (hidden until JavaScript runs), a
+ * live region with the count, and the grid itself. The script is loaded only when a filter is on the page.
+ */
+add_filter( 'agm_cards_output', function ( $html, $cards, $raw ) {
+	if ( ! is_array( $raw ) || empty( $raw['source'] ) || empty( $raw['filter'] ) ) {
+		return $html;
+	}
+	$type = agm_record_type_by_source( $raw['source'] );
+	if ( ! $type || ! $type['generic'] ) {
+		return $html;
+	}
+	$key    = sanitize_key( strtolower( trim( (string) $raw['filter'] ) ) );
+	$facets = agm_card_facets_for( $type );
+	if ( ! isset( $facets[ $key ] ) ) {
+		return $html;
+	}
+	$facet    = $facets[ $key ];
+	$wildcard = (string) $facet['wildcard'];
+
+	// The choices that at least one shown card has, in the order of the choice list.
+	$found = array();
+	foreach ( (array) $cards as $card ) {
+		$tokens = isset( $card['data'][ $key ] ) ? preg_split( '/\s+/', trim( (string) $card['data'][ $key ] ) ) : array();
+		foreach ( $tokens as $token ) {
+			if ( '' !== $token && $token !== $wildcard ) {
+				$found[ $token ] = true;
+			}
+		}
+	}
+	$present = array();
+	foreach ( (array) call_user_func( $facet['choices'], $type ) as $value => $label ) {
+		if ( isset( $found[ $value ] ) ) {
+			$present[ $value ] = $label;
+		}
+	}
+	if ( ! $present ) {
+		return $html;
+	}
+
+	wp_enqueue_script( 'agm-filter', AGM_COMPONENTS_URL . 'assets/agm-filter.js', array(), AGM_COMPONENTS_VERSION, true );
+
+	// "1 team shown" for type="team", "2 people shown" for people.
+	$subtype = '';
+	if ( ! empty( $type['subtypes']['attribute'] ) && ! empty( $raw[ $type['subtypes']['attribute'] ] ) ) {
+		$wanted = strtolower( trim( (string) $raw[ $type['subtypes']['attribute'] ] ) );
+		if ( isset( $type['subtypes']['values'][ $wanted ] ) ) {
+			$subtype = $wanted;
+		}
+	}
+	$labels = agm_record_labels( 0, $type, $subtype );
+
+	$buttons = '<button type="button" class="agm-filter__button" data-filter="" aria-pressed="true">All</button>';
+	foreach ( $present as $value => $label ) {
+		$buttons .= '<button type="button" class="agm-filter__button" data-filter="' . esc_attr( $value ) . '" aria-pressed="false">' . esc_html( $label ) . '</button>';
+	}
+
+	return '<div class="agm-filter" data-agm-filter data-facet="' . esc_attr( $key ) . '"' . ( '' !== $wildcard ? ' data-wildcard="' . esc_attr( $wildcard ) . '"' : '' )
+		. ' data-singular="' . esc_attr( $labels['singular'] ) . '" data-plural="' . esc_attr( $labels['plural'] ) . '">'
+		. '<div class="agm-filter__buttons" role="group" aria-label="' . esc_attr( 'Filter by ' . $facet['label'] ) . '" hidden>' . $buttons . '</div>'
+		. '<div class="agm-filter__status" role="status" aria-live="polite"></div>'
+		. $html
+		. '</div>';
+}, 10, 3 );

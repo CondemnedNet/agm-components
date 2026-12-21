@@ -14,6 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *     People        (AGM People list)
  *     Sermons       (AGM Sermons list)
  *     Series        (the sermon series, a taxonomy)
+ *     Categories    (the shared categories of ministries, people and other record types, a taxonomy)
  *     Settings      (AGM Settings, made by Pods)
  *     Sermon import (includes/sermons-import.php)
  *     Where Used    (includes/usage.php)
@@ -61,6 +62,10 @@ add_action( 'admin_menu', function () {
 	if ( $series ) {
 		add_submenu_page( AGM_ADMIN_MENU, 'Sermon series', 'Series', $series->cap->manage_terms, agm_series_menu_slug() );
 	}
+	$category = get_taxonomy( agm_pod_name( 'category' ) );
+	if ( $category ) {
+		add_submenu_page( AGM_ADMIN_MENU, 'Categories', 'Categories', $category->cap->manage_terms, agm_category_menu_slug() );
+	}
 	add_submenu_page( AGM_ADMIN_MENU, 'AGM Components: where used', 'Where Used', 'edit_posts', 'agm-where-used', 'agm_usage_render_page' );
 }, 9 );
 
@@ -72,11 +77,18 @@ function agm_series_menu_slug() {
 }
 
 /**
- * While on the Series screens, keep AGM Components open with Series highlighted.
+ * Menu slug of the Categories screen (the standard term list of the taxonomy).
+ */
+function agm_category_menu_slug() {
+	return 'edit-tags.php?taxonomy=' . agm_pod_name( 'category' );
+}
+
+/**
+ * While on the Series or Categories screens, keep AGM Components open with that item highlighted.
  */
 add_filter( 'parent_file', function ( $parent_file ) {
 	global $taxonomy;
-	if ( isset( $taxonomy ) && agm_pod_name( 'series' ) === $taxonomy ) {
+	if ( isset( $taxonomy ) && in_array( $taxonomy, array( agm_pod_name( 'series' ), agm_pod_name( 'category' ) ), true ) ) {
 		return AGM_ADMIN_MENU;
 	}
 	return $parent_file;
@@ -85,6 +97,9 @@ add_filter( 'submenu_file', function ( $submenu_file ) {
 	global $taxonomy;
 	if ( isset( $taxonomy ) && agm_pod_name( 'series' ) === $taxonomy ) {
 		return agm_series_menu_slug();
+	}
+	if ( isset( $taxonomy ) && agm_pod_name( 'category' ) === $taxonomy ) {
+		return agm_category_menu_slug();
 	}
 	return $submenu_file;
 } );
@@ -112,6 +127,7 @@ add_action( 'admin_menu', function () {
 		'edit.php?post_type=' . agm_pod_name( 'person' ),
 		'edit.php?post_type=' . agm_pod_name( 'sermon' ),
 		agm_series_menu_slug(),
+		agm_category_menu_slug(),
 		$slug,
 		'agm-sermon-import',
 		'agm-where-used',

@@ -323,3 +323,8 @@
 .agm-filter__status:empty {
 	display: none;
 }
+
+/* ---------- Generic record page slots (#12) ---------- */
+.agm-record__media--player { max-width: 720px; margin-left: auto; margin-right: auto; overflow: visible; }
+.agm-record__subtitle { margin: 0 0 var(--agm-space-md, 1rem); color: var(--agm-color-muted, #808080); font-size: 1.125em; font-weight: 600; }
+.agm-record__details > * { margin-bottom: var(--agm-space-md, 1rem); }

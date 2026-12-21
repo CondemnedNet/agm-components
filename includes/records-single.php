@@ -4,16 +4,22 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Single pages of ministries, serving teams and people (/ministries/<slug>/, /people/<slug>/).
+ * Single pages of every record type in the registry (includes/records.php): ministries, serving teams,
+ * people and any type added to it (/ministries/<slug>/, /people/<slug>/, ...).
  *
  * The plugin adds the content itself through the_content, so it shows under any theme (the theme
- * only supplies the title and the surrounding page):
- *   ministry: previous / back / next bar, photo, type, meeting time, leaders, contact, description, sign-up button
- *   person:   previous / back / next bar, photo, role, highlights, bio, ministries they lead
+ * only supplies the title and the surrounding page). One layout for every type, each part left out
+ * when it is empty:
+ *   1 header (under Osmosis): kicker (first category, else the type's own field, else the type's label) and title
+ *   2 previous / back / next bar
+ *   3 video (Video URL, plays on click), else the featured image
+ *   4 subtitle, highlights, body
+ *   5 details: what is specific to the type (ministry: meeting time, leaders, contact, sign-up button;
+ *     person: role, ministries they lead), from the type's details callable in the registry
  *
- * A person who is not set to show on the website does not exist for visitors: the page is a 404 and
- * the person is left out of search, lists, REST (for people who cannot edit) and the sitemaps.
- * The consent date is never output.
+ * A record that is not set to show on the website does not exist for visitors: the page is a 404 and
+ * the record is left out of search, lists, REST (for people who cannot edit) and the sitemaps
+ * (includes/records.php). The consent date of a person is never output.
  */
 
 add_action( 'wp_enqueue_scripts', function () {
@@ -25,19 +31,25 @@ add_action( 'wp_enqueue_scripts', function () {
 add_filter( 'the_content', function ( $content ) {
 	static $busy = false;
 	$post = get_post();
-	if ( $busy || ! $post || ! is_singular( array( agm_pod_name( 'ministry' ), agm_pod_name( 'person' ) ) ) || ! in_the_loop() || ! is_main_query() || doing_filter( 'get_the_excerpt' ) ) {
+	if ( $busy || ! $post || ! is_singular( agm_record_generic_post_types() ) || ! in_the_loop() || ! is_main_query() || doing_filter( 'get_the_excerpt' ) ) {
 		return $content;
 	}
 	if ( get_queried_object_id() !== $post->ID ) {
 		return $content;
 	}
-	if ( agm_pod_name( 'person' ) === $post->post_type && ! agm_person_visible( $post->ID ) && ! is_preview() ) {
+	if ( ! agm_record_visible( $post->ID ) && ! is_preview() ) {
+		return $content; // Hidden: the page is a 404 already.
+	}
+	$type = agm_record_type( $post->post_type );
+	if ( ! $type ) {
 		return $content;
 	}
-	$busy = true;
-	$html = agm_pod_name( 'ministry' ) === $post->post_type ? agm_render_ministry_single( $post ) : agm_render_person_single( $post );
-	$busy = false;
-	return agm_record_header( $post ) . $content . $html;
+	// A type may keep its body in the post's own content field instead of a meta field.
+	$body_is_content = 'post_content' === agm_record_meta_key( $type, 'body' );
+	$busy            = true;
+	$html            = agm_render_record_single( $post, $type, $body_is_content ? $content : '' );
+	$busy            = false;
+	return agm_record_header( $post ) . ( $body_is_content ? '' : $content ) . $html;
 }, 20 );
 
 /**
@@ -55,10 +67,10 @@ function agm_record_header( $post ) {
 	if ( ! agm_record_header_enabled( $post ) ) {
 		return '';
 	}
-	if ( agm_pod_name( 'ministry' ) === $post->post_type ) {
-		$kicker = 'team' === agm_ministry_type( $post->ID ) ? 'Serving Teams' : 'Ministries';
-	} elseif ( agm_pod_name( 'person' ) === $post->post_type ) {
-		$kicker = 'People';
+	$type = agm_record_type( $post->post_type );
+	if ( $type && $type['generic'] ) {
+		$kicker = agm_record_kicker( $post, $type );
+		$kicker = $kicker['text'];
 	} else {
 		$series = function_exists( 'agm_sermon_series' ) ? agm_sermon_series( $post->ID ) : null;
 		$kicker = $series ? $series->name : 'Sermons';
@@ -68,7 +80,29 @@ function agm_record_header( $post ) {
 }
 
 /**
- * Description / bio text: stored unsanitised, so it is filtered like post content, and may hold shortcodes.
+ * The kicker line of a record page and where it came from: array( 'text' => ..., 'source' => 'category' |
+ * 'field' | 'label' ). First category name, else the type's kicker field (a person's role), else the
+ * type's label ("Ministries", "Serving Teams", ...).
+ */
+function agm_record_kicker( $post, $type ) {
+	if ( $type['category'] ) {
+		$term = agm_record_primary_term( $post->ID );
+		if ( $term && '' !== trim( $term->name ) ) {
+			return array( 'text' => $term->name, 'source' => 'category' );
+		}
+	}
+	if ( '' !== $type['kicker_field'] ) {
+		$value = trim( wp_strip_all_tags( (string) get_post_meta( $post->ID, $type['kicker_field'], true ) ) );
+		if ( '' !== $value ) {
+			return array( 'text' => $value, 'source' => 'field' );
+		}
+	}
+	$labels = agm_record_labels( $post->ID, $type, agm_record_subtype( $post->ID, $type ) );
+	return array( 'text' => $labels['label'], 'source' => 'label' );
+}
+
+/**
+ * Body text (a record's description or body field): stored unsanitised, so it is filtered like post content, and may hold shortcodes.
  */
 function agm_record_rich_text( $post_id, $field ) {
 	$value = trim( (string) get_post_meta( $post_id, $field, true ) );
@@ -113,186 +147,66 @@ function agm_record_contact( $value ) {
 	return esc_html( $value );
 }
 
-function agm_render_ministry_single( $post ) {
-	$pod  = function_exists( 'pods' ) ? pods( $post->post_type, $post->ID ) : null;
-	$type = agm_ministry_type( $post->ID );
+/**
+ * The page content of a record: the slots in order, each only when it has something to show.
+ * $content_body is the post's own content, for a type whose body field is 'post_content'.
+ */
+function agm_render_record_single( $post, $type, $content_body = '' ) {
+	$classes = 'agm-record agm-record--' . sanitize_html_class( $type['source'] );
+	if ( agm_pod_name( 'ministry' ) === $post->post_type ) {
+		$classes .= ' agm-record--ministry'; // The classes of 0.10.1 stay, for themes that style them.
+	} elseif ( agm_pod_name( 'person' ) === $post->post_type ) {
+		$classes .= ' agm-record--person';
+	}
+	$html = '<div class="' . esc_attr( $classes ) . '">';
 
-	$html  = '<div class="agm-record agm-record--ministry">';
+	// 2: previous / back / next.
 	$html .= agm_nav_for_post( $post );
-	$html .= agm_record_image( $post->ID, 'wide' );
 
-	$html .= '<div class="agm-record__meta">';
-	$html .= '<p class="agm-record__type">' . esc_html( 'team' === $type ? 'Serving team' : 'Ministry' ) . '</p>';
-
-	if ( $pod ) {
-		$gathering = agm_get_record_by_id( 'gathering', agm_related_id( $pod, 'gathering' ) );
-		if ( $gathering ) {
-			$html .= '<div class="agm-record__meeting">' . agm_render_gathering( $gathering, array( 'format' => 'card' ) ) . '</div>';
-		}
-
-		$leaders = '';
-		foreach ( agm_related_ids( $pod, 'leaders' ) as $person_id ) {
-			if ( ! agm_person_visible( $person_id ) ) {
-				continue;
-			}
-			$role     = trim( (string) get_post_meta( $person_id, 'role', true ) );
-			$leaders .= '<li><a href="' . esc_url( agm_relative_permalink( $person_id ) ) . '">' . esc_html( get_the_title( $person_id ) ) . '</a>' . ( '' !== $role ? ', ' . esc_html( $role ) : '' ) . '</li>';
-		}
-		if ( '' !== $leaders ) {
-			$html .= '<div class="agm-record__leaders"><h2 class="agm-record__heading">Leaders</h2><ul class="agm-record__list">' . $leaders . '</ul></div>';
-		}
+	// 3: the video, else the picture.
+	$player = agm_render_media_player( agm_record_field( $post->ID, $type, 'media_url' ), array(
+		'title'     => get_the_title( $post ),
+		'poster_id' => (int) get_post_thumbnail_id( $post ),
+	) );
+	if ( '' !== $player ) {
+		$html .= '<div class="agm-record__media agm-record__media--player">' . $player . '</div>';
+	} else {
+		$html .= agm_record_image( $post->ID, $type['image_shape'] );
 	}
 
-	$contact = agm_record_contact( get_post_meta( $post->ID, 'contact', true ) );
-	if ( '' !== $contact ) {
-		$html .= '<p class="agm-record__contact"><span class="agm-record__contact-label">Contact: </span>' . $contact . '</p>';
+	// 4: subtitle, highlights, body.
+	$subtitle = agm_record_field( $post->ID, $type, 'subtitle' );
+	if ( '' !== $subtitle ) {
+		$html .= '<p class="agm-record__subtitle">' . esc_html( $subtitle ) . '</p>';
 	}
-	$html .= '</div>';
-
-	$body = agm_record_rich_text( $post->ID, 'description' );
-	if ( '' !== $body ) {
-		$html .= '<div class="agm-record__body">' . $body . '</div>';
-	}
-
-	if ( $pod ) {
-		$signup = agm_get_record_by_id( 'link', agm_related_id( $pod, 'signup_link' ) );
-		if ( $signup ) {
-			$label = trim( (string) get_post_meta( $post->ID, 'signup_label', true ) );
-			if ( '' === $label ) {
-				$label = 'team' === $type ? 'Join the Team' : 'Learn More';
-			}
-			$html .= '<div class="agm-record__action">' . agm_render_link( $signup, array( 'variant' => 'button-primary', 'label' => $label, 'open' => 'modal' ) ) . '</div>';
-		}
-	}
-
-	return $html . '</div>';
-}
-
-function agm_render_person_single( $post ) {
-	$html  = '<div class="agm-record agm-record--person">';
-	$html .= agm_nav_for_post( $post );
-	$html .= agm_record_image( $post->ID, 'square' );
-
-	$role = trim( (string) get_post_meta( $post->ID, 'role', true ) );
-	if ( '' !== $role ) {
-		$html .= '<p class="agm-record__role">' . esc_html( $role ) . '</p>';
-	}
-
 	$items = '';
-	foreach ( preg_split( '/\r\n|\r|\n/', (string) get_post_meta( $post->ID, 'highlights', true ) ) as $line ) {
-		$line = trim( wp_strip_all_tags( $line ) );
-		if ( '' !== $line ) {
-			$items .= '<li>' . esc_html( $line ) . '</li>';
-		}
+	foreach ( agm_record_highlights( $post->ID, $type ) as $line ) {
+		$items .= '<li>' . esc_html( $line ) . '</li>';
 	}
 	if ( '' !== $items ) {
 		$html .= '<ul class="agm-record__list agm-record__highlights">' . $items . '</ul>';
 	}
-
-	$body = agm_record_rich_text( $post->ID, 'bio' );
-	if ( '' !== $body ) {
+	$body = '' !== trim( (string) $content_body ) ? $content_body : agm_record_rich_text( $post->ID, agm_record_meta_key( $type, 'body' ) );
+	if ( '' !== trim( (string) $body ) ) {
 		$html .= '<div class="agm-record__body">' . $body . '</div>';
 	}
 
-	// Ministries and teams this person leads (derived from the ministries' leaders field).
-	$led = '';
-	foreach ( agm_records_query( agm_pod_name( 'ministry' ), array( 'meta' => array( 'leaders' => (string) $post->ID ) ) ) as $ministry_id ) {
-		$led .= '<li><a href="' . esc_url( agm_relative_permalink( $ministry_id ) ) . '">' . esc_html( get_the_title( $ministry_id ) ) . '</a></li>';
-	}
-	if ( '' !== $led ) {
-		$html .= '<div class="agm-record__ministries"><h2 class="agm-record__heading">Leads</h2><ul class="agm-record__list">' . $led . '</ul></div>';
+	// 5: what is specific to the type.
+	if ( is_callable( $type['details'] ) ) {
+		$kicker  = agm_record_kicker( $post, $type );
+		$details = call_user_func( $type['details'], $post, $type, array(
+			'kicker_source' => $kicker['source'],
+			'header'        => agm_record_header_enabled( $post ),
+		) );
+		if ( is_string( $details ) && '' !== trim( $details ) ) {
+			$html .= '<div class="agm-record__details">' . $details . '</div>';
+		}
 	}
 
 	return $html . '</div>';
 }
 
-/* ---------- Privacy: people who are not set to show on the website ---------- */
-
-/**
- * IDs of published people who must not appear. Cached for the request (people are few).
- */
-function agm_hidden_people_ids() {
-	static $ids = null;
-	static $busy = false;
-	if ( null === $ids ) {
-		if ( $busy ) {
-			return array();
-		}
-		$busy = true;
-		$all  = get_posts( array(
-			'post_type'        => agm_pod_name( 'person' ),
-			'post_status'      => 'publish',
-			'numberposts'      => 1000,
-			'fields'           => 'ids',
-			'suppress_filters' => true,
-		) );
-		$busy = false;
-		$ids  = array_values( array_filter( $all, function ( $id ) {
-			return ! agm_person_visible( $id );
-		} ) );
-	}
-	return $ids;
-}
-
-/**
- * Hidden people are 404 on their own page, except in the editor's preview.
- */
-add_action( 'template_redirect', function () {
-	if ( ! is_singular( agm_pod_name( 'person' ) ) || is_preview() ) {
-		return;
-	}
-	$id = get_queried_object_id();
-	if ( $id && ! agm_person_visible( $id ) ) {
-		global $wp_query;
-		$wp_query->set_404();
-		status_header( 404 );
-		nocache_headers();
-	}
-} );
-
-/**
- * Hidden people are left out of every front-end query (search, lists, sitemaps, REST for visitors).
- * Not in the admin screens, admin-ajax, cron or WP-CLI, not for the page of the person itself (that one is a 404 above), and not
- * in REST for people who can edit.
- */
-add_action( 'pre_get_posts', function ( $query ) {
-	// Front-end page loads and REST only: never the admin (incl. admin-ajax, used by the editors'
-	// relationship pickers), cron or WP-CLI, where a hidden person must still be choosable.
-	if ( is_admin() || wp_doing_ajax() || wp_doing_cron() || ( defined( 'WP_CLI' ) && WP_CLI ) ) {
-		return;
-	}
-	if ( $query->is_main_query() && $query->is_singular() ) {
-		return;
-	}
-	if ( defined( 'REST_REQUEST' ) && REST_REQUEST && current_user_can( 'edit_posts' ) ) {
-		return;
-	}
-	$types = (array) $query->get( 'post_type' );
-	if ( empty( $types ) || '' === reset( $types ) ) {
-		$types = array( 'post' );
-	}
-	if ( ! in_array( 'any', $types, true ) && ! in_array( agm_pod_name( 'person' ), $types, true ) ) {
-		return;
-	}
-	$hidden = agm_hidden_people_ids();
-	if ( ! empty( $hidden ) ) {
-		$query->set( 'post__not_in', array_merge( (array) $query->get( 'post__not_in' ), $hidden ) );
-	}
-} );
-
-/**
- * REST: fetching a hidden person by ID is "not found" for people who cannot edit it (lists are already
- * filtered by pre_get_posts above).
- */
-add_filter( 'rest_request_before_callbacks', function ( $response, $handler, $request ) {
-	if ( preg_match( '#^/wp/v2/' . agm_pod_name( 'person' ) . '/(\d+)#', $request->get_route(), $m ) ) {
-		$id = absint( $m[1] );
-		if ( get_post_type( $id ) === agm_pod_name( 'person' ) && ! agm_person_visible( $id ) && ! current_user_can( 'edit_post', $id ) ) {
-			return new WP_Error( 'rest_post_invalid_id', 'Invalid post ID.', array( 'status' => 404 ) );
-		}
-	}
-	return $response;
-}, 10, 3 );
+/* ---------- Privacy: the consent date ---------- */
 
 /**
  * The consent date is never part of a REST response.
@@ -308,13 +222,3 @@ add_filter( 'rest_prepare_agm_people', function ( $response ) {
 	}
 	return $response;
 } );
-
-/**
- * Core sitemaps.
- */
-add_filter( 'wp_sitemaps_posts_query_args', function ( $args, $post_type ) {
-	if ( agm_pod_name( 'person' ) === $post_type ) {
-		$args['post__not_in'] = array_merge( isset( $args['post__not_in'] ) ? (array) $args['post__not_in'] : array(), agm_hidden_people_ids() );
-	}
-	return $args;
-}, 10, 2 );

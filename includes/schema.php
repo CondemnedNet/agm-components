@@ -13,6 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *   AGM People       agm_people      public post type, /people/<slug>/
  *   AGM Sermons      agm_sermons     public post type, /sermons/<slug>/
  *   Series           agm_series      taxonomy of sermons, /sermons/series/<slug>/
+ *   Categories       agm_category    shared taxonomy of the record types, no public pages
  *   AGM Settings     agm_settings    settings page (AGM Components > Settings)
  *
  * Stage 1 of moving the definitions into the plugin: a pod that already exists in the database
@@ -238,6 +239,44 @@ function agm_audience_choices() {
 }
 
 /**
+ * Choices of a person's Group field, key => label. Also used by the group filter
+ * (includes/component-filter.php), so the labels are defined once.
+ */
+function agm_people_group_choices() {
+	return array(
+		'pastor' => 'Pastor',
+		'staff'  => 'Staff',
+		'leader' => 'Leader',
+		'member' => 'Member',
+	);
+}
+
+/**
+ * Fields of the shared vocabulary (includes/records.php). The same name and meaning on every type.
+ */
+function agm_schema_subtitle() {
+	return agm_schema_text( 'subtitle', 'Subtitle', false, array(
+		'text_max_length' => 120,
+		'description'     => 'One line under the title, on cards and on the page.',
+	) );
+}
+
+function agm_schema_media_url() {
+	return array_merge( agm_schema_website( 'media_url', 'Video URL' ), array(
+		'description' => 'A YouTube or Vimeo address. Shown on the page with a play button; nothing loads from YouTube or Vimeo until a visitor presses play.',
+	) );
+}
+
+function agm_schema_highlights() {
+	return agm_schema_paragraph( 'highlights', 'Highlights', array(
+		'paragraph_allowed_html_tags' => '',
+		'paragraph_allow_html'        => 0,
+		'paragraph_sanitize_html'     => 1,
+		'description'                 => 'One item per line. Plain text.',
+	) );
+}
+
+/**
  * The definitions: pod name => [ 'type' => ..., pod options..., 'groups' => [ ... ] ].
  */
 function agm_schema() {
@@ -276,6 +315,12 @@ function agm_schema() {
 	);
 
 	$audiences = agm_audience_choices();
+
+	// One Back link field per registered record type (ministries, serving teams, people, sermons, ...).
+	$back_links = array();
+	foreach ( agm_record_back_settings() as $setting ) {
+		$back_links[] = agm_schema_relationship( $setting['name'], $setting['label'], 'page' );
+	}
 
 	return array(
 		agm_pod_name( 'link' )      => array_merge( $post_type, array(
@@ -385,6 +430,7 @@ function agm_schema() {
 						agm_schema_choice_multi( 'audience', 'Audience', $audiences, false, array(
 							'description' => 'Used by the optional audience filter.',
 						) ),
+						agm_schema_subtitle(),
 						agm_schema_text( 'summary', 'Summary', false, array(
 							'text_max_length' => 160,
 							'description'     => 'Card text: who it is for and when it meets (160 characters at most).',
@@ -392,6 +438,8 @@ function agm_schema() {
 						agm_schema_wysiwyg( 'description', 'Description', array(
 							'description' => 'The body of the ministry\'s own page.',
 						) ),
+						agm_schema_highlights(),
+						agm_schema_media_url(),
 						agm_schema_relationship( 'gathering', 'Gathering', agm_pod_name( 'gathering' ) ),
 						agm_schema_text( 'contact', 'Contact', false, array(
 							'description' => 'An email address or phone number (optional).',
@@ -401,6 +449,9 @@ function agm_schema() {
 							'description' => 'Optional. Default: "Join the Team" for a serving team, "Learn More" for a ministry.',
 						) ),
 						agm_schema_relationship_multi( 'leaders', 'Leaders', agm_pod_name( 'person' ) ),
+						agm_schema_boolean( 'visibility', 'Show on the website', 1, array(
+							'description' => 'On by default. Switch off to take the ministry off the website: its page returns "not found" and it is left out of every list.',
+						) ),
 						agm_schema_number( 'sort_order', 'Sort order', array(
 							'default_value' => 0,
 							'description'   => 'Lowest first. Ties are ordered by title.',
@@ -424,20 +475,20 @@ function agm_schema() {
 						agm_schema_text( 'role', 'Role', false, array(
 							'description' => 'For example "Senior Pastor" or "Kids Ministry Lead".',
 						) ),
-						agm_schema_wysiwyg( 'bio', 'Bio' ),
-						agm_schema_paragraph( 'highlights', 'Highlights', array(
-							'paragraph_allowed_html_tags' => '',
-							'paragraph_allow_html'        => 0,
-							'paragraph_sanitize_html'     => 1,
-							'description'                 => 'One item per line. Plain text.',
+						agm_schema_subtitle(),
+						agm_schema_text( 'summary', 'Summary', false, array(
+							'text_max_length' => 160,
+							'description'     => 'Card text (160 characters at most).',
 						) ),
-						agm_schema_choice_multi( 'people_group', 'Group', array(
-							'pastor' => 'Pastor',
-							'staff'  => 'Staff',
-							'leader' => 'Leader',
-							'member' => 'Member',
+						agm_schema_wysiwyg( 'body', 'Body', array(
+							'description' => 'The text of the person\'s own page.',
 						) ),
-						agm_schema_boolean( 'show_on_site', 'Show on the website', 0, array(
+						agm_schema_highlights(),
+						agm_schema_media_url(),
+						agm_schema_choice_multi( 'people_group', 'Group', agm_people_group_choices(), false, array(
+							'description' => 'Group drives behaviour (such as which people a page lists). Use Categories for browsing and filtering.',
+						) ),
+						agm_schema_boolean( 'visibility', 'Show on the website', 0, array(
 							'description' => 'Off by default. A person who is not shown appears nowhere on the site and their page returns "not found".',
 						) ),
 						agm_schema_number( 'sort_order', 'Sort order', array(
@@ -529,6 +580,34 @@ function agm_schema() {
 			),
 		),
 
+		agm_pod_name( 'category' )  => array(
+			'type'                => 'taxonomy',
+			'label'               => 'Categories',
+			'label_singular'      => 'Category',
+			'menu_name'           => 'Categories',
+			'public'              => 0,
+			'publicly_queryable'  => 0,
+			'show_ui'             => 1,
+			'show_in_menu'        => 0, // Listed under AGM Components by includes/admin-menu.php.
+			'show_in_nav_menus'   => 0,
+			'show_admin_column'   => 1,
+			'hierarchical'        => 1, // The editor shows a list of tick boxes, so no one types a new term by mistake. Parents are not used.
+			'rewrite'             => 0,
+			'rest_enable'         => 1,
+			'groups'              => array(
+				array(
+					'name'   => 'more_fields',
+					'label'  => 'Category details',
+					'fields' => array(
+						agm_schema_number( 'sort_order', 'Sort order', array(
+							'default_value' => 0,
+							'description'   => 'Lowest first: the order of the filter buttons, and which category counts first for a record in several.',
+						) ),
+					),
+				),
+			),
+		),
+
 		'agm_settings'              => array(
 			'type'          => 'settings',
 			'storage'       => 'option',
@@ -564,11 +643,7 @@ function agm_schema() {
 					'name'            => 'agm_pages_sermons',
 					'label'           => 'Pages and sermons',
 					'add_to_existing' => true, // Added by the plugin with issues 5 and 6; not in the database pod.
-					'fields'          => array(
-						agm_schema_relationship( 'nav_back_ministry', 'Back link: ministries', 'page' ),
-						agm_schema_relationship( 'nav_back_team', 'Back link: serving teams', 'page' ),
-						agm_schema_relationship( 'nav_back_people', 'Back link: people', 'page' ),
-						agm_schema_relationship( 'nav_back_sermons', 'Back link: sermons', 'page' ),
+					'fields'          => array_merge( $back_links, array(
 						agm_schema_text( 'sermons_playlist_id', 'YouTube playlist ID', false, array(
 							'description' => 'The sermon import reads this playlist. Empty: the channel\'s automatic Live streams playlist (UULVcRnaPIADgVci0g9MGB98PA).',
 						) ),
@@ -582,7 +657,7 @@ function agm_schema() {
 							'default_value'         => 'draft',
 							'pick_show_select_text' => 0,
 						) ),
-					),
+					) ),
 				),
 			),
 		),

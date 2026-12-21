@@ -319,13 +319,7 @@ add_action( 'vc_before_init', function () {
 					'type'        => 'dropdown',
 					'heading'     => 'Source',
 					'param_name'  => 'source',
-					'value'       => array(
-						'None (add AGM Card elements)' => '',
-						'Ministries and serving teams' => 'ministries',
-						'People'                       => 'people',
-						'Sermons'                      => 'sermons',
-						'Sermon series'                => 'series',
-					),
+					'value'       => agm_vc_record_sources(),
 					'description' => 'With a source, the cards come from the records and any AGM Card elements inside are ignored.',
 					'admin_label' => true,
 				),
@@ -348,9 +342,23 @@ add_action( 'vc_before_init', function () {
 					'type'        => 'dropdown',
 					'heading'     => 'Filter buttons',
 					'param_name'  => 'filter',
-					'value'       => array( 'None' => '', 'By audience' => 'audience' ),
-					'description' => 'Adds buttons above the cards that show one audience at a time. They only appear when JavaScript runs.',
-					'dependency'  => array( 'element' => 'source', 'value' => array( 'ministries' ) ),
+					'value'       => array( 'None' => '', 'By category' => 'category', 'By audience' => 'audience', 'By group' => 'group' ),
+					'description' => 'Buttons above the cards that show one value at a time. Category works for types with categories, audience for ministries, group for people. They only appear when JavaScript runs.',
+					'dependency'  => array( 'element' => 'source', 'value' => agm_vc_generic_sources() ),
+				),
+				array(
+					'type'        => 'textfield',
+					'heading'     => 'Categories',
+					'param_name'  => 'category',
+					'description' => 'Category slugs separated by commas. Leave empty for all.',
+					'dependency'  => array( 'element' => 'source', 'value' => agm_vc_generic_sources( true ) ),
+				),
+				array(
+					'type'        => 'textfield',
+					'heading'     => 'Button label',
+					'param_name'  => 'button',
+					'description' => 'Default: Learn More',
+					'dependency'  => array( 'element' => 'source', 'value' => agm_vc_generic_sources() ),
 				),
 				array(
 					'type'        => 'checkbox',
@@ -373,7 +381,7 @@ add_action( 'vc_before_init', function () {
 					'heading'     => 'Most cards to show',
 					'param_name'  => 'limit',
 					'description' => 'A number, e.g. 6. Leave empty to show them all.',
-					'dependency'  => array( 'element' => 'source', 'value' => array( 'ministries', 'people', 'sermons', 'series' ) ),
+					'dependency'  => array( 'element' => 'source', 'value' => array_merge( agm_vc_generic_sources(), array( 'sermons', 'series' ) ) ),
 				),
 				array(
 					'type'        => 'dropdown',
@@ -660,6 +668,35 @@ function agm_vc_sermon_options() {
 		$options[ $post->post_title . ' (' . $post->post_name . ')' ] = $post->post_name;
 	}
 	return $options;
+}
+
+/**
+ * Source names of the registered record types that use the shared cards (includes/records.php).
+ * $only_categories: only the types that use categories.
+ */
+function agm_vc_generic_sources( $only_categories = false ) {
+	$out = array();
+	foreach ( agm_record_types() as $type ) {
+		if ( $type['generic'] && ( ! $only_categories || $type['category'] ) ) {
+			$out[] = $type['source'];
+		}
+	}
+	return $out;
+}
+
+/**
+ * Source dropdown of AGM Cards: label => source.
+ */
+function agm_vc_record_sources() {
+	$out = array( 'None (add AGM Card elements)' => '' );
+	foreach ( agm_record_types() as $type ) {
+		if ( $type['generic'] ) {
+			$out[ 'ministries' === $type['source'] ? 'Ministries and serving teams' : $type['label'] ] = $type['source'];
+		}
+	}
+	$out['Sermons']       = 'sermons';
+	$out['Sermon series'] = 'series';
+	return $out;
 }
 
 /**

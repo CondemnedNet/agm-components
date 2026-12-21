@@ -31,12 +31,14 @@ function agm_pod_name( $kind ) {
 		'person'    => 'agm_people',
 		'sermon'    => 'agm_sermons',
 		'series'    => 'agm_series', // Taxonomy of sermons; agm_get_record() does not apply to it.
+		'category'  => 'agm_category', // Shared taxonomy of the record types (includes/records.php); not a record.
 	);
 	return isset( $map[ $kind ] ) ? $map[ $kind ] : '';
 }
 
 require_once AGM_COMPONENTS_DIR . 'includes/helpers.php';
 require_once AGM_COMPONENTS_DIR . 'includes/tokens.php';
+require_once AGM_COMPONENTS_DIR . 'includes/records.php';
 require_once AGM_COMPONENTS_DIR . 'includes/schema.php';
 require_once AGM_COMPONENTS_DIR . 'includes/component-link.php';
 require_once AGM_COMPONENTS_DIR . 'includes/component-address.php';
@@ -52,6 +54,8 @@ require_once AGM_COMPONENTS_DIR . 'includes/admin-menu.php';
 
 require_once AGM_COMPONENTS_DIR . 'includes/content-types.php';
 require_once AGM_COMPONENTS_DIR . 'includes/component-cards.php';
+require_once AGM_COMPONENTS_DIR . 'includes/component-player.php';
+require_once AGM_COMPONENTS_DIR . 'includes/component-filter.php';
 require_once AGM_COMPONENTS_DIR . 'includes/component-nav.php';
 require_once AGM_COMPONENTS_DIR . 'includes/records-single.php';
 require_once AGM_COMPONENTS_DIR . 'includes/sermons-import.php';

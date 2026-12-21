@@ -4,8 +4,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Routing for the public content types: ministries (/ministries/<slug>/), people (/people/<slug>/),
- * sermons (/sermons/<slug>/) and the sermon series (/sermons/series/<slug>/).
+ * Routing for the public content types in the record registry (includes/records.php): ministries
+ * (/ministries/<slug>/), people (/people/<slug>/), sermons (/sermons/<slug>/), any type added to the
+ * registry, and the sermon series (/sermons/series/<slug>/).
  *
  * The types have no archive, so /ministries/, /serve/ and /sermons/ stay ordinary WordPress pages.
  * A page that sits under one of the bases (/sermons/toolbox/ is a child of the Sermons page) wins
@@ -13,14 +14,17 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 
 /**
- * Post type => the base of its single pages.
+ * Post type => the base of its single pages (the rewrite slug of each registered type that has one).
  */
 function agm_record_bases() {
-	return array(
-		agm_pod_name( 'ministry' ) => 'ministries',
-		agm_pod_name( 'person' )   => 'people',
-		agm_pod_name( 'sermon' )   => 'sermons',
-	);
+	$bases = array();
+	foreach ( array_keys( agm_record_types() ) as $post_type ) {
+		$object = post_type_exists( $post_type ) ? get_post_type_object( $post_type ) : null;
+		if ( $object && ! empty( $object->rewrite['slug'] ) ) {
+			$bases[ $post_type ] = $object->rewrite['slug'];
+		}
+	}
+	return $bases;
 }
 
 /**

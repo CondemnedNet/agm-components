@@ -4,52 +4,58 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Ministries, serving teams and people as cards.
+ * Record cards: the cards of any type in the record registry (includes/records.php), and the page
+ * details of ministries and people.
  *
- * [agm_cards source="ministries" type="team" audience="women,youth" limit="3" filter="audience"]
- * [agm_cards source="people" group="leader" limit="6"]
+ * [agm_cards source="ministries" type="team" audience="women,youth" category="care" limit="3" filter="audience"]
+ * [agm_cards source="people" group="leader" filter="category" button="Meet them"]
  * [agm_ministry key="youth"]
  * [agm_person key="jane-doe"]
+ *
+ * [agm_cards source="..."]   source is ministries, people, or the source name of any type added to the registry.
+ * category  one or more category slugs, separated by commas; keeps records in at least one of them
+ *           (any type that uses categories; default: all)
+ * limit     most cards to show (default: all)
+ * button    the button label on every card (default: the type's own, "Learn More")
+ * filter    category | audience | group   adds a row of buttons above the grid that shows only the cards for
+ *           one value. category works for every type that uses categories, audience for ministries, group
+ *           for people. The buttons appear only when JavaScript runs; without it every card stays visible.
+ *           More facets can be added with the agm_card_facets filter (includes/component-filter.php).
+ * Records are shown in their sort order, then by title. Records that are not set to show on the website
+ * are left out. Cards use the type's own style and size unless the shortcode sets them (ministries: media,
+ * wide; people: media).
  *
  * [agm_cards source="ministries"]
  * type      ministry | team   (default: both)
  * audience  one or more of all, women, men, youth, kids, families, separated by commas; keeps ministries
  *           that list at least one of them (default: every ministry)
- * limit     most cards to show (default: all)
- * filter    audience   adds a row of buttons above the grid that shows only the cards for one audience.
- *           The buttons appear only when JavaScript runs; without it every card stays visible.
- * Ministries are shown in their sort order, then by title. Cards use the media style and wide size unless
- * the shortcode sets style or size.
  *
  * [agm_cards source="people"]
  * group     one or more of pastor, staff, leader, member, separated by commas (default: everyone)
- * limit     most cards to show
- * Only people set to show on the website appear. Cards use the media style unless the shortcode sets one.
  *
  * [agm_ministry] / [agm_person]
  * key       the slug of the record. Shows one card; nothing when the record is not published
- *           (or, for a person, is not set to show on the website).
+ *           (or is not set to show on the website).
  * style, size, rounded, class   same as [agm_cards]
  */
 
 /* ---------- Card sources ---------- */
 
 add_filter( 'agm_cards_defaults', function ( $defaults, $source ) {
-	if ( 'ministries' === $source ) {
-		return array( 'style' => 'media', 'size' => 'wide' );
-	}
-	if ( 'people' === $source ) {
-		return array( 'style' => 'media' );
+	$type = agm_record_type_by_source( $source );
+	if ( $type && $type['generic'] ) {
+		return array( 'style' => $type['card']['style'], 'size' => $type['card']['size'] );
 	}
 	return $defaults;
 }, 10, 2 );
 
 add_filter( 'agm_cards_source', function ( $cards, $source, $raw ) {
-	if ( 'ministries' === $source ) {
-		return agm_ministry_cards( $raw );
+	if ( null !== $cards ) {
+		return $cards;
 	}
-	if ( 'people' === $source ) {
-		return agm_person_cards( $raw );
+	$type = agm_record_type_by_source( $source );
+	if ( $type && $type['generic'] ) {
+		return agm_record_cards( $type, $raw );
 	}
 	return $cards;
 }, 10, 3 );
@@ -57,80 +63,58 @@ add_filter( 'agm_cards_source', function ( $cards, $source, $raw ) {
 /**
  * A comma separated attribute as a list of lowercase keys.
  */
-function agm_ministries_list( $value ) {
+function agm_list_attr( $value ) {
 	return array_values( array_filter( array_map( 'sanitize_key', explode( ',', (string) $value ) ) ) );
 }
 
 /**
- * The audiences ministries can have, key => label (the choice list of the audience field).
+ * Cards for a registered type. Returns an array of cards (empty when nothing matches).
  */
-function agm_ministry_audiences() {
-	return agm_audience_choices(); // includes/schema.php
-}
+function agm_record_cards( $type, $raw ) {
+	$limit   = isset( $raw['limit'] ) ? absint( $raw['limit'] ) : 0;
+	$subtype = '';
+	if ( ! empty( $type['subtypes']['attribute'] ) && isset( $raw[ $type['subtypes']['attribute'] ] ) && '' !== trim( (string) $raw[ $type['subtypes']['attribute'] ] ) ) {
+		$subtype = strtolower( trim( (string) $raw[ $type['subtypes']['attribute'] ] ) );
+		if ( ! isset( $type['subtypes']['values'][ $subtype ] ) ) {
+			return array();
+		}
+	}
 
-/**
- * Cards for source="ministries". Returns an array of cards (empty when nothing matches).
- */
-function agm_ministry_cards( $raw ) {
-	$type     = isset( $raw['type'] ) ? strtolower( trim( (string) $raw['type'] ) ) : '';
-	$audience = isset( $raw['audience'] ) ? agm_ministries_list( $raw['audience'] ) : array();
-	$limit    = isset( $raw['limit'] ) ? absint( $raw['limit'] ) : 0;
-	if ( '' !== $type && ! in_array( $type, array( 'ministry', 'team' ), true ) ) {
-		return array();
+	// Facets the shortcode narrows by (audience="women", group="staff", category="slug"). A record with only
+	// the "all" audience does not match audience="women": narrowing has no wildcard.
+	$facets = agm_card_facets_for( $type );
+	$narrow = array();
+	foreach ( $facets as $key => $facet ) {
+		if ( isset( $raw[ $key ] ) && agm_list_attr( $raw[ $key ] ) ) {
+			$narrow[ $key ] = agm_list_attr( $raw[ $key ] );
+		}
 	}
 
 	$cards = array();
-	foreach ( agm_records_query( agm_pod_name( 'ministry' ) ) as $id ) {
-		if ( '' !== $type && agm_ministry_type( $id ) !== $type ) {
+	foreach ( agm_records_query( $type['post_type'] ) as $id ) {
+		if ( ! agm_record_visible( $id ) ) {
 			continue;
 		}
-		$audiences = array_values( array_unique( array_map( 'sanitize_key', (array) get_post_meta( $id, 'audience', false ) ) ) );
-		if ( $audience && ! array_intersect( $audience, $audiences ) ) {
+		if ( '' !== $subtype && agm_record_subtype( $id, $type ) !== $subtype ) {
 			continue;
 		}
-		$card = agm_ministry_card( $id );
-		if ( $card ) {
-			$card['data'] = array( 'audience' => implode( ' ', $audiences ) );
-			$cards[]      = $card;
+		$values = array();
+		foreach ( $facets as $key => $facet ) {
+			$values[ $key ] = array_values( array_unique( array_filter( array_map( 'sanitize_key', (array) call_user_func( $facet['values'], $id, $type ) ) ) ) );
 		}
-		if ( $limit && count( $cards ) >= $limit ) {
-			break;
+		foreach ( $narrow as $key => $wanted ) {
+			if ( ! array_intersect( $wanted, $values[ $key ] ) ) {
+				continue 2;
+			}
 		}
-	}
-	return $cards;
-}
-
-/**
- * The card of one ministry or team (a published record), or null.
- */
-function agm_ministry_card( $id ) {
-	$title = agm_cards_text( get_the_title( $id ) );
-	$url   = agm_relative_permalink( $id );
-	if ( '' === $title ) {
-		return null;
-	}
-	return array(
-		'title'       => $title,
-		'image_id'    => (int) get_post_thumbnail_id( $id ),
-		'image_style' => 'photo',
-		'text'        => agm_cards_text( get_post_meta( $id, 'summary', true ) ),
-		'url'         => $url,
-		'button'      => '' !== $url ? 'Learn More' : '',
-	);
-}
-
-/**
- * Cards for source="people": published people set to show on the website only.
- */
-function agm_person_cards( $raw ) {
-	$group = isset( $raw['group'] ) ? agm_ministries_list( $raw['group'] ) : array();
-	$limit = isset( $raw['limit'] ) ? absint( $raw['limit'] ) : 0;
-
-	$args = $group ? array( 'meta' => array( 'people_group' => $group ) ) : array();
-	$cards = array();
-	foreach ( agm_records_query( agm_pod_name( 'person' ), $args ) as $id ) {
-		$card = agm_person_card( $id );
+		$card = agm_record_card( $id, $type, $raw );
 		if ( $card ) {
+			$card['data'] = array();
+			foreach ( $values as $key => $list ) {
+				if ( $list ) {
+					$card['data'][ $key ] = implode( ' ', $list );
+				}
+			}
 			$cards[] = $card;
 		}
 		if ( $limit && count( $cards ) >= $limit ) {
@@ -141,24 +125,33 @@ function agm_person_cards( $raw ) {
 }
 
 /**
- * The card of one person, or null when they are not published and set to show on the website.
+ * The card of one record of a registered type, or null when it has no title or is not shown.
  */
-function agm_person_card( $id ) {
-	if ( ! agm_person_visible( $id ) ) {
+function agm_record_card( $id, $type, $raw = array() ) {
+	if ( ! $type || ! agm_record_visible( $id ) ) {
 		return null;
 	}
 	$title = agm_cards_text( get_the_title( $id ) );
-	$url   = agm_relative_permalink( $id );
 	if ( '' === $title ) {
 		return null;
 	}
+	$subtitle = '';
+	foreach ( $type['card']['subtitle'] as $name ) {
+		$subtitle = agm_cards_text( agm_record_field( $id, $type, $name ) );
+		if ( '' !== $subtitle ) {
+			break;
+		}
+	}
+	$url    = agm_relative_permalink( $id );
+	$button = isset( $raw['button'] ) ? agm_cards_text( $raw['button'] ) : '';
 	return array(
 		'title'       => $title,
 		'image_id'    => (int) get_post_thumbnail_id( $id ),
-		'image_style' => 'square',
-		'subtitle'    => agm_cards_text( get_post_meta( $id, 'role', true ) ),
+		'image_style' => $type['card']['image_style'],
+		'subtitle'    => $subtitle,
+		'text'        => agm_cards_text( agm_record_field( $id, $type, 'summary' ) ),
 		'url'         => $url,
-		'button'      => '' !== $url ? 'Learn More' : '',
+		'button'      => '' !== $url ? ( '' !== $button ? $button : $type['card']['button'] ) : '',
 	);
 }
 
@@ -186,10 +179,11 @@ function agm_ministries_post_by_key( $post_type, $key ) {
  * One card in a grid, for [agm_ministry] and [agm_person].
  */
 function agm_single_record_card( $tag, $kind, $atts ) {
-	$a = shortcode_atts( array(
+	$type = agm_record_type( agm_pod_name( $kind ) );
+	$a    = shortcode_atts( array(
 		'key'     => '',
 		'style'   => 'media',
-		'size'    => 'ministry' === $kind ? 'wide' : 'default',
+		'size'    => $type ? $type['card']['size'] : 'default',
 		'rounded' => '',
 		'class'   => '',
 	), $atts, $tag );
@@ -201,7 +195,7 @@ function agm_single_record_card( $tag, $kind, $atts ) {
 	if ( ! $id ) {
 		return agm_missing( $tag, 'no published record "' . $a['key'] . '"' );
 	}
-	$card = 'ministry' === $kind ? agm_ministry_card( $id ) : agm_person_card( $id );
+	$card = agm_record_card( $id, $type );
 	if ( ! $card ) {
 		return agm_missing( $tag, 'record "' . $a['key'] . '" cannot be shown' );
 	}
@@ -218,43 +212,76 @@ add_shortcode( 'agm_person', function ( $atts ) {
 	return agm_single_record_card( 'agm_person', 'person', $atts );
 } );
 
-/* ---------- Audience filter ---------- */
+/* ---------- Page details ---------- */
 
 /**
- * filter="audience" on a ministries grid: a row of buttons (hidden until JavaScript runs), a live region
- * with the count, and the grid itself. The script is loaded only when a filter is on the page.
+ * The type-specific part of a ministry's page (the details slot of the shared record page): meeting
+ * time, leaders, contact and the sign-up button.
+ * Signature of every details renderer: ( WP_Post $post, array $type, array $context ): HTML.
+ * $context: 'kicker_source' ('category' | 'field' | 'label') and 'header' (the compact header is shown).
  */
-add_filter( 'agm_cards_output', function ( $html, $cards, $raw ) {
-	if ( ! is_array( $raw ) || 'ministries' !== ( isset( $raw['source'] ) ? sanitize_key( $raw['source'] ) : '' )
-		|| 'audience' !== ( isset( $raw['filter'] ) ? strtolower( trim( (string) $raw['filter'] ) ) : '' ) ) {
-		return $html;
+function agm_ministry_details( $post, $type, $context ) {
+	$pod = function_exists( 'pods' ) ? pods( $post->post_type, $post->ID ) : null;
+	if ( ! $pod ) {
+		return '';
+	}
+	$ministry_type = agm_record_subtype( $post->ID, $type );
+	$html          = '';
+
+	$gathering = agm_get_record_by_id( 'gathering', agm_related_id( $pod, 'gathering' ) );
+	if ( $gathering ) {
+		$html .= '<div class="agm-record__meeting">' . agm_render_gathering( $gathering, array( 'format' => 'card' ) ) . '</div>';
 	}
 
-	$labels  = agm_ministry_audiences();
-	$present = array();
-	foreach ( (array) $cards as $card ) {
-		$tokens = isset( $card['data']['audience'] ) ? preg_split( '/\s+/', trim( (string) $card['data']['audience'] ) ) : array();
-		foreach ( $tokens as $token ) {
-			if ( '' !== $token && 'all' !== $token && isset( $labels[ $token ] ) ) {
-				$present[ $token ] = $labels[ $token ];
-			}
+	$leaders = '';
+	foreach ( agm_related_ids( $pod, 'leaders' ) as $person_id ) {
+		if ( ! agm_person_visible( $person_id ) ) {
+			continue;
 		}
+		$role     = trim( (string) get_post_meta( $person_id, 'role', true ) );
+		$leaders .= '<li><a href="' . esc_url( agm_relative_permalink( $person_id ) ) . '">' . esc_html( get_the_title( $person_id ) ) . '</a>' . ( '' !== $role ? ', ' . esc_html( $role ) : '' ) . '</li>';
 	}
-	if ( ! $present ) {
-		return $html;
-	}
-
-	wp_enqueue_script( 'agm-filter', AGM_COMPONENTS_URL . 'assets/agm-filter.js', array(), AGM_COMPONENTS_VERSION, true );
-
-	$teams  = isset( $raw['type'] ) && 'team' === strtolower( trim( (string) $raw['type'] ) );
-	$buttons = '<button type="button" class="agm-filter__button" data-filter="" aria-pressed="true">All</button>';
-	foreach ( $present as $key => $label ) {
-		$buttons .= '<button type="button" class="agm-filter__button" data-filter="' . esc_attr( $key ) . '" aria-pressed="false">' . esc_html( $label ) . '</button>';
+	if ( '' !== $leaders ) {
+		$html .= '<div class="agm-record__leaders"><h2 class="agm-record__heading">Leaders</h2><ul class="agm-record__list">' . $leaders . '</ul></div>';
 	}
 
-	return '<div class="agm-filter" data-agm-filter data-singular="' . ( $teams ? 'team' : 'ministry' ) . '" data-plural="' . ( $teams ? 'teams' : 'ministries' ) . '">'
-		. '<div class="agm-filter__buttons" role="group" aria-label="Filter by audience" hidden>' . $buttons . '</div>'
-		. '<div class="agm-filter__status" role="status" aria-live="polite"></div>'
-		. $html
-		. '</div>';
-}, 10, 3 );
+	$contact = agm_record_contact( get_post_meta( $post->ID, 'contact', true ) );
+	if ( '' !== $contact ) {
+		$html .= '<p class="agm-record__contact"><span class="agm-record__contact-label">Contact: </span>' . $contact . '</p>';
+	}
+
+	$signup = agm_get_record_by_id( 'link', agm_related_id( $pod, 'signup_link' ) );
+	if ( $signup ) {
+		$label = trim( (string) get_post_meta( $post->ID, 'signup_label', true ) );
+		if ( '' === $label ) {
+			$label = 'team' === $ministry_type ? 'Join the Team' : 'Learn More';
+		}
+		$html .= '<div class="agm-record__action">' . agm_render_link( $signup, array( 'variant' => 'button-primary', 'label' => $label, 'open' => 'modal' ) ) . '</div>';
+	}
+	return $html;
+}
+
+/**
+ * The type-specific part of a person's page: role (unless the header already shows it) and the
+ * ministries and teams they lead.
+ */
+function agm_person_details( $post, $type, $context ) {
+	$html = '';
+	$role = trim( (string) get_post_meta( $post->ID, 'role', true ) );
+	if ( '' !== $role && ! ( ! empty( $context['header'] ) && 'field' === $context['kicker_source'] ) ) {
+		$html .= '<p class="agm-record__role">' . esc_html( $role ) . '</p>';
+	}
+
+	// Ministries and teams this person leads (derived from the ministries' leaders field).
+	$led = '';
+	foreach ( agm_records_query( agm_pod_name( 'ministry' ), array( 'meta' => array( 'leaders' => (string) $post->ID ) ) ) as $ministry_id ) {
+		if ( ! agm_record_visible( $ministry_id ) ) {
+			continue;
+		}
+		$led .= '<li><a href="' . esc_url( agm_relative_permalink( $ministry_id ) ) . '">' . esc_html( get_the_title( $ministry_id ) ) . '</a></li>';
+	}
+	if ( '' !== $led ) {
+		$html .= '<div class="agm-record__ministries"><h2 class="agm-record__heading">Leads</h2><ul class="agm-record__list">' . $led . '</ul></div>';
+	}
+	return $html;
+}

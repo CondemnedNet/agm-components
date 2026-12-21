@@ -1,27 +1,44 @@
 /*
- * AGM Components: click-to-play sermon player. Nothing is loaded from YouTube until the visitor presses
- * play; then the video comes from youtube-nocookie.com, starting at the sermon.
+ * AGM Components: click-to-play video player (YouTube via youtube-nocookie.com, Vimeo with dnt=1).
+ * Nothing is loaded from either until the visitor presses play.
  */
 ( function () {
 	'use strict';
 
 	function play( box ) {
+		var provider = box.getAttribute( 'data-provider' ) || 'youtube';
 		var id = box.getAttribute( 'data-video' ) || '';
-		if ( ! /^[A-Za-z0-9_-]{11}$/.test( id ) ) {
-			return;
-		}
 		var start = parseInt( box.getAttribute( 'data-start' ) || '0', 10 );
-		var src = 'https://www.youtube-nocookie.com/embed/' + id + '?';
-		if ( start > 0 ) {
-			src += 'start=' + start + '&';
+		var src;
+		var allow;
+
+		if ( 'vimeo' === provider ) {
+			if ( ! /^\d{6,12}$/.test( id ) ) {
+				return;
+			}
+			var hash = box.getAttribute( 'data-hash' ) || '';
+			if ( ! /^[A-Za-z0-9]{6,20}$/.test( hash ) ) {
+				hash = '';
+			}
+			src = 'https://player.vimeo.com/video/' + id + '?dnt=1&autoplay=1' + ( hash ? '&h=' + hash : '' ) + ( start > 0 ? '#t=' + start + 's' : '' );
+			allow = 'autoplay; fullscreen; picture-in-picture';
+		} else {
+			if ( ! /^[A-Za-z0-9_-]{11}$/.test( id ) ) {
+				return;
+			}
+			src = 'https://www.youtube-nocookie.com/embed/' + id + '?';
+			if ( start > 0 ) {
+				src += 'start=' + start + '&';
+			}
+			src += 'autoplay=1&rel=0';
+			allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
 		}
-		src += 'autoplay=1&rel=0';
 
 		var frame = document.createElement( 'iframe' );
 		frame.className = 'agm-player__frame';
 		frame.src = src;
-		frame.title = 'Video: ' + ( box.getAttribute( 'data-title' ) || 'sermon' );
-		frame.setAttribute( 'allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share' );
+		frame.title = 'Video: ' + ( box.getAttribute( 'data-title' ) || 'video' );
+		frame.setAttribute( 'allow', allow );
 		frame.setAttribute( 'allowfullscreen', '' );
 		frame.setAttribute( 'referrerpolicy', 'strict-origin-when-cross-origin' );
 
