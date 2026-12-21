@@ -634,6 +634,9 @@ A facet is one way to sort records into filter buttons. Each entry is `key => ar
 (a callable `( int $post_id, array $type ): array` giving the record's values as slugs), `choices`
 (a callable `( array $type ): array` giving every value => label, in button order) and `wildcard`
 (a value that matches every button, or an empty string). `category`, `audience` and `group` are built in.
+Two optional keys: `order => 'appearance'` puts the buttons in the order the values first appear on the
+cards instead of the order of `choices`, and `keep_empty => true` writes an empty `data-<key>` attribute
+on cards that have no value. The audience facet uses both, so it renders exactly as before.
 
 ```php
 add_filter( 'agm_card_facets', function ( $facets ) {
