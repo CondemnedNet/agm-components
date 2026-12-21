@@ -111,7 +111,7 @@ function agm_record_cards( $type, $raw ) {
 		if ( $card ) {
 			$card['data'] = array();
 			foreach ( $values as $key => $list ) {
-				if ( $list ) {
+				if ( $list || ! empty( $facets[ $key ]['keep_empty'] ) ) {
 					$card['data'][ $key ] = implode( ' ', $list );
 				}
 			}

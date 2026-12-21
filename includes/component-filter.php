@@ -19,7 +19,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  *   'applies'  callable( array $type ): bool   whether the facet works for a record type,
  *   'values'   callable( int $post_id, array $type ): array   the facet values (slugs) of a record,
  *   'choices'  callable( array $type ): array   every choice, value => label, in button order,
- *   'wildcard' a value that matches every button ('all' for audiences), '' for none
+ *   'wildcard' a value that matches every button ('all' for audiences), '' for none,
+ *   optional: 'order' => 'appearance' puts the buttons in the order the values first appear on the cards
+ *   (default: the order of 'choices'), and 'keep_empty' => true keeps an empty data attribute on cards
+ *   with no value (both keep the audience filter of 0.10.1 exactly as it was)
  * ).
  */
 function agm_card_facets() {
@@ -59,6 +62,8 @@ function agm_card_facets() {
 				return agm_audience_choices();
 			},
 			'wildcard' => 'all',
+			'order'      => 'appearance',
+			'keep_empty' => true,
 		),
 		'group'    => array(
 			'label'    => 'group',
@@ -126,10 +131,19 @@ add_filter( 'agm_cards_output', function ( $html, $cards, $raw ) {
 			}
 		}
 	}
+	$choices = (array) call_user_func( $facet['choices'], $type );
 	$present = array();
-	foreach ( (array) call_user_func( $facet['choices'], $type ) as $value => $label ) {
-		if ( isset( $found[ $value ] ) ) {
-			$present[ $value ] = $label;
+	if ( isset( $facet['order'] ) && 'appearance' === $facet['order'] ) {
+		foreach ( array_keys( $found ) as $value ) {
+			if ( isset( $choices[ $value ] ) ) {
+				$present[ $value ] = $choices[ $value ];
+			}
+		}
+	} else {
+		foreach ( $choices as $value => $label ) {
+			if ( isset( $found[ $value ] ) ) {
+				$present[ $value ] = $label;
+			}
 		}
 	}
 	if ( ! $present ) {
