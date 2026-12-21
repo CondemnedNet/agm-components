@@ -15,7 +15,7 @@
 .agm-hero__overlay { background: var(--agm-color-overlay-bg); opacity: var(--agm-hero-overlay, 0.7); }
 .agm-hero__content { position: relative; z-index: 1; box-sizing: border-box; width: 100%; max-width: 820px;
 	padding: clamp(24px, 4vw, 48px) clamp(16px, 4vw, 32px) clamp(64px, 7vw, 80px); }  /* bottom room for the toggle */
-.agm-hero .agm-hero__heading { margin: 0 0 0.4em; color: inherit; }   /* size from the theme's h1/h2/h3 */
+.agm-hero .agm-hero__content .agm-hero__heading { margin: 0 0 0.4em; color: inherit; }   /* size from the theme's h1/h2/h3 */
 .agm-hero__intro { margin: 0 auto 1.2em; max-width: 40em; font-size: clamp(15px, 1.6vw, 18px); line-height: 1.6; }
 .agm-hero__actions { display: flex; flex-wrap: wrap; gap: var(--agm-space-sm, 0.5rem); justify-content: center; }
 .agm-hero__toggle { position: absolute; right: clamp(12px, 2vw, 24px); bottom: clamp(12px, 2vw, 24px); z-index: 2;
