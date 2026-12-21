@@ -209,6 +209,7 @@ function agm_usage_places() {
  * Usage, indexed:
  *   refs[ kind ][ slug ][ place id ] = [ 'place' => ..., 'count' => n ]   (slug in dashed form)
  *   underscored[ kind ][ key as written ][ place id ] = same, for keys written with underscores
+ *   variants[ variant, plus '|emphasis' when a valid emphasis is also given ][ place id ] = same, for [agm_link variant="..."]
  *   other[ label ][ place id ]       = [ 'place' => ..., 'count' => n ]   (contact, social, group)
  *   pages[ post ID or value as written ][ place id ], hrefs[ internal path ][ place id ],
  *   badhrefs[ href as written ][ place id ]   (page= and href= targets, see agm_usage_link_targets)
@@ -221,6 +222,7 @@ function agm_usage_index() {
 	$index = array(
 		'refs'        => array(),
 		'underscored' => array(),
+		'variants'    => array(),
 		'other'       => array(),
 		'pages'       => array(),
 		'hrefs'       => array(),
@@ -253,6 +255,15 @@ function agm_usage_index() {
 				}
 				$bucket[ $place_id ]['count']++;
 				unset( $bucket );
+			}
+			// Older [agm_link variant="..."]: it still works, but emphasis is the current name.
+			if ( 'agm_link' === $sc['tag'] && isset( $sc['atts']['variant'] ) && '' !== trim( (string) $sc['atts']['variant'] ) ) {
+				$has_emphasis = isset( $sc['atts']['emphasis'] ) && '' !== agm_allowed( $sc['atts']['emphasis'], agm_emphasis_levels(), '' );
+				$variant_key  = strtolower( trim( (string) $sc['atts']['variant'] ) ) . ( $has_emphasis ? '|emphasis' : '' );
+				if ( ! isset( $index['variants'][ $variant_key ][ $place_id ] ) ) {
+					$index['variants'][ $variant_key ][ $place_id ] = array( 'place' => $place, 'count' => 0 );
+				}
+				$index['variants'][ $variant_key ][ $place_id ]['count']++;
 			}
 			if ( 'agm_link' === $sc['tag'] ) {
 				if ( null === $sc_key ) {
@@ -313,6 +324,27 @@ function agm_usage_index() {
 		}
 	}
 	return $index;
+}
+
+/**
+ * Why text for an older [agm_link variant="..."] row of Where Used.
+ */
+function agm_usage_variant_note( $variant, $has_emphasis ) {
+	$variant = strtolower( trim( (string) $variant ) );
+	if ( $has_emphasis ) {
+		return 'old style attribute; emphasis wins, so remove variant="' . $variant . '"';
+	}
+	if ( 'inline' === $variant ) {
+		return 'old style; it still works. Remove it (a text link is the default)';
+	}
+	if ( 'button-secondary' === $variant ) {
+		return 'old style, now shown as a filled primary button (it used to be filled in the dark secondary colour). Change it to emphasis="primary", or emphasis="secondary" for an outline';
+	}
+	$map = agm_legacy_variant_map();
+	if ( isset( $map[ $variant ] ) ) {
+		return 'old style; it still works. Change it to emphasis="' . $map[ $variant ] . '"';
+	}
+	return 'unknown style; shown as a text link. Use emphasis="primary", "secondary" or "tertiary"';
 }
 
 /**
@@ -472,6 +504,16 @@ function agm_usage_render_page() {
 		}
 		$sections .= '<h2>' . esc_html( $title ) . '</h2>'
 			. '<table class="widefat striped agm-usage"><thead><tr><th>Record</th><th>Slug (key)</th><th>Used in</th></tr></thead><tbody>' . $rows . '</tbody></table>';
+	}
+
+	// Older [agm_link variant="..."] values: still work, to tidy up by hand.
+	ksort( $index['variants'] );
+	foreach ( $index['variants'] as $variant_key => $uses ) {
+		$parts        = explode( '|', $variant_key );
+		$has_emphasis = isset( $parts[1] );
+		$problems[]   = '<tr><td>[agm_link] style (to tidy up)</td><td><code>variant="' . esc_html( $parts[0] ) . '"</code></td><td>'
+			. esc_html( agm_usage_variant_note( $parts[0], $has_emphasis ) )
+			. '</td><td>' . agm_usage_places_html( $uses ) . '</td></tr>';
 	}
 
 	// Links to pages and posts (page="ID"), by the post they point at.

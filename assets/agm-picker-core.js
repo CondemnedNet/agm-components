@@ -22,12 +22,11 @@
 			label: 'Link', tag: 'agm_link',
 			fields: [
 				{ name: 'key', label: 'Link', type: 'record', kind: 'link', required: true, pages: true },
-				{ name: 'variant', label: 'Style', type: 'select', 'default': 'inline', options: choices([
-					['inline', 'Inline link'], ['button-primary', 'Button: primary'],
-					['button-secondary', 'Button: secondary'], ['button-outline', 'Button: outline'],
-					['button-brand', 'Button: brand (navy outline)'], ['button-accent', 'Button: accent (gold)']]) },
+				{ name: 'emphasis', label: 'Emphasis', type: 'select', 'default': 'tertiary', options: choices([
+					['tertiary', 'Tertiary: text link'], ['primary', 'Primary: filled button, the main action'],
+					['secondary', 'Secondary: outline button']]) },
 				{ name: 'size', label: 'Size', type: 'select', 'default': '', options: choices([['', 'Default'], ['sm', 'Small']]),
-					show: function (v) { return (v.variant || 'inline').indexOf('button-') === 0; } },
+					show: function (v) { return (v.emphasis || 'tertiary') !== 'tertiary'; } },
 				{ name: 'label', label: 'Label override', type: 'text', placeholder: 'Leave empty for the record\'s or page\'s label' },
 				{ name: 'open', label: 'Opens in', type: 'select', 'default': 'same', options: choices([
 					['same', 'Same tab'], ['new-tab', 'New tab'], ['modal', 'Church Center pop-up']]) },
@@ -209,6 +208,27 @@
 			.concat([{ value: 'group', label: GROUP.label }]);
 	}
 
+	// Older [agm_link] variants and the emphasis they stand for (the same map as agm_legacy_variant_map() in PHP).
+	var LEGACY_EMPHASIS = {
+		'inline': 'tertiary', 'button-primary': 'primary', 'button-secondary': 'primary',
+		'button-outline': 'secondary', 'button-brand': 'secondary', 'button-accent': 'primary'
+	};
+
+	/**
+	 * Values as the form shows them. An older link with a variant and no emphasis gets the emphasis the
+	 * variant stands for, and loses the variant: once edited, it is written with emphasis.
+	 */
+	function normalize(component, values) {
+		values = values || {};
+		if (component !== 'link' || !values.variant || values.emphasis) {
+			return values;
+		}
+		var next = Object.assign({}, values);
+		next.emphasis = LEGACY_EMPHASIS[values.variant] || 'tertiary';
+		delete next.variant;
+		return next;
+	}
+
 	function newGroupItem() {
 		return { component: GROUP.components[0], values: {} };
 	}
@@ -216,6 +236,6 @@
 	window.AGMPicker = {
 		data: D, schema: SCHEMA, group: GROUP,
 		build: build, buildGroup: buildGroup, buildAny: buildAny,
-		visible: visible, optionsFor: optionsFor, optionGroupsFor: optionGroupsFor, componentChoices: componentChoices, newGroupItem: newGroupItem
+		visible: visible, normalize: normalize, optionsFor: optionsFor, optionGroupsFor: optionGroupsFor, componentChoices: componentChoices, newGroupItem: newGroupItem
 	};
 })();
