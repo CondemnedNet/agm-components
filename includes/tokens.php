@@ -4,55 +4,89 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
+ * Generated token defaults: array( 'values' => name => literal, 'refs' => name => referenced name,
+ * 'dark' => name => referenced name ). Built from tokens/*.json by bin/build-tokens.php.
+ * Always returns all three keys, even if the file is missing or broken.
+ */
+function agm_tokens_generated() {
+	static $generated = null;
+	if ( null === $generated ) {
+		$generated = array( 'values' => array(), 'refs' => array(), 'dark' => array() );
+		$file      = AGM_COMPONENTS_DIR . 'includes/tokens-generated.php';
+		if ( is_readable( $file ) ) {
+			$loaded = include $file;
+			if ( is_array( $loaded ) ) {
+				foreach ( array_keys( $generated ) as $key ) {
+					if ( isset( $loaded[ $key ] ) && is_array( $loaded[ $key ] ) ) {
+						$generated[ $key ] = $loaded[ $key ];
+					}
+				}
+			}
+		}
+	}
+	return $generated;
+}
+
+/**
+ * Re-resolve references. $refs is ordered so every token comes after the token it references.
+ * Names in $fixed (set by the theme or by a contrast check) keep their value.
+ */
+function agm_tokens_resolve( array $tokens, array $refs, array $fixed ) {
+	foreach ( $refs as $name => $ref ) {
+		if ( ! isset( $fixed[ $name ] ) && isset( $tokens[ $ref ] ) ) {
+			$tokens[ $name ] = $tokens[ $ref ];
+		}
+	}
+	return $tokens;
+}
+
+/**
+ * Text/background pairs that must reach 4.5:1. array( text token => background token ).
+ * The first two are also checked for dark surfaces in agm_dark_tokens().
+ */
+function agm_token_contrast_pairs() {
+	return array(
+		'color-action-primary-text'         => 'color-action-primary-bg',
+		'color-action-secondary-text-hover' => 'color-action-secondary-bg-hover',
+		'color-on-secondary'                => 'color-secondary',
+		'color-on-accent'                   => 'color-accent',
+	);
+}
+
+/**
  * Design tokens.
  *
  * Order of precedence:
- *   1. Defaults below (the current Osmosis palette, read off the live site 2026-12-15).
+ *   1. Generated defaults (includes/tokens-generated.php, built from tokens/*.json by bin/build-tokens.php).
  *   2. The theme adapter, which reads the active theme's own color settings when it knows how.
- *   3. The text colors on primary, secondary and accent, computed from the resolved colors (see agm_on_color()).
+ *      Tokens that depend on a changed token are resolved again from it.
+ *   3. Contrast checks: a text color under 4.5:1 on its background is replaced by white or near-black
+ *      (see agm_token_contrast_pairs() and agm_on_color()). Dependents are resolved again.
  *   4. The 'agm_components_tokens' filter, for manual overrides. It runs last, so it also overrides the computed colors.
  *
  * On a theme change: the adapter returns nothing for an unknown theme, the defaults apply,
  * and a new adapter (or new defaults) is the only thing to update.
  */
 function agm_tokens() {
-	$defaults = array(
-		'color-primary'        => '#ff6863', // Osmosis accent (links, highlights)
-		'color-primary-hover'  => '#ff4441',
-		'color-text'           => '#6e7177',
-		'color-heading'        => '#454545',
-		'color-border'         => '#e4e4e4',
-		'color-on-primary'     => '#1f1f1f', // Text on primary buttons. Computed below from color-primary.
-		'color-secondary'      => '#222222', // Osmosis dark (header)
-		'color-on-secondary'   => '#ffffff', // Computed below from color-secondary.
-		'color-accent'         => '#e0b84f', // Gold accent: buttons and links on dark surfaces
-		'color-accent-hover'   => '#f0cf7a',
-		'color-on-accent'      => '#262262', // Falls back to white or near-black if it fails 4.5:1 on color-accent.
-		'color-brand-navy'     => '#262262', // Fixed brand navy (cards, brand buttons). Not mapped to the theme.
-		'color-surface-dark'   => '#303030', // Osmosis footer
-		'color-muted'          => '#808080',
-		'font-family'          => '"Open Sans", Arial, sans-serif',
-		'radius'               => '0',
-		'radius-button'        => '6px',     // Same as Osmosis grve-round buttons (a fixed 6px in the theme, no option drives it)
-		'radius-card'          => '6px',
-		'button-padding'       => '0.75em 1.5em',
-		'button-font-weight'   => '600',
-		'button-letter-spacing' => '0.05em',
-		'button-text-transform' => 'uppercase',
-		'space-xs'             => '0.25rem',
-		'space-sm'             => '0.5rem',
-		'space-md'             => '1rem',
-		'space-lg'             => '1.5rem',
-	);
+	$gen    = agm_tokens_generated();
+	$tokens = $gen['values'];
 
-	$tokens = array_merge( $defaults, agm_theme_adapter_tokens() );
+	$theme  = agm_theme_adapter_tokens();
+	$tokens = array_merge( $tokens, $theme );
+	$fixed  = array_fill_keys( array_keys( $theme ), true );
+	$tokens = agm_tokens_resolve( $tokens, $gen['refs'], $fixed );
 
 	// Text colors follow the resolved background colors, so a palette change cannot produce unreadable buttons.
-	$tokens['color-on-primary']   = agm_on_color( $tokens['color-primary'] );
-	$tokens['color-on-secondary'] = agm_on_color( $tokens['color-secondary'] );
-	if ( agm_contrast_ratio( $tokens['color-on-accent'], $tokens['color-accent'] ) < 4.5 ) {
-		$tokens['color-on-accent'] = agm_on_color( $tokens['color-accent'] );
+	foreach ( agm_token_contrast_pairs() as $text => $bg ) {
+		if ( ! isset( $tokens[ $text ], $tokens[ $bg ] ) || ! agm_hex_to_rgb( $tokens[ $text ] ) || ! agm_hex_to_rgb( $tokens[ $bg ] ) ) {
+			continue;
+		}
+		if ( agm_contrast_ratio( $tokens[ $text ], $tokens[ $bg ] ) < 4.5 ) {
+			$tokens[ $text ] = agm_on_color( $tokens[ $bg ] );
+			$fixed[ $text ]  = true;
+		}
 	}
+	$tokens = agm_tokens_resolve( $tokens, $gen['refs'], $fixed );
 
 	return apply_filters( 'agm_components_tokens', $tokens );
 }
@@ -141,7 +175,63 @@ function agm_dark_surface_selectors() {
 }
 
 /**
- * CSS for dark surfaces: re-scope the primary tokens to the accent, and keep primary buttons readable on hover.
+ * CSS selectors for light surfaces: they reset the dark-surface remap, so a white card inside a dark band
+ * keeps light-surface button colors. '.agm-on-light' is the documented wrapper class.
+ * Filter 'agm_light_surface_selectors' to add or remove selectors.
+ */
+function agm_light_surface_selectors() {
+	$selectors = apply_filters( 'agm_light_surface_selectors', array( '.agm-on-light', '.agm-card' ) );
+
+	$clean = array();
+	foreach ( (array) $selectors as $selector ) {
+		$selector = trim( str_replace( array( '<', '>', '{', '}', ';' ), '', (string) $selector ) );
+		if ( '' !== $selector ) {
+			$clean[] = $selector;
+		}
+	}
+	return array_values( array_unique( $clean ) );
+}
+
+/**
+ * Token values for dark surfaces: name => CSS value. Only the tokens remapped in
+ * tokens/semantic.dark.json (and the tokens that depend on them) are listed; the values are var() references,
+ * so they follow the resolved palette. A text color that would fail 4.5:1 on its dark background is replaced
+ * by white or near-black. Filter 'agm_components_dark_tokens' to change the list.
+ */
+function agm_dark_tokens( $tokens = null ) {
+	if ( null === $tokens ) {
+		$tokens = agm_tokens();
+	}
+	$gen  = agm_tokens_generated();
+	$dark = $gen['dark'];
+
+	// Dark values resolved to literals, for the contrast check.
+	$resolved = $tokens;
+	foreach ( $dark as $name => $ref ) {
+		if ( isset( $resolved[ $ref ] ) ) {
+			$resolved[ $name ] = $resolved[ $ref ];
+		}
+	}
+
+	$override = array();
+	foreach ( array_slice( agm_token_contrast_pairs(), 0, 2, true ) as $text => $bg ) {
+		if ( ! isset( $resolved[ $text ], $resolved[ $bg ] ) || ! agm_hex_to_rgb( $resolved[ $text ] ) || ! agm_hex_to_rgb( $resolved[ $bg ] ) ) {
+			continue;
+		}
+		if ( agm_contrast_ratio( $resolved[ $text ], $resolved[ $bg ] ) < 4.5 ) {
+			$override[ $text ] = agm_on_color( $resolved[ $bg ] );
+		}
+	}
+
+	$out = array();
+	foreach ( $dark as $name => $ref ) {
+		$out[ $name ] = isset( $override[ $name ] ) ? $override[ $name ] : 'var(--agm-' . $ref . ')';
+	}
+	return apply_filters( 'agm_components_dark_tokens', $out, $tokens );
+}
+
+/**
+ * CSS for dark surfaces: re-scope the action tokens, and reset them on light surfaces (cards, '.agm-on-light').
  * Osmosis forces footer link colors with '#grve-footer-area a' (and ':hover'), so the footer gets
  * rules with a higher specificity instead of !important.
  */
@@ -151,25 +241,51 @@ function agm_dark_surface_css() {
 		return '';
 	}
 
-	$css  = implode( ',', $selectors );
-	$css .= '{--agm-color-primary:var(--agm-color-accent);--agm-color-primary-hover:var(--agm-color-accent-hover);--agm-color-on-primary:var(--agm-color-on-accent);}';
+	$clean_name  = function ( $name ) {
+		return preg_replace( '/[^a-z0-9\-]/', '', strtolower( (string) $name ) );
+	};
+	$clean_value = function ( $value ) {
+		return str_replace( array( '<', '>', '{', '}', ';' ), '', (string) $value );
+	};
 
-	$hover = array();
-	foreach ( $selectors as $selector ) {
-		$hover[] = $selector . ' .agm-button--primary:hover';
-		$hover[] = $selector . ' .agm-button--primary:focus';
+	$tokens = agm_tokens();
+	$dark   = agm_dark_tokens( $tokens );
+
+	$css = implode( ',', $selectors ) . '{';
+	foreach ( $dark as $name => $value ) {
+		$css .= '--agm-' . $clean_name( $name ) . ':' . $clean_value( $value ) . ';';
 	}
-	$css .= implode( ',', $hover ) . '{color:var(--agm-color-primary);}';
+	$css .= '}';
+
+	$light = agm_light_surface_selectors();
+	if ( $light ) {
+		$css .= implode( ',', $light ) . '{';
+		foreach ( array_keys( $dark ) as $name ) {
+			if ( isset( $tokens[ $name ] ) ) {
+				$css .= '--agm-' . $clean_name( $name ) . ':' . $clean_value( $tokens[ $name ] ) . ';';
+			}
+		}
+		$css .= '}';
+	}
 
 	if ( in_array( '#grve-footer', $selectors, true ) ) {
-		$css .= '#grve-footer .agm-button--primary{color:var(--agm-color-on-primary);}';
-		$css .= '#grve-footer .agm-button--primary:hover,#grve-footer .agm-button--primary:focus{color:var(--agm-color-primary);}';
-		$css .= '#grve-footer .agm-button--outline{color:var(--agm-color-primary);}';
-		$css .= '#grve-footer .agm-button--outline:hover,#grve-footer .agm-button--outline:focus{color:var(--agm-color-on-primary);}';
-		$css .= '#grve-footer .agm-button--secondary{color:var(--agm-color-on-secondary);}';
-		$css .= '#grve-footer .agm-button--secondary:hover,#grve-footer .agm-button--secondary:focus{color:var(--agm-color-on-primary);}';
-		$css .= '#grve-footer .agm-button--accent{color:var(--agm-color-on-accent);}';
-		$css .= '#grve-footer .agm-button--accent:hover,#grve-footer .agm-button--accent:focus{color:var(--agm-color-accent);}';
+		$primary   = array( '.agm-button--primary', '.agm-button--accent', '.agm-link--button-primary', '.agm-link--button-accent', '.agm-link--button-secondary' );
+		$secondary = array( '.agm-button--secondary', '.agm-button--outline', '.agm-button--brand', '.agm-link--button-outline', '.agm-link--button-brand' );
+		$rules     = array(
+			array( $primary, 'color-action-primary-text', 'color-action-primary-text-hover' ),
+			array( $secondary, 'color-action-secondary-text', 'color-action-secondary-text-hover' ),
+		);
+		foreach ( $rules as $rule ) {
+			$base  = array();
+			$hover = array();
+			foreach ( $rule[0] as $class ) {
+				$base[]  = '#grve-footer ' . $class;
+				$hover[] = '#grve-footer ' . $class . ':hover';
+				$hover[] = '#grve-footer ' . $class . ':focus';
+			}
+			$css .= implode( ',', $base ) . '{color:var(--agm-' . $rule[1] . ');}';
+			$css .= implode( ',', $hover ) . '{color:var(--agm-' . $rule[2] . ');}';
+		}
 	}
 	return $css;
 }
@@ -197,16 +313,16 @@ function agm_osmosis_tokens() {
 	}
 
 	$color_map = array(
-		'color-primary'       => 'body_primary_1_color',       // Accent, #ff6863 today
-		'color-primary-hover' => 'body_primary_1_hover_color', // #FF4441 today
-		'color-accent'        => 'body_primary_2_color',       // Gold accent, #E0B84F today
-		'color-text'          => 'body_text_color',            // #6e7177 today
-		'color-heading'       => 'body_heading_color',         // #454545 today
-		'color-border'        => 'body_border_color',          // #e4e4e4 today
-		'color-surface-dark'  => 'bottom_bar_bg_color',        // #303030 today
+		'color-indigo-900' => 'body_primary_1_color',       // Primary 1 color
+		'color-indigo-600' => 'body_primary_1_hover_color', // Primary 1 hover color
+		'color-gold-400'   => 'body_primary_2_color',       // Primary 2 color
+		'color-navy-950'   => 'bottom_bar_bg_color',        // Footer
+		'color-text'       => 'body_text_color',
+		'color-heading'    => 'body_heading_color',
+		'color-border'     => 'body_border_color',
 	);
-	// Not mapped on purpose: color-secondary (the dark default is kept) and color-brand-navy (fixed).
-	// The text colors on primary, secondary and accent are computed in agm_tokens(), not read from the theme.
+	// Not mapped on purpose: color-secondary (the dark default is kept) and color-navy-800 / color-brand-navy (fixed).
+	// The text colors on buttons are computed in agm_tokens(), not read from the theme.
 
 	$out = array();
 	foreach ( $color_map as $token => $key ) {
@@ -220,7 +336,7 @@ function agm_osmosis_tokens() {
 	if ( ! empty( $options['body_font']['font-family'] ) && is_string( $options['body_font']['font-family'] ) ) {
 		$family = preg_replace( '/[^A-Za-z0-9 \-]/', '', $options['body_font']['font-family'] );
 		if ( '' !== $family ) {
-			$out['font-family'] = '"' . $family . '", Arial, sans-serif';
+			$out['font-family-body'] = '"' . $family . '", Arial, sans-serif';
 		}
 	}
 

@@ -162,7 +162,8 @@ add_action( 'init', function () {
 		return;
 	}
 	// Component styles for the editor preview. The front end loads the same file already.
-	wp_register_style( 'agm-components-editor', AGM_COMPONENTS_URL . 'assets/agm-components.css', array(), AGM_COMPONENTS_VERSION );
+	wp_register_style( 'agm-tokens', AGM_COMPONENTS_URL . 'assets/agm-tokens.css', array(), AGM_COMPONENTS_VERSION );
+	wp_register_style( 'agm-components-editor', AGM_COMPONENTS_URL . 'assets/agm-components.css', array( 'agm-tokens' ), AGM_COMPONENTS_VERSION );
 
 	register_block_type( 'agm/component', array(
 		'api_version'     => 2,

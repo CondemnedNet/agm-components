@@ -60,7 +60,8 @@ require_once AGM_COMPONENTS_DIR . 'includes/component-sermons.php';
 
 /* Styles */
 add_action( 'wp_enqueue_scripts', function () {
-	wp_enqueue_style( 'agm-components', AGM_COMPONENTS_URL . 'assets/agm-components.css', array(), AGM_COMPONENTS_VERSION );
+	wp_enqueue_style( 'agm-tokens', AGM_COMPONENTS_URL . 'assets/agm-tokens.css', array(), AGM_COMPONENTS_VERSION );
+	wp_enqueue_style( 'agm-components', AGM_COMPONENTS_URL . 'assets/agm-components.css', array( 'agm-tokens' ), AGM_COMPONENTS_VERSION );
 
 	// Church Center pop-up script, in <head> on every page, as Planning Center recommends.
 	// Covers AGM links and any hand-made Church Center link (data attribute or

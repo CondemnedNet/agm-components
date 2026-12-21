@@ -1,0 +1,22 @@
+{
+  "color": {
+    "action": {
+      "primary": {
+        "bg":         { "$value": "{color.gold.400}" },
+        "text":       { "$value": "{color.indigo.900}" },
+        "text-hover": { "$value": "{color.gold.400}" }
+      },
+      "secondary": {
+        "border":     { "$value": "{color.gold.400}" },
+        "text":       { "$value": "{color.gold.400}" },
+        "bg-hover":   { "$value": "{color.gold.400}" },
+        "text-hover": { "$value": "{color.indigo.900}" }
+      },
+      "tertiary": {
+        "underline":       { "$value": "{color.gold.400}" },
+        "underline-hover": { "$value": "{color.gold.300}" }
+      }
+    }
+  },
+  "color-primary-hover": { "$value": "{color.gold.300}" }
+}
