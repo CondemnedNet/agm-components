@@ -222,23 +222,7 @@ add_action( 'init', function () {
 	}
 }, 20 );
 
-/**
- * Media > Asset roles, in case WordPress does not list the taxonomy there by itself.
- */
-add_action( 'admin_menu', function () {
-	$taxonomy = get_taxonomy( agm_pod_name( 'asset_role' ) );
-	if ( ! $taxonomy ) {
-		return;
-	}
-	$slug = 'edit-tags.php?taxonomy=' . $taxonomy->name . '&post_type=attachment';
-	global $submenu;
-	foreach ( (array) ( isset( $submenu['upload.php'] ) ? $submenu['upload.php'] : array() ) as $item ) {
-		if ( isset( $item[2] ) && $item[2] === $slug ) {
-			return;
-		}
-	}
-	add_submenu_page( 'upload.php', 'Asset roles', 'Asset roles', $taxonomy->cap->manage_terms, $slug );
-}, 20 );
+// Media > Asset roles is listed by WordPress itself (a taxonomy with a UI on attachments).
 
 /**
  * The roles created once, then ordinary terms (rename, add, remove). Slug => name, size, ratio, file size, slot, image size, guidance.
