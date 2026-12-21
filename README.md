@@ -31,6 +31,11 @@ number, address or service time once and it updates everywhere it appears.
   components and groups. The card, ministry, person, sermon and previous / next components are
   added as shortcodes or with WPBakery.
 - **Where Used report:** shows which pages, posts and widgets use each record, and lists problems.
+- **Site images:** asset roles on media items (header, card, detail and so on) say what an image is for,
+  with the recommended size. Image pickers show only the images that fit, and the editor is warned about
+  images that are too small, the wrong shape or too heavy.
+- **Image sizes:** the sizes the components request, and an optional switch to stop making
+  generated copies that nothing uses.
 - **Design tokens:** colors, radii and spacing as CSS custom properties (`--agm-color-primary` and so
   on), read from the Osmosis theme when it is active, and overridable with a filter.
 - **One admin menu:** everything is under **AGM Components** in wp-admin.
@@ -69,7 +74,10 @@ To update, upload the new zip the same way and choose **Replace current with upl
 | Categories    | the shared categories (a taxonomy for ministries, people and other record types) |
 | Settings      | the AGM Settings page (contact details, back links, sermon import)      |
 | Sermon import | check the YouTube playlist, upload a CSV, see the log, restore discards |
+| Image sizes   | which generated copies are made for new uploads, and where each size is used |
 | Where Used    | the Where Used report                                                   |
+
+Asset roles are managed under **Media > Asset roles** (see Site images).
 
 ## Content types
 
@@ -550,6 +558,94 @@ tracked by the `key` of `[agm_ministry]`, `[agm_person]` and `[agm_sermon]`.
 Each record's edit screen also has a **Where used** box. Check it before renaming a slug.
 Slider Revolution slides, theme options and other plugins' settings aren't scanned.
 
+## Site images
+
+Site assets are the images that make up the layouts: headers, card photos, record photos, icons, people.
+They are kept apart from other photos with **asset roles**.
+
+**Roles.** **Media > Asset roles** lists them. Six are created once, on the first admin page load after the
+plugin is updated, and are ordinary terms from then on (rename, add, remove; a role you delete is not
+created again):
+
+| Role   | Recommended size | Ratio | Largest file | Slot           | Image size   |
+|--------|------------------|-------|--------------|----------------|--------------|
+| header | 1920 x 640       | 3:1   | 250 KB       | `page_header`  | `agm-header` |
+| hero   | 1920 x 720       | 8:3   | 400 KB       | `hero`         | `agm-hero`   |
+| card   | 1120 x 630       | 16:9  | 150 KB       | `card_photo`   | `agm-card`   |
+| detail | 1440 x 810       | 16:9  | 250 KB       | `record_photo` | `agm-detail` |
+| icon   | 600 x 600        | 1:1   | 60 KB        | `card_icon`    | (none)       |
+| people | 800 x 800        | 1:1   | 120 KB       | `person_photo` | `agm-square` |
+
+What a role does comes from its fields, not its name: recommended width and height, aspect ratio, largest
+file size in KB, the **slots** it applies to, and an optional **image size** that components use for images
+with this role. The description is shown to editors as guidance. An image can have several roles. Assign
+them in the media modal or on the attachment's edit screen.
+
+**Slots** are the places an image is picked: `page_header`, `hero`, `card_photo`, `card_icon`,
+`record_photo` and `person_photo`. They come from the `agm_asset_slots` filter, so a new one is code
+plus a tick box on a role. A role you add with a slot appears in that slot's pickers at once.
+
+**Pickers.** Each AGM image picker declares its slot and shows only images whose role covers it:
+the AGM Card image in WPBakery (`card_photo`, or `card_icon` when the picture style is Icon), and the
+featured image of a record (`record_photo`, `person_photo` for people, or the type's `image_slot`).
+A **Show all images** box above the list shows every image. An image with no role, or a slot that no role
+covers (the term was deleted or renamed), never leaves the picker empty: all images are shown, with a line
+saying why. Add Media, Pods file fields and other pickers are not filtered.
+
+**Guidance.** An image with a role shows the role's recommended size, ratio and file size on its edit screen
+and in the media modal, with a notice when the image is smaller than recommended, more than 5% off the
+ratio, over the size limit, or lacks the role's generated size. Notices never block saving.
+
+**Names.** `role-subject-size.webp` (for example `card-youth-1120x630.webp`). On upload an image with no role
+gets the role whose slug is the part before the first dash, if that role exists. Turn this off on the
+Image sizes page.
+
+**Where Used** has a **Site images** section: images used in a slot whose role does not fit, and images
+used by components that have no role.
+
+To add a picker for a WPBakery image parameter or a featured image, add a target:
+
+```php
+add_filter( 'agm_asset_targets', function ( $targets ) {
+	$targets[] = array( 'shortcode' => 'my_banner', 'param' => 'image', 'slot' => 'page_header' );
+	// $targets[] = array( 'post_type' => 'my_type', 'featured' => true, 'slot' => 'record_photo' );
+	return $targets;
+} );
+```
+
+To request the right generated size in your own template:
+`agm_asset_image_size( $attachment_id, 'card_photo', 'large' )` returns the size name to pass to
+`wp_get_attachment_image()`. It uses the image's role, then the slot's own size, then the fallback, and
+only a size this image actually has.
+
+## Image sizes
+
+The plugin registers sizes that match the layouts, and components request them (with `srcset`):
+
+| Size          | Pixels      | Crop |
+|---------------|-------------|------|
+| `agm-header`  | 1920 x 640  | yes  |
+| `agm-hero`    | 1920 x 720  | yes  |
+| `agm-card`    | 1120 x 630  | yes  |
+| `agm-card-sm` | 560 x 315   | yes  |
+| `agm-detail`  | 1440 x 810  | yes  |
+| `agm-square`  | 800 x 800   | yes  |
+
+**AGM Components > Image sizes** lists every size WordPress knows (core, theme, AGM, other plugins) with a
+**Generate for new uploads** box, all ticked by default so uploads behave as before. Unticking a size
+skips it for **new uploads only**; existing files are never changed or deleted. `thumbnail` and
+`medium` cannot be turned off (the Media Library uses them).
+
+For each size the page shows whether AGM components request it, which pages name it in an element
+(`img_size="..."`), and what the front end actually asked for. Themes request sizes in their templates, which
+cannot be read from content, so the last part is "Unknown" until you tick **Log which sizes pages request**
+and let visitors browse for a while. A size that is turned off but still requested falls back to the
+full-size image: slower, not broken, and the page warns about it.
+
+Existing images keep the copies they have. To add missing copies of sizes that are on:
+`wp media regenerate --only-missing`. Plain `wp media regenerate` also deletes the copies of sizes that are
+off; add `--skip-delete` to keep them.
+
 ## Developer hooks
 
 Filters for changing how the plugin behaves. Put the code in a child theme or a small plugin.
@@ -572,6 +668,11 @@ Filters for changing how the plugin behaves. Put the code in a child theme or a 
 | `agm_theme_content_tags`            | `( array $tags )`: Osmosis element shortcodes in which AGM shortcodes are rendered.                             |
 | `agm_social_links`                  | `( array $links )`: the social links before `[agm_social]` renders them.                                        |
 | `agm_load_church_center_modal`      | `( bool $load )`: return `false` to leave out the Church Center pop-up script.                                  |
+| `agm_asset_slots`                   | `( array $slots )`: the image slots, key => label (see Site images).                                             |
+| `agm_asset_slot_sizes`              | `( array $sizes )`: the generated size a slot requests when no role names one, slot => size name.                |
+| `agm_asset_targets`                 | `( array $targets )`: where an image is picked, so the picker filters by slot and Where Used checks it (see Site images). |
+| `agm_asset_uses`                    | `( array $uses )`: the images components use, each `array( 'id', 'slots', 'label', 'url' )`, for the Site images report. |
+| `agm_theme_image_sizes`             | `( array $names )`: the image sizes the active theme registers, for the Image sizes page (Osmosis: the `grve-` sizes). |
 
 A card for `agm_cards_source` is an array with `title`, `label`, `image_id` (or `image_url` and
 `image_alt`), `image_style` (`icon`, `photo` or `square`), `subtitle`, `text` (plain text), `meta`
@@ -610,6 +711,7 @@ content is a Pods type plus one entry here; nothing else is needed. Add it befor
 | `subtypes`           | Optional: a meta field that splits the type into sequences with their own labels and Back link (ministries and serving teams) |
 | `back_setting`, `back_fallback` | The AGM Settings field `nav_back_<name>` and the page path used when it is empty                    |
 | `generic`            | `false` for a type that has its own cards, page and navigation (sermons) (`true`)                           |
+| `image_slot`         | The asset slot of the featured image picker (`record_photo`; people use `person_photo`)                     |
 
 ```php
 add_filter( 'agm_record_types', function ( $types ) {
