@@ -34,6 +34,13 @@
     "radius": {
       "none": { "$value": "0" },
       "md": { "$value": "6px", "$description": "Same as Osmosis grve-round buttons." }
+    },
+    "breakpoint": {
+      "device": {
+        "$type": "dimension",
+        "$value": "1023px",
+        "$description": "Widest screen treated as a phone or tablet. Same as the Osmosis tablet-portrait breakpoint."
+      }
     }
   },
   "space": {

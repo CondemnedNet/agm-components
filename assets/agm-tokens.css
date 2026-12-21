@@ -24,6 +24,7 @@
 	--agm-font-family-body: "Open Sans", Arial, sans-serif;
 	--agm-size-radius-none: 0;
 	--agm-size-radius-md: 6px;
+	--agm-size-breakpoint-device: 1023px;
 	--agm-space-xs: 0.25rem;
 	--agm-space-sm: 0.5rem;
 	--agm-space-md: 1rem;
@@ -49,6 +50,8 @@
 	--agm-color-border: #ddddea;
 	--agm-color-muted: #808080;
 	--agm-color-surface-dark: #181838;
+	--agm-color-overlay-bg: #262262;
+	--agm-color-overlay-text: #ffffff;
 	--agm-color-primary: #262262;
 	--agm-color-primary-hover: #3a4a9f;
 	--agm-color-on-primary: #ffffff;
