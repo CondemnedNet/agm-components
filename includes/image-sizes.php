@@ -141,7 +141,7 @@ function agm_image_size_origin( $name ) {
  * The sizes AGM components request: slot sizes, the sizes roles name, and the fallbacks of the components.
  */
 function agm_image_sizes_used_by_agm() {
-	$used = array_merge( array_values( agm_asset_slot_sizes() ), array( 'grve-image-small-rect-horizontal', 'medium_large', 'medium', 'large', 'thumbnail' ) );
+	$used = array_merge( array_values( agm_asset_slot_sizes() ), array( 'agm-card-sm', 'grve-image-small-rect-horizontal', 'medium_large', 'medium', 'large', 'thumbnail' ) ); // agm-card-sm: the 1x copy in a card's srcset.
 	foreach ( agm_asset_roles_all() as $term ) {
 		$size = trim( (string) get_term_meta( $term->term_id, 'image_size', true ) );
 		if ( '' !== $size ) {
