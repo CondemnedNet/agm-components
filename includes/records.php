@@ -381,7 +381,8 @@ add_action( 'pre_get_posts', function ( $query ) {
 	}
 	$types = (array) $query->get( 'post_type' );
 	if ( empty( $types ) || '' === reset( $types ) ) {
-		$types = array( 'post' );
+		// A search with no type set looks in every type that is not excluded from search.
+		$types = $query->is_search() ? array( 'any' ) : array( 'post' );
 	}
 	$hidden = array();
 	foreach ( agm_record_ruled_post_types() as $post_type ) {
