@@ -327,11 +327,11 @@ secondary button has white text there.
   white text keeps 5.5:1 even over a pure white frame; 60% gives 4.05:1 and is only for dark media.
   The plugin can't see inside a video, so check the brightest frame.
 - **Video.** The page HTML never holds a video address in a `src`: the script adds the sources, and
-  nothing downloads until playback is allowed. With reduced motion, Save-Data or an earlier pause the
+  nothing downloads until playback is allowed and the band is on screen. With reduced motion, Save-Data or an earlier pause the
   visitor sees the poster and a Play button. The pause is remembered across the site until they press
   Play. On phones and tablets (width at or below `size-breakpoint-device`, 1023px, or a touch-only
   screen) the poster is shown with no button, unless `devices="yes"`. Without JavaScript the poster is
-  shown. A video outside the screen is paused. The control is a real button whose name changes between
+  shown. A hero further down the page starts when it scrolls into view, and pauses while it is off screen. The control is a real button whose name changes between
   "Pause background video" and "Play background video".
 - **Media.** Image about 1920 x 720. Video: 10 to 20 seconds, under 5 MB, H.264 MP4 with no audio track and
   `+faststart` (`ffmpeg -i in.mov -an -c:v libx264 -pix_fmt yuv420p -movflags +faststart out.mp4`), and

@@ -47,6 +47,7 @@
 		var loaded = false;
 		var userActed = false;
 		var autoPaused = false;
+		var autoStart = false;
 
 		function setState( playing ) {
 			hero.classList.toggle( 'is-playing', playing );
@@ -103,6 +104,7 @@
 		btn.hidden = false;
 		btn.addEventListener( 'click', function () {
 			userActed = true;
+			autoStart = false;
 			if ( video.paused || ! loaded ) {
 				store( '0' );
 				play();
@@ -112,18 +114,18 @@
 			}
 		} );
 
-		if ( reduce || saveData || readStored() ) {
-			setState( false );
-		} else {
-			setState( false );
-			play();
-		}
+		setState( false );
+		autoStart = ! ( reduce || saveData || readStored() );
 
-		// Stop the download-hungry motion while the band is off screen.
+		// Nothing is downloaded before the band is on screen: autoplay starts the first time it becomes
+		// visible. After that, motion pauses while the band is off screen and resumes when it is back.
 		if ( 'IntersectionObserver' in window ) {
 			new IntersectionObserver( function ( entries ) {
 				var visible = entries[ entries.length - 1 ].isIntersecting;
-				if ( ! visible && loaded && ! video.paused ) {
+				if ( visible && autoStart ) {
+					autoStart = false;
+					play();
+				} else if ( ! visible && loaded && ! video.paused ) {
 					autoPaused = true;
 					video.pause();
 				} else if ( visible && autoPaused ) {
@@ -136,6 +138,8 @@
 					}
 				}
 			}, { threshold: 0 } ).observe( hero );
+		} else if ( autoStart ) {
+			play();
 		}
 	}
 
