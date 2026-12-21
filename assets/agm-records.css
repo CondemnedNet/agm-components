@@ -42,11 +42,22 @@
 	text-decoration: none;
 }
 
-.agm-nav__link:hover,
-.agm-nav__link:focus-visible {
-	color: var(--agm-color-primary, #ff6863);
+/* Tertiary emphasis: underlined so it is a link without colour. The underline sits on the spans
+ * because a flex container would propagate it to the arrow too. */
+.agm-nav__link .agm-nav__label,
+.agm-nav__link .agm-nav__title {
 	text-decoration: underline;
+	text-decoration-color: var(--agm-color-action-tertiary-underline);
+	text-decoration-thickness: 2px;
 	text-underline-offset: 3px;
+}
+
+.agm-nav__link:hover .agm-nav__label,
+.agm-nav__link:hover .agm-nav__title,
+.agm-nav__link:focus-visible .agm-nav__label,
+.agm-nav__link:focus-visible .agm-nav__title {
+	text-decoration-color: var(--agm-color-action-tertiary-underline-hover);
+	text-decoration-thickness: 3px;
 }
 
 .agm-nav__link:focus-visible {

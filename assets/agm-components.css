@@ -1,7 +1,8 @@
 /*
  * AGM Components
- * Token values are output inline from includes/tokens.php.
- * The fallbacks after each var() only apply if that output is missing.
+ * Token defaults come from assets/agm-tokens.css (loaded first, generated from tokens/*.json) and the
+ * inline output of includes/tokens.php (Osmosis Theme Options, filters).
+ * Existing var(--x, fallback) fallbacks stay; newer rules use the semantic tokens without fallbacks.
  */
 
 /* ---------- Utilities ---------- */
@@ -18,29 +19,37 @@
 	border: 0;
 }
 
-/* ---------- Link: inline ----------
- * Text inherits the surrounding color so it stays readable on light and dark sections.
- * The underline carries the brand color and marks it as a link.
+/* ---------- Tertiary: a text link ----------
+ * Underlined so it is a link without colour (WCAG 1.4.1). Text inherits the surrounding colour, so it stays
+ * readable on light and dark sections. .agm-link--inline is the 0.10 name, kept as an alias.
  */
 
-.agm-link--inline {
-	color: inherit;
+.agm-link--tertiary,
+.agm-link--inline,
+.agm-button.agm-button--tertiary {
+	color: var(--agm-color-action-tertiary-text);
 	text-decoration: underline;
-	text-decoration-color: var(--agm-color-primary, #ff6863);
+	text-decoration-color: var(--agm-color-action-tertiary-underline);
 	text-decoration-thickness: 2px;
 	text-underline-offset: 3px;
 }
 
+.agm-link--tertiary:hover,
+.agm-link--tertiary:focus,
 .agm-link--inline:hover,
-.agm-link--inline:focus {
-	text-decoration-color: var(--agm-color-primary-hover, #ff4441);
+.agm-link--inline:focus,
+.agm-button.agm-button--tertiary:hover,
+.agm-button.agm-button--tertiary:focus {
+	color: var(--agm-color-action-tertiary-text-hover);
+	text-decoration-color: var(--agm-color-action-tertiary-underline-hover);
 	text-decoration-thickness: 3px;
 }
 
 /* ---------- Buttons ----------
  * .agm-button is the one button definition: [agm_link] buttons, cards, navigation and hand-written
- * <a class="agm-button agm-button--outline"> all use it.
- * The .agm-link--button-* selectors are aliases for existing markup and are kept for one release.
+ * <a class="agm-button agm-button--secondary"> all use it. Emphasis: --primary, --secondary, --tertiary.
+ * Old classes are kept as aliases for one more minor release: --outline and --brand (= secondary),
+ * --accent (= primary), and the .agm-link--button-* selectors (button-secondary now looks like primary).
  * The alias base uses :where() so it has the same low specificity as .agm-button and the variants below can
  * set their colors (a plain .agm-link[class*=...] would beat them and leave every border transparent).
  */
@@ -72,82 +81,72 @@
 	white-space: nowrap;
 }
 
+/* After .agm-button.agm-button--sm so it wins: a tertiary .agm-button is a plain link. */
+.agm-button.agm-button--tertiary {
+	padding: 0;
+	border: 0;
+	background: transparent;
+	font-weight: inherit;
+	letter-spacing: normal;
+	text-transform: none;
+}
+
+/* A card is a light surface: a tertiary button in it uses the body text color, not the text color around the card
+ * (white text on a white card inside a dark band). */
+.agm-card .agm-button.agm-button--tertiary,
+.agm-card .agm-button.agm-button--tertiary:hover,
+.agm-card .agm-button.agm-button--tertiary:focus {
+	color: var(--agm-color-text, #4b4d57);
+}
+
+/* Primary: filled. Aliases: --accent and the legacy .agm-link--button-primary/-accent/-secondary. */
 .agm-button--primary,
-.agm-link--button-primary {
-	background-color: var(--agm-color-primary, #ff6863);
-	border-color: var(--agm-color-primary, #ff6863);
-	color: var(--agm-color-on-primary, #1f1f1f);
+.agm-button--accent,
+.agm-link--button-primary,
+.agm-link--button-accent,
+.agm-link--button-secondary {
+	background-color: var(--agm-color-action-primary-bg);
+	border-color: var(--agm-color-action-primary-bg);
+	color: var(--agm-color-action-primary-text);
 }
 
 .agm-button--primary:hover,
 .agm-button--primary:focus,
+.agm-button--accent:hover,
+.agm-button--accent:focus,
 .agm-link--button-primary:hover,
-.agm-link--button-primary:focus {
-	background-color: transparent;
-	color: inherit;
+.agm-link--button-primary:focus,
+.agm-link--button-accent:hover,
+.agm-link--button-accent:focus,
+.agm-link--button-secondary:hover,
+.agm-link--button-secondary:focus {
+	background-color: var(--agm-color-action-primary-bg-hover);
+	color: var(--agm-color-action-primary-text-hover);
 }
 
+/* Secondary: outline. Aliases: --outline, --brand and the legacy .agm-link--button-outline/-brand. */
 .agm-button--secondary,
-.agm-link--button-secondary {
-	background-color: var(--agm-color-secondary, #222222);
-	border-color: var(--agm-color-secondary, #222222);
-	color: var(--agm-color-on-secondary, #ffffff);
+.agm-button--outline,
+.agm-button--brand,
+.agm-link--button-outline,
+.agm-link--button-brand {
+	background-color: transparent;
+	border-color: var(--agm-color-action-secondary-border);
+	color: var(--agm-color-action-secondary-text);
 }
 
 .agm-button--secondary:hover,
 .agm-button--secondary:focus,
-.agm-link--button-secondary:hover,
-.agm-link--button-secondary:focus {
-	background-color: var(--agm-color-primary, #ff6863);
-	border-color: var(--agm-color-primary, #ff6863);
-	color: var(--agm-color-on-primary, #1f1f1f);
-}
-
-.agm-button--outline,
-.agm-link--button-outline {
-	background-color: transparent;
-	border-color: var(--agm-color-primary, #ff6863);
-	color: var(--agm-color-primary, #ff6863);
-}
-
 .agm-button--outline:hover,
 .agm-button--outline:focus,
-.agm-link--button-outline:hover,
-.agm-link--button-outline:focus {
-	background-color: var(--agm-color-primary, #ff6863);
-	color: var(--agm-color-on-primary, #1f1f1f);
-}
-
-/* Brand: navy outline, navy text; fills navy on hover and focus. */
-.agm-button--brand,
-.agm-link--button-brand {
-	background-color: transparent;
-	border-color: var(--agm-color-brand-navy, #262262);
-	color: var(--agm-color-brand-navy, #262262);
-}
-
 .agm-button--brand:hover,
 .agm-button--brand:focus,
+.agm-link--button-outline:hover,
+.agm-link--button-outline:focus,
 .agm-link--button-brand:hover,
 .agm-link--button-brand:focus {
-	background-color: var(--agm-color-brand-navy, #262262);
-	color: #ffffff;
-}
-
-/* Accent: gold fill with indigo text; hover and focus go transparent with a gold border and text. */
-.agm-button--accent,
-.agm-link--button-accent {
-	background-color: var(--agm-color-accent, #e0b84f);
-	border-color: var(--agm-color-accent, #e0b84f);
-	color: var(--agm-color-on-accent, #262262);
-}
-
-.agm-button--accent:hover,
-.agm-button--accent:focus,
-.agm-link--button-accent:hover,
-.agm-link--button-accent:focus {
-	background-color: transparent;
-	color: var(--agm-color-accent, #e0b84f);
+	background-color: var(--agm-color-action-secondary-bg-hover);
+	color: var(--agm-color-action-secondary-text-hover);
 }
 
 /* Icons in a button follow the button's text color, never the accent (no gold icon on a gold button). */
@@ -164,20 +163,14 @@
 }
 
 .agm-button--primary:focus-visible,
-.agm-button--outline:focus-visible {
-	outline-color: var(--agm-color-primary, #ff6863);
-}
-
-.agm-button--secondary:focus-visible {
-	outline-color: var(--agm-color-secondary, #222222);
-}
-
-.agm-button--brand:focus-visible {
-	outline-color: var(--agm-color-brand-navy, #262262);
-}
-
 .agm-button--accent:focus-visible {
-	outline-color: var(--agm-color-accent, #e0b84f);
+	outline-color: var(--agm-color-action-primary-bg);
+}
+
+.agm-button--secondary:focus-visible,
+.agm-button--outline:focus-visible,
+.agm-button--brand:focus-visible {
+	outline-color: var(--agm-color-action-secondary-border);
 }
 
 /* ---------- Address ---------- */
@@ -308,6 +301,7 @@
 }
 
 /* Buttons space the icon with their own gap; inline links need a margin. */
+.agm-link--tertiary > .agm-icon,
 .agm-link--inline > .agm-icon {
 	margin-right: 0.35em;
 }

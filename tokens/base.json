@@ -1,0 +1,53 @@
+{
+  "color": {
+    "$type": "color",
+    "indigo": {
+      "900": { "$value": "#262262", "$description": "Brand indigo. Osmosis: Theme Options > Primary 1 color." },
+      "600": { "$value": "#3a4a9f", "$description": "Osmosis: Primary 1 hover color." }
+    },
+    "navy": {
+      "950": { "$value": "#181838", "$description": "Footer. Osmosis: bottom bar background color." },
+      "900": { "$value": "#1e1e3f", "$description": "Headings." },
+      "800": { "$value": "#262262", "$description": "Fixed brand navy (cards, record headers, player). Never read from the theme." }
+    },
+    "gold": {
+      "400": { "$value": "#e0b84f", "$description": "Gold accent. Osmosis: Primary 2 color." },
+      "300": { "$value": "#f0cf7a" }
+    },
+    "gray": {
+      "900": { "$value": "#222222" },
+      "700": { "$value": "#4b4d57", "$description": "Body text." },
+      "500": { "$value": "#808080" },
+      "200": { "$value": "#ddddea", "$description": "Borders." }
+    },
+    "white": { "$value": "#ffffff" },
+    "transparent": { "$value": "transparent" },
+    "current": { "$value": "currentColor", "$description": "The surrounding text color." }
+  },
+  "font": {
+    "family": {
+      "body": { "$type": "fontFamily", "$value": "\"Open Sans\", Arial, sans-serif", "$description": "Osmosis: body font." }
+    }
+  },
+  "size": {
+    "$type": "dimension",
+    "radius": {
+      "none": { "$value": "0" },
+      "md": { "$value": "6px", "$description": "Same as Osmosis grve-round buttons." }
+    }
+  },
+  "space": {
+    "$type": "dimension",
+    "xs": { "$value": "0.25rem" },
+    "sm": { "$value": "0.5rem" },
+    "md": { "$value": "1rem" },
+    "lg": { "$value": "1.5rem" }
+  },
+  "button": {
+    "$description": "Component-level values. They move to the component tier later with the same names.",
+    "padding": { "$value": "0.75em 1.5em" },
+    "font-weight": { "$type": "fontWeight", "$value": 600 },
+    "letter-spacing": { "$type": "dimension", "$value": "0.05em" },
+    "text-transform": { "$value": "uppercase" }
+  }
+}

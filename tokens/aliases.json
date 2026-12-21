@@ -1,0 +1,16 @@
+{
+  "$description": "Names from 0.10.x, kept so custom CSS and the agm_components_tokens filter keep working.",
+  "color-primary":       { "$value": "{color.action.primary.bg}" },
+  "color-primary-hover": { "$value": "{color.indigo.600}" },
+  "color-on-primary":    { "$value": "{color.action.primary.text}" },
+  "color-secondary":     { "$value": "{color.gray.900}" },
+  "color-on-secondary":  { "$value": "{color.white}" },
+  "color-accent":        { "$value": "{color.gold.400}" },
+  "color-accent-hover":  { "$value": "{color.gold.300}" },
+  "color-on-accent":     { "$value": "{color.indigo.900}" },
+  "color-brand-navy":    { "$value": "{color.navy.800}" },
+  "font-family":         { "$value": "{font.family.body}" },
+  "radius":              { "$value": "{size.radius.none}" },
+  "radius-button":       { "$value": "{size.radius.md}" },
+  "radius-card":         { "$value": "{size.radius.md}" }
+}

@@ -31,24 +31,25 @@ add_action( 'vc_before_init', function () {
 					'admin_label' => true,
 				),
 				array(
-					'type'       => 'dropdown',
-					'heading'    => 'Style',
-					'param_name' => 'variant',
-					'value'      => array(
-						'Inline link'      => 'inline',
-						'Button: primary'  => 'button-primary',
-						'Button: secondary' => 'button-secondary',
-						'Button: outline'  => 'button-outline',
-						'Button: brand (navy outline)' => 'button-brand',
-						'Button: accent (gold)'        => 'button-accent',
+					'type'        => 'dropdown',
+					'heading'     => 'Emphasis',
+					'param_name'  => 'emphasis',
+					'value'       => array(
+						'Default (text link, or the old style if one is set)' => '',
+						'Primary: filled button, the main action' => 'primary',
+						'Secondary: outline button'               => 'secondary',
+						'Tertiary: text link'                     => 'tertiary',
 					),
+					'description' => 'See Emphasis in the README. Old links with a style keep it until you choose an emphasis.',
 				),
 				array(
 					'type'       => 'dropdown',
 					'heading'    => 'Size',
 					'param_name' => 'size',
-					'value'      => array( 'Default' => '', 'Small' => 'sm' ),
-					'dependency' => array( 'element' => 'variant', 'value' => array( 'button-primary', 'button-secondary', 'button-outline', 'button-brand', 'button-accent' ) ),
+					'value'       => array( 'Default' => '', 'Small' => 'sm' ),
+					// No dependency on Emphasis: an older link has a variant and an empty emphasis, and a hidden
+					// field must not lose its size="sm" when the element is saved.
+					'description' => 'Buttons only (primary and secondary).',
 				),
 				array(
 					'type'        => 'dropdown',
@@ -410,6 +411,18 @@ add_action( 'vc_before_init', function () {
 					'value'      => array( 'Yes' => 'yes', 'No' => 'no' ),
 				),
 				array(
+					'type'        => 'dropdown',
+					'heading'     => 'Button emphasis',
+					'param_name'  => 'button_emphasis',
+					'value'       => array(
+						'Default (secondary: outline)' => '',
+						'Primary: filled'              => 'primary',
+						'Secondary: outline'           => 'secondary',
+						'Tertiary: text link'          => 'tertiary',
+					),
+					'description' => 'For the cards\' buttons. A card can override it.',
+				),
+				array(
 					'type'       => 'textfield',
 					'heading'    => 'Extra class name',
 					'param_name' => 'class',
@@ -473,6 +486,19 @@ add_action( 'vc_before_init', function () {
 					'heading'     => 'Button label',
 					'param_name'  => 'button',
 					'description' => 'Optional. Without a button the title becomes the link.',
+				),
+				array(
+					'type'        => 'dropdown',
+					'heading'     => 'Button emphasis',
+					'param_name'  => 'button_emphasis',
+					'value'       => array(
+						'Default (from the grid)' => '',
+						'Primary: filled'         => 'primary',
+						'Secondary: outline'      => 'secondary',
+						'Tertiary: text link'     => 'tertiary',
+					),
+					'description' => 'Overrides the grid\'s button emphasis for this card.',
+					'dependency'  => array( 'element' => 'button', 'not_empty' => true ),
 				),
 				array(
 					'type'        => 'textarea',

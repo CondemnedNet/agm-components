@@ -100,7 +100,7 @@
 		edit: function (props) {
 			var a = props.attributes;
 			var component = a.component || '';
-			var values = a.values || {};
+			var values = P.normalize(component, a.values || {});
 			var blockProps = useBlockProps({ className: 'agm-picker-block' });
 
 			function update(nextComponent, nextValues) {
@@ -132,7 +132,7 @@
 							key: 'component', label: 'Component ' + n, value: item.component, options: itemOptions,
 							onChange: function (c) { setItem({ component: c, values: {} }); }
 						})
-					].concat(fieldControls(item.component, item.values || {}, 'field-', function (v) {
+					].concat(fieldControls(item.component, P.normalize(item.component, item.values || {}), 'field-', function (v) {
 						setItem({ component: item.component, values: v });
 					}));
 					if (items.length > 1) {

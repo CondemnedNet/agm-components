@@ -16,6 +16,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * rounded  yes | no   (default yes: card corners use the radius-card token)
  * style    bordered | media   (default bordered; media = borderless white cards with the picture edge to edge,
  *          meant to sit on a light band)
+ * button_emphasis  primary | secondary | tertiary (default secondary; see Emphasis in the README). The default for
+ *          the buttons of all its cards, including cards from a source. A card can override it.
  * size     default | wide   (default: narrow cards, 260px at most; wide: 360px at most, for directory pages)
  * source   optional name of a data source (see the agm_cards_source filter). With a source there are no
  *          [agm_card] children; any other attributes are passed to the source.
@@ -29,6 +31,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * link         optional: an internal path starting with "/" or the key of an AGM link record
  * page         optional ID of a published page or post (wins over link)
  * button       optional button label (needs a link). Without a button the title itself becomes the link.
+ * button_emphasis  primary | secondary | tertiary (default secondary; see Emphasis in the README). Overrides the grid's.
  * icon         optional icon name from agm_icons(), shown above the title (unknown name: no icon)
  * icon_size    md (36px, default) | sm (30px)
  * open         same | new-tab | modal (modal: Church Center pop-up, Church Center links only)
@@ -47,6 +50,7 @@ add_shortcode( 'agm_cards', function ( $atts, $content = '' ) {
 		'style'   => '',
 		'size'    => '',
 		'source'  => '',
+		'button_emphasis' => '',
 	), $raw, 'agm_cards' );
 
 	$source = sanitize_key( $a['source'] );
@@ -55,7 +59,7 @@ add_shortcode( 'agm_cards', function ( $atts, $content = '' ) {
 	if ( '' !== $source ) {
 		$defaults = apply_filters( 'agm_cards_defaults', array(), $source, $raw );
 		if ( is_array( $defaults ) ) {
-			foreach ( array( 'style', 'size', 'rounded' ) as $name ) {
+			foreach ( array( 'style', 'size', 'rounded', 'button_emphasis' ) as $name ) {
 				if ( '' === trim( (string) $a[ $name ] ) && isset( $defaults[ $name ] ) ) {
 					$a[ $name ] = $defaults[ $name ];
 				}
@@ -66,8 +70,9 @@ add_shortcode( 'agm_cards', function ( $atts, $content = '' ) {
 	$a['size']    = agm_allowed( $a['size'], array( 'default', 'wide' ), 'default' );
 	$a['rounded'] = agm_allowed( $a['rounded'], array( 'yes', 'no' ), 'yes' );
 	$ctx          = array(
-		'style' => $a['style'],
-		'size'  => $a['size'],
+		'style'           => $a['style'],
+		'size'            => $a['size'],
+		'button_emphasis' => agm_allowed( $a['button_emphasis'], agm_emphasis_levels(), 'secondary' ),
 	);
 
 	// A data source supplies the cards.
@@ -132,6 +137,7 @@ add_shortcode( 'agm_card', function ( $atts, $content = '' ) {
 		'icon'        => '',
 		'icon_size'   => '',
 		'open'        => '',
+		'button_emphasis' => '',
 	), $atts, 'agm_card' );
 
 	$title = agm_cards_text( $a['title'] );
@@ -151,6 +157,7 @@ add_shortcode( 'agm_card', function ( $atts, $content = '' ) {
 		'icon'        => $a['icon'],
 		'icon_size'   => $a['icon_size'],
 		'open'        => $a['open'],
+		'button_emphasis' => $a['button_emphasis'],
 	);
 
 	if ( '' !== trim( (string) $a['page'] ) || '' !== trim( (string) $a['link'] ) ) {
@@ -177,8 +184,9 @@ add_shortcode( 'agm_card', function ( $atts, $content = '' ) {
 		return agm_render_card( $card, $ctx ) . $note;
 	}
 	$ctx = array(
-		'style' => 'bordered',
-		'size'  => 'default',
+		'style'           => 'bordered',
+		'size'            => 'default',
+		'button_emphasis' => 'secondary',
 	);
 	return agm_render_cards_grid( array( agm_render_card( $card, $ctx ) . $note ), array() );
 } );
@@ -303,8 +311,9 @@ function agm_render_cards_grid( array $cards_html, array $atts ) {
  * $card: title, label, image_id | image_url (+ image_alt, default empty), image_style (icon|photo|square),
  *        subtitle, text (plain), body_html (ready-made, from agm_cards_body_html), icon, icon_size (md|sm),
  *        open (same|new-tab|modal), meta (array of ready-made inline HTML strings, each shown on its own line),
- *        url, button, classes (array), data (array of data-* name => value).
- * $ctx:  style (bordered|media), size (default|wide).
+ *        url, button, button_emphasis (primary|secondary|tertiary, default from $ctx), classes (array),
+ *        data (array of data-* name => value).
+ * $ctx:  style (bordered|media), size (default|wide), button_emphasis (primary|secondary|tertiary, default secondary).
  * Returns '' when the card has no title.
  */
 function agm_render_card( array $card, array $ctx ) {
@@ -324,6 +333,7 @@ function agm_render_card( array $card, array $ctx ) {
 		'meta'        => array(),
 		'url'         => '',
 		'button'      => '',
+		'button_emphasis' => '',
 		'classes'     => array(),
 		'data'        => array(),
 	) );
@@ -350,6 +360,8 @@ function agm_render_card( array $card, array $ctx ) {
 
 	// Title: a link when the card has a link but no button.
 	$button = agm_cards_text( $card['button'] );
+	$fallback = agm_allowed( isset( $ctx['button_emphasis'] ) ? $ctx['button_emphasis'] : '', agm_emphasis_levels(), 'secondary' );
+	$emphasis = agm_allowed( $card['button_emphasis'], agm_emphasis_levels(), $fallback );
 	$heading = agm_cards_title_html( $title );
 	if ( '' !== $url && '' === $button ) {
 		$heading = '<a href="' . $url . '">' . $heading . '</a>';
@@ -384,7 +396,7 @@ function agm_render_card( array $card, array $ctx ) {
 			$attrs  .= ' target="_blank" rel="noopener"';
 			$suffix  = '<span class="agm-sr-only"> (opens in a new tab)</span>';
 		}
-		$rest .= '<div class="agm-card__action"><a class="' . esc_attr( agm_button_classes( 'button-brand', 'sm' ) ) . '" href="' . $url . '"' . $attrs . '>' . esc_html( $button ) . $suffix . '</a></div>';
+		$rest .= '<div class="agm-card__action"><a class="' . esc_attr( agm_button_classes( $emphasis, 'sm' ) ) . '" href="' . $url . '"' . $attrs . '>' . esc_html( $button ) . $suffix . '</a></div>';
 	}
 
 	$icon = agm_icon( $card['icon'] );

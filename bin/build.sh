@@ -33,6 +33,9 @@ while IFS= read -r file; do
 	echo "  ok  $file"
 done < <(git ls-files '*.php')
 
+echo "Checking generated token files..."
+php bin/build-tokens.php --check || fail "generated token files are stale: run php bin/build-tokens.php and commit."
+
 if command -v node >/dev/null 2>&1; then
 	echo "Checking JS syntax..."
 	while IFS= read -r file; do

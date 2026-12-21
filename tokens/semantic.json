@@ -1,0 +1,32 @@
+{
+  "color": {
+    "$type": "color",
+    "action": {
+      "primary": {
+        "bg":         { "$value": "{color.indigo.900}" },
+        "bg-hover":   { "$value": "{color.transparent}" },
+        "text":       { "$value": "{color.white}", "$description": "Checked at runtime: replaced by white or near-black if under 4.5:1 on bg." },
+        "text-hover": { "$value": "{color.indigo.900}" }
+      },
+      "secondary": {
+        "border":     { "$value": "{color.indigo.900}" },
+        "text":       { "$value": "{color.indigo.900}" },
+        "bg-hover":   { "$value": "{color.indigo.900}" },
+        "text-hover": { "$value": "{color.white}" }
+      },
+      "tertiary": {
+        "text":            { "$value": "{color.current}" },
+        "text-hover":      { "$value": "{color.current}" },
+        "underline":       { "$value": "{color.indigo.900}" },
+        "underline-hover": { "$value": "{color.indigo.600}" }
+      }
+    },
+    "text":    { "$value": "{color.gray.700}", "$description": "Osmosis: body text color." },
+    "heading": { "$value": "{color.navy.900}", "$description": "Osmosis: heading color." },
+    "border":  { "$value": "{color.gray.200}", "$description": "Osmosis: border color." },
+    "muted":   { "$value": "{color.gray.500}" },
+    "surface": {
+      "dark": { "$value": "{color.navy.950}" }
+    }
+  }
+}

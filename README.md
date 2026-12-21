@@ -36,8 +36,9 @@ number, address or service time once and it updates everywhere it appears.
   images that are too small, the wrong shape or too heavy.
 - **Image sizes:** the sizes the components request, and an optional switch to stop making
   generated copies that nothing uses.
-- **Design tokens:** colors, radii and spacing as CSS custom properties (`--agm-color-primary` and so
-  on), read from the Osmosis theme when it is active, and overridable with a filter.
+- **Design tokens:** colors, radii and spacing as CSS custom properties (`--agm-color-action-primary-bg`
+  and so on), defined in DTCG JSON files in `tokens/` and generated into a stylesheet and a PHP file,
+  read from the Osmosis theme when it is active, and overridable with a filter.
 - **One admin menu:** everything is under **AGM Components** in wp-admin.
 
 Record dropdowns list published records only (and, for people, only those set to show on the website). Draft, private or trashed records render nothing.
@@ -155,8 +156,8 @@ The full option lists are in the docblock at the top of each file in `includes/`
 ### `[agm_link]`: a link from AGM Links
 
 ```
-[agm_link key="giving-online" variant="button-primary" label="Give Now" open="modal"]
-[agm_link page="1383" variant="button-outline"]
+[agm_link key="giving-online" emphasis="primary" label="Give Now" open="modal"]
+[agm_link page="1383" emphasis="secondary"]
 [agm_link href="/history/" label="Our story"]
 ```
 
@@ -165,8 +166,9 @@ The full option lists are in the docblock at the top of each file in `includes/`
 | `key`     | agm_links slug: a link record, for external or reused addresses                                             |
 | `page`    | ID of a published page or post, an internal link that survives a change of address (label: the title)       |
 | `href`    | an internal path such as `/history/` (one leading slash, no scheme). Anything else renders nothing          |
-| `variant` | `inline` (default), `button-primary`, `button-secondary`, `button-outline`, `button-brand`, `button-accent` |
-| `size`    | `sm` for a smaller button (buttons only)                                                                    |
+| `emphasis` | `primary`, `secondary` or `tertiary` (default: a text link). See [Emphasis](#emphasis)                      |
+| `size`    | `sm` for a smaller button (buttons only: primary and secondary)                                             |
+| `variant` | older names, still work: see [Emphasis](#emphasis). `emphasis` wins when both are given                     |
 | `label`   | text override (default: the record's Default Label, then its title)                                         |
 | `open`    | `same` (default), `new-tab`, `modal` (Church Center URLs only)                                              |
 | `icon`    | optional icon name, shown inside the link                                                                   |
@@ -261,6 +263,7 @@ Equal-height cards in a responsive grid. Only `[agm_card]` shortcodes inside the
 | `style`              | `bordered` (default), or `media`: borderless white cards with the picture edge to edge, for a light band |
 | `size`               | `default` (narrow cards), or `wide` (for directory pages)                                                |
 | `rounded`            | `yes` (default) or `no`                                                                                  |
+| `button_emphasis`    | `primary`, `secondary` (default) or `tertiary`: the emphasis of the buttons of all its cards, including cards from records. See [Emphasis](#emphasis) |
 | `class`              | optional extra CSS class                                                                                 |
 | `source`             | optional: fill the grid from records instead of `[agm_card]` items (see the next sections)               |
 
@@ -274,6 +277,7 @@ Equal-height cards in a responsive grid. Only `[agm_card]` shortcodes inside the
 | `link`              | optional: an internal path starting with `/`, or the key of an AGM link                                      |
 | `page`              | optional: ID of a published page or post (wins over `link`)                                                  |
 | `button`            | optional button label. Without a button, the title is the link                                               |
+| `button_emphasis`   | `primary`, `secondary` or `tertiary`: this card's button. Default: the grid's `button_emphasis`. See [Emphasis](#emphasis) |
 | `open`              | `same` (default), `new-tab`, or `modal` (Church Center pop-up, Church Center links only)                      |
 | `icon`              | optional icon above the title: any name in the Icons list below. An unknown name shows no icon               |
 | `icon_size`         | `md` (default, 36px) or `sm` (30px, for a 4-across grid)                                                      |
@@ -312,7 +316,7 @@ shown without the link. In WPBakery use **AGM Cards** and put **AGM Card** eleme
 | `sermons`    | `series`: a series slug. `limit`. `order`: `desc` (default, newest first) or `asc`.                                      |
 | `series`     | `limit`. Series that have published sermons, newest first.                                                               |
 
-`style`, `size`, `rounded` and `class` work with every source and replace the source's defaults.
+`style`, `size`, `rounded`, `button_emphasis` and `class` work with every source and replace the source's defaults.
 Cards for ministries, people and other registered types show the image, title, Subtitle and Summary,
 and link to their own page with a **Learn More** button.
 
@@ -360,7 +364,8 @@ for example at the end of a long description. For ministries, people and other r
 order is: the same first category (the one with the lowest Sort order), then Sort order, then title;
 records that are not shown are skipped. Ministries and teams are separate sequences. Sermons follow their series by service
 date (or all sermons when they have no series). There is no wrap-around: at the ends the slot stays
-empty and **Back** stays centred. In WPBakery use **AGM Previous / Next**.
+empty and **Back** stays centred. **Back** is a secondary button and Previous / Next are tertiary
+links. In WPBakery use **AGM Previous / Next**.
 
 ### `[agm_sermon]`: a sermon with its player
 
@@ -377,7 +382,7 @@ empty and **Back** stays centred. In WPBakery use **AGM Previous / Next**.
 | `class`  | optional extra CSS class                                                            |
 
 Shows a poster with a play button, then the title, date, preacher, series, scripture and a "Watch the
-full service" link to YouTube. The video loads from `youtube-nocookie.com` only after the visitor
+full service" link to YouTube (a tertiary link). The video loads from `youtube-nocookie.com` only after the visitor
 presses play, starting at the sermon's start time, so a page makes no request to YouTube or Google
 until then. Without JavaScript the poster is a plain link to the video. A sermon with no video but
 an audio URL shows an audio player instead. The poster is the featured image, otherwise the local copy
@@ -402,61 +407,148 @@ make sense on its own.
 
 ## Buttons, colors and dark surfaces
 
+### Emphasis
+
+One prominence scale is shared by every component that shows an action. It says how important the
+action is; colour is not part of the name, because the surface behind it (light or dark) decides the
+colours (see Dark surfaces).
+
+| `emphasis`  | On a light surface                                                              | On a dark surface                                                  | Use                                |
+|-------------|----------------------------------------------------------------------------------|--------------------------------------------------------------------|------------------------------------|
+| `primary`   | filled indigo, white text; hover: transparent with indigo text                   | filled gold, indigo text; hover: transparent with gold text        | the one main action in a section   |
+| `secondary` | transparent, indigo border and text; hover fills indigo with white text          | transparent, gold border and text; hover fills gold with indigo text | supporting actions               |
+| `tertiary`  | a text link in the surrounding text colour, underlined in indigo; `icon="arrow-right"` works | the same, underlined in gold                           | low-key links                      |
+
+- `size="sm"` is separate from emphasis: a smaller button (primary and secondary only).
+- Tertiary stays identifiable as a link without colour: it is always underlined.
+- Every level has the keyboard focus outline, and every combination reaches 4.5:1 for text and 3:1 for borders.
+- A card (`.agm-card`) is always a light surface, so its button keeps the light colours inside a dark band.
+
+Where it applies:
+
+| Component                                    | How                                                                        |
+|----------------------------------------------|----------------------------------------------------------------------------|
+| `[agm_link]`                                 | `emphasis="primary\|secondary\|tertiary"` (default tertiary)                  |
+| `[agm_card]`, `[agm_cards]` (also from records) | `button_emphasis` (default secondary); a card's own value wins over the grid's |
+| `[agm_nav]`                                  | fixed: Back is secondary, Previous / Next are tertiary                     |
+| `[agm_sermon]`                               | fixed: "Watch the full service" is tertiary                                |
+| Hand-written buttons                         | `agm-button agm-button--primary`, `--secondary` or `--tertiary`            |
+
+Older `[agm_link variant="..."]` values keep working and show as the emphasis below. When both `variant`
+and `emphasis` are given, `emphasis` wins. **Where Used** lists every link that still has a `variant`
+as "to tidy up".
+
+| Old `variant`      | Shows as    |
+|--------------------|-------------|
+| `inline`           | `tertiary`  |
+| `button-primary`   | `primary`   |
+| `button-outline`   | `secondary` |
+| `button-brand`     | `secondary` |
+| `button-accent`    | `primary`   |
+| `button-secondary` | `primary`   |
+
+`button-secondary` used to be a button filled in the dark secondary colour. There is no such level any
+more, so it shows as a filled primary button; change those by hand (Where Used lists them), to
+`emphasis="primary"` or `emphasis="secondary"` (outline). The editor pickers and WPBakery offer only
+`emphasis`; an older link keeps its `variant` until someone chooses an emphasis.
+
 ### Buttons
 
 One set of button classes is shared by every component, so a button written by hand looks exactly
 like a shortcode button:
 
 ```html
-<a class="agm-button agm-button--outline" href="/give/">Give</a>
+<a class="agm-button agm-button--secondary" href="/give/">Give</a>
 ```
 
-| Class                 | Look                                                                        |
-|-----------------------|-----------------------------------------------------------------------------|
-| `agm-button`          | required on every button (shape, padding, font, focus outline)              |
-| `agm-button--primary` | filled with the primary color                                               |
-| `agm-button--secondary` | filled with the secondary (dark) color                                    |
-| `agm-button--outline` | outline in the primary color, filled on hover                               |
-| `agm-button--brand`   | navy outline and text, filled navy with white text on hover (cards)         |
-| `agm-button--accent`  | gold fill with indigo text, transparent with a gold border on hover         |
-| `agm-button--sm`      | add to any of the above for a smaller button                                |
+| Class                   | Look                                                                         |
+|-------------------------|------------------------------------------------------------------------------|
+| `agm-button`            | required on every button (shape, padding, font, focus outline)               |
+| `agm-button--primary`   | primary emphasis                                                             |
+| `agm-button--secondary` | secondary emphasis (an outline; it used to be a filled dark button)          |
+| `agm-button--tertiary`  | tertiary emphasis: a plain underlined text link                              |
+| `agm-button--sm`        | add to a primary or secondary button for a smaller button                    |
+
+`agm-button--outline` and `agm-button--brand` (= secondary), `agm-button--accent` (= primary) and the
+`.agm-link--button-*` classes are kept as aliases for one more minor release; use the classes above.
 
 Buttons have a visible keyboard focus outline and use the `--agm-radius-button` radius (6px).
 Use a hand-written button for a link on one page; prefer an AGM Link record
-(`[agm_link key="..." variant="button-outline"]`) for an external address or one used in several places,
-because Where Used can then report it. The older `.agm-link--button-*` classes still work as aliases.
+(`[agm_link key="..." emphasis="secondary"]`) for an external address or one used in several places,
+because Where Used can then report it.
 
 ### Dark surfaces
 
 Put `class="agm-on-dark"` (in WPBakery: Extra class name) on a row or section with a dark
-background. Inside it, the primary color becomes the gold accent, so icons, underlines and primary
-buttons stay readable: primary buttons turn gold with indigo text, and hover is transparent with a
-gold border. `agm-band-dark` is recognized as an alias for content that already uses that class.
+background. Inside it the semantic action tokens are remapped (see Design tokens), so primary
+buttons turn gold with indigo text, secondary buttons get a gold border and text, and tertiary
+links get a gold underline, with no change to the markup. `color-primary`, `color-primary-hover` and
+`color-on-primary` follow, so icons and other parts that read them stay visible. `agm-band-dark` is
+recognized as an alias for content that already uses that class.
 With the Osmosis theme the footer (`#grve-footer`) counts as a dark surface automatically, as long as
-the accent color reaches 4.5:1 against the footer color (`color-surface-dark`). Add or
-remove selectors with the `agm_dark_surface_selectors` filter.
+the accent color reaches 4.5:1 against the footer color (`color-surface-dark`).
+
+Cards (`.agm-card`) and `.agm-on-light` are light surfaces: they reset the tokens to the light values,
+so a white card inside a dark band keeps a readable button.
+
+Filters: `agm_dark_surface_selectors` and `agm_light_surface_selectors` add or remove selectors;
+`agm_components_dark_tokens` changes the remapped values.
 
 ### Design tokens
 
 Colors, radii and spacing are CSS custom properties named `--agm-<token>` (for example
-`--agm-color-primary`), written after the component stylesheet. Order of precedence: built-in
-defaults, then the Osmosis Theme Options when that theme is active, then the text colors computed
-from the result, then the `agm_components_tokens` filter, which wins.
+`--agm-color-action-primary-bg`). They come in three groups, defined in `tokens/` in the
+[DTCG](https://tr.designtokens.org/format/) format:
 
-| Token                                          | Default                  | Notes                                                                    |
-|------------------------------------------------|--------------------------|--------------------------------------------------------------------------|
-| `color-primary`, `color-primary-hover`         | `#ff6863`, `#ff4441`     | Osmosis: accent color options                                            |
-| `color-on-primary`                             | computed                 | white, or `#1f1f1f` when white would be under 4.5:1 contrast             |
-| `color-secondary`, `color-on-secondary`        | `#222222`, computed      | not read from the theme                                                  |
-| `color-accent`, `color-accent-hover`           | `#e0b84f`, `#f0cf7a`     | gold; Osmosis: second accent color option                                |
-| `color-on-accent`                              | `#262262`                | falls back to white or near-black if it fails 4.5:1                      |
-| `color-brand-navy`                             | `#262262`                | fixed; cards and brand buttons                                           |
-| `color-text`, `color-heading`, `color-border`, `color-muted` | theme or defaults | Osmosis: body text, heading and border colors                |
-| `color-surface-dark`                           | `#303030`                | Osmosis: footer color                                                    |
-| `font-family`                                  | Open Sans                | Osmosis: body font                                                       |
-| `radius`, `radius-button`, `radius-card`       | `0`, `6px`, `6px`        |                                                                          |
-| `button-padding`, `button-font-weight`, `button-letter-spacing`, `button-text-transform` | | button typography                                |
-| `space-xs`, `space-sm`, `space-md`, `space-lg` | 0.25 to 1.5rem           |                                                                          |
+- **Base** (`tokens/base.json`): the palette and raw values, such as `color-indigo-900` (`#262262`),
+  `color-gold-400`, `color-navy-950`, `size-radius-md`, `space-md`.
+- **Semantic** (`tokens/semantic.json`): what components read, as references to base tokens. The action
+  tokens are in the table below, plus `color-text`, `color-heading`, `color-border`, `color-muted` and
+  `color-surface-dark`. `tokens/semantic.dark.json` remaps them on dark surfaces.
+- **Aliases** (`tokens/aliases.json`): the 0.10 names, `color-primary`, `color-primary-hover`,
+  `color-on-primary`, `color-secondary`, `color-on-secondary`, `color-accent`, `color-accent-hover`,
+  `color-on-accent`, `color-brand-navy`, `font-family`, `radius`, `radius-button` and `radius-card`.
+  Custom CSS that uses them keeps working. A filter on an alias changes only that variable; components
+  read the semantic names, so filter those.
+
+The button typography tokens (`button-padding`, `button-font-weight`, `button-letter-spacing`,
+`button-text-transform`) are in `tokens/base.json` for now.
+
+| Semantic token                                          | Light surface | Dark surface |
+|---------------------------------------------------------|---------------|--------------|
+| `color-action-primary-bg`                               | `#262262`     | `#e0b84f`    |
+| `color-action-primary-bg-hover`                         | transparent   | same         |
+| `color-action-primary-text`                             | `#ffffff`     | `#262262`    |
+| `color-action-primary-text-hover`                       | `#262262`     | `#e0b84f`    |
+| `color-action-secondary-border`, `-text`                | `#262262`     | `#e0b84f`    |
+| `color-action-secondary-bg-hover`                       | `#262262`     | `#e0b84f`    |
+| `color-action-secondary-text-hover`                     | `#ffffff`     | `#262262`    |
+| `color-action-tertiary-text`, `-text-hover`             | surrounding text color | same |
+| `color-action-tertiary-underline`                       | `#262262`     | `#e0b84f`    |
+| `color-action-tertiary-underline-hover`                 | `#3a4a9f`     | `#f0cf7a`    |
+
+Precedence, lowest first:
+
+1. The generated defaults (`includes/tokens-generated.php`, the same values as `assets/agm-tokens.css`).
+2. The Osmosis Theme Options, when that theme is active. They replace base tokens, and everything that
+   refers to them follows:
+
+   | Theme Options setting       | Token              |
+   |-----------------------------|--------------------|
+   | Primary 1 color             | `color-indigo-900` |
+   | Primary 1 hover color       | `color-indigo-600` |
+   | Primary 2 color             | `color-gold-400`   |
+   | Bottom bar background color | `color-navy-950`   |
+   | Body text color             | `color-text`       |
+   | Heading color               | `color-heading`    |
+   | Border color                | `color-border`     |
+   | Body font                   | `font-family-body` |
+
+   `color-navy-800` (`color-brand-navy`, used by cards and record headers) is fixed and never read from the theme.
+3. Contrast checks: a text color that would be under 4.5:1 on its background (primary text on the
+   primary fill, secondary hover text, `color-on-secondary`, `color-on-accent`) is replaced by white or
+   near-black.
+4. The `agm_components_tokens` filter, which wins.
 
 To change one, for example the button radius:
 
@@ -466,6 +558,8 @@ add_filter( 'agm_components_tokens', function ( $tokens ) {
 	return $tokens;
 } );
 ```
+
+To change the palette itself, edit the JSON and rebuild (see Development > Design tokens).
 
 ## Records, pages and routing
 
@@ -549,6 +643,7 @@ private ones) and widgets that use it. It also lists problems:
 - a `page="..."` link to a page or post that is missing or not published
 - an `href="..."` that is not an internal path
 - two published links set to the same social network
+- `[agm_link variant="..."]` with an old style: it still works; the row says which `emphasis` to use
 
 It also lists the pages and posts linked with `page="..."`, the internal paths linked with
 `href="..."`, and the other components in use (card grids by source, `[agm_nav]`,
@@ -654,6 +749,8 @@ Filters for changing how the plugin behaves. Put the code in a child theme or a 
 |-------------------------------------|-----------------------------------------------------------------------------------------------------------------|
 | `agm_components_tokens`             | `( array $tokens )`: the design tokens by name (without `--agm-`). Runs last, so it overrides computed colors.  |
 | `agm_dark_surface_selectors`        | `( array $selectors )`: CSS selectors of dark surfaces (default `.agm-on-dark`, `.agm-band-dark`, and `#grve-footer` under Osmosis). |
+| `agm_light_surface_selectors`       | `( array $selectors )`: CSS selectors of light surfaces that reset the dark remap (default `.agm-on-light`, `.agm-card`). |
+| `agm_components_dark_tokens`        | `( array $dark, array $tokens )`: the tokens remapped on dark surfaces, name (without `--agm-`) => CSS value. |
 | `agm_cards_source`                  | `( null $cards, string $source, array $atts )`: return an array of cards for `source="<name>"`, an empty array for "nothing to show", or leave `null` for an unknown source. `$atts` are the shortcode's own attributes. |
 | `agm_cards_defaults`                | `( array $defaults, string $source, array $atts )`: return `style`, `size` or `rounded` defaults for a source. They apply only to attributes the shortcode leaves out. |
 | `agm_cards_output`                  | `( string $html, array $cards, array $atts )`: the finished grid; wrap or extend it (the card filter does).     |
@@ -765,7 +862,10 @@ agm-components.php     plugin header and constants; loads includes/
 includes/              one file per component, plus the content types, helpers, design tokens,
                        single pages, sermon import, WPBakery, pickers, Where Used and the admin menu
 templates/             the series page template
-assets/                front-end CSS and JS (cards filter, sermon player) and the editor picker JS and CSS
+assets/                front-end CSS and JS (cards filter, sermon player), the generated token stylesheet
+                       and the editor picker JS and CSS
+tokens/                design token sources in DTCG JSON (not included in the zip)
+bin/build-tokens.php   generates assets/agm-tokens.css and includes/tokens-generated.php (not included in the zip)
 bin/build.sh           release build (not included in the zip)
 bin/release.sh         tag, push and publish a GitHub release (not included in the zip)
 ```
@@ -781,11 +881,25 @@ The script:
 - stops if there are uncommitted changes
 - runs `php -l` on every PHP file
 - runs `node --check` on every JS file (skipped with a notice if node isn't installed)
+- stops if the generated token files are out of date (`php bin/build-tokens.php --check`)
 - checks that the plugin header version matches `AGM_COMPONENTS_VERSION`
 - writes `dist/agm-components-<version>.zip` from the committed HEAD with `git archive`
 
-Files marked `export-ignore` in `.gitattributes` (README, CHANGELOG, `bin/` and dot files) are
-left out of the zip.
+Files marked `export-ignore` in `.gitattributes` (README, CHANGELOG, `bin/`, `tokens/` and dot files) are
+left out of the zip. The generated token files are part of it, so WordPress never needs to run the build.
+
+### Design tokens
+
+The tokens live in `tokens/*.json` (base, semantic, aliases, and the dark-surface remap), in the DTCG
+format, so a design tool can write them later. To change a color, radius or spacing value:
+
+1. Edit the JSON (semantic and alias files hold references like `{color.indigo.900}` only).
+2. Run `php bin/build-tokens.php`. It rewrites `assets/agm-tokens.css` and `includes/tokens-generated.php`,
+   and stops with a message on a bad name, an unknown reference or a cycle.
+3. Commit the JSON and both generated files.
+
+`php bin/build-tokens.php --check` exits with 1 and names the file when a generated file differs from
+the JSON; `bin/build.sh` runs it and refuses to build a zip with stale files. Plain PHP, no Node.
 
 ### Release
 
