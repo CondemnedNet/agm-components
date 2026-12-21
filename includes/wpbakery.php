@@ -706,3 +706,212 @@ function agm_vc_series_options() {
 	}
 	return $options;
 }
+
+/**
+ * AGM Hero (#14): a band with an image or video background. The video params use a small custom
+ * param type, "agm_media", that opens the media library limited to one video type and stores the
+ * attachment ID (so the video stays self-hosted and visible in Where Used).
+ */
+add_action( 'vc_before_init', function () {
+	if ( function_exists( 'vc_add_shortcode_param' ) ) {
+		vc_add_shortcode_param( 'agm_media', 'agm_vc_media_param', AGM_COMPONENTS_URL . 'assets/agm-vc-media.js' );
+	}
+	if ( ! function_exists( 'vc_lean_map' ) ) {
+		return;
+	}
+
+	vc_lean_map( 'agm_hero', function () {
+		$params = array(
+			array(
+				'type'        => 'attach_image',
+				'heading'     => 'Background image (poster)',
+				'param_name'  => 'image',
+				'description' => 'Required. 1920 x 720. Shown until the video plays, and instead of it on phones and tablets unless video is turned on for them.',
+			),
+			array(
+				'type'        => 'agm_media',
+				'heading'     => 'Background video (MP4)',
+				'param_name'  => 'video',
+				'library'     => 'video/mp4',
+				'description' => 'Optional. Silent loop, 10 to 20 s, under 5 MB.',
+			),
+			array(
+				'type'       => 'agm_media',
+				'heading'    => 'Second video file (WebM, optional)',
+				'param_name' => 'video_webm',
+				'library'    => 'video/webm',
+				'dependency' => array( 'element' => 'video', 'not_empty' => true ),
+			),
+			array(
+				'type'        => 'textfield',
+				'heading'     => 'Heading',
+				'param_name'  => 'heading',
+				'admin_label' => true,
+			),
+			array(
+				'type'        => 'dropdown',
+				'heading'     => 'Heading level',
+				'param_name'  => 'heading_level',
+				'value'       => array(
+					'Automatic (h1 when the page title is hidden, otherwise h2)' => 'auto',
+					'h1' => 'h1',
+					'h2' => 'h2',
+					'h3' => 'h3',
+				),
+				'description' => 'Choose by the page outline, never by size.',
+			),
+			array(
+				'type'        => 'textarea',
+				'heading'     => 'Intro',
+				'param_name'  => 'content',
+				'description' => 'Two sentences at most.',
+			),
+		);
+		foreach ( array( 1, 2 ) as $n ) {
+			$p        = 'button' . $n . '_';
+			$params[] = array(
+				'type'        => 'dropdown',
+				'heading'     => 'Button ' . $n . ': page or post',
+				'param_name'  => $p . 'page',
+				'value'       => agm_vc_page_options(),
+				'group'       => 'Buttons',
+			);
+			$params[] = array(
+				'type'        => 'textfield',
+				'heading'     => 'Button ' . $n . ': or a link',
+				'param_name'  => $p . 'link',
+				'description' => 'An internal path such as /visit/, or the key of an AGM link. Used when no page is chosen.',
+				'group'       => 'Buttons',
+			);
+			$params[] = array(
+				'type'        => 'textfield',
+				'heading'     => 'Button ' . $n . ': label',
+				'param_name'  => $p . 'label',
+				'description' => 'Leave empty to use the page\'s or link\'s own label.',
+				'group'       => 'Buttons',
+			);
+			$params[] = array(
+				'type'       => 'dropdown',
+				'heading'    => 'Button ' . $n . ': emphasis',
+				'param_name' => $p . 'emphasis',
+				'value'      => array(
+					( 1 === $n ? 'Default (primary)' : 'Default (secondary)' ) => '',
+					'Primary: filled button'     => 'primary',
+					'Secondary: outline button'  => 'secondary',
+					'Tertiary: text link'        => 'tertiary',
+				),
+				'group'      => 'Buttons',
+			);
+			$params[] = array(
+				'type'       => 'dropdown',
+				'heading'    => 'Button ' . $n . ': opens in',
+				'param_name' => $p . 'open',
+				'value'      => array(
+					'Same tab'             => 'same',
+					'New tab'              => 'new-tab',
+					'Church Center pop-up' => 'modal',
+				),
+				'group'      => 'Buttons',
+			);
+		}
+		$params[] = array(
+			'type'        => 'dropdown',
+			'heading'     => 'Overlay',
+			'param_name'  => 'overlay',
+			'value'       => array(
+				'70% (default)'          => '',
+				'60% (dark media only)'  => '60',
+				'80%'                    => '80',
+				'90%'                    => '90',
+			),
+			'description' => 'The dark layer over the picture that keeps the white text readable. Check the brightest frame of a video.',
+			'group'       => 'Look',
+		);
+		$params[] = array(
+			'type'       => 'dropdown',
+			'heading'    => 'Height',
+			'param_name' => 'height',
+			'value'      => array(
+				'Default (medium, about 470px on desktop)' => '',
+				'Small' => 'sm',
+				'Large' => 'lg',
+			),
+			'group'      => 'Look',
+		);
+		$params[] = array(
+			'type'        => 'dropdown',
+			'heading'     => 'Focal point',
+			'param_name'  => 'focus',
+			'value'       => array(
+				'Center (default)' => '',
+				'Top'          => 'top',
+				'Bottom'       => 'bottom',
+				'Left'         => 'left',
+				'Right'        => 'right',
+				'Top left'     => 'top-left',
+				'Top right'    => 'top-right',
+				'Bottom left'  => 'bottom-left',
+				'Bottom right' => 'bottom-right',
+			),
+			'description' => 'The part of the picture that stays in view when it is cropped.',
+			'group'       => 'Look',
+		);
+		$params[] = array(
+			'type'        => 'dropdown',
+			'heading'     => 'Video on phones and tablets',
+			'param_name'  => 'devices',
+			'value'       => array(
+				'Poster only on phones and tablets (default)' => '',
+				'Play video on phones and tablets'            => 'yes',
+			),
+			'description' => 'Playing video on a phone uses mobile data. Keep the file under 5 MB if you turn it on.',
+			'group'       => 'Look',
+		);
+		$params[] = array(
+			'type'        => 'textfield',
+			'heading'     => 'Extra CSS class',
+			'param_name'  => 'class',
+			'group'       => 'Look',
+		);
+
+		return array(
+			'name'        => 'AGM Hero',
+			'base'        => 'agm_hero',
+			'category'    => 'AGM Components',
+			'description' => 'Full-width band with a background image or video, a heading and buttons',
+			'params'      => $params,
+		);
+	} );
+} );
+
+/**
+ * Markup of the "agm_media" param: a file name, Choose and Remove buttons and a hidden field holding the attachment ID.
+ */
+function agm_vc_media_param( $settings, $value ) {
+	$id   = absint( $value );
+	$name = 'None';
+	if ( $id ) {
+		$file = get_attached_file( $id );
+		if ( $file ) {
+			$name = basename( $file );
+		}
+	}
+	$param = isset( $settings['param_name'] ) ? $settings['param_name'] : '';
+	$type  = isset( $settings['type'] ) ? $settings['type'] : 'agm_media';
+	return '<div class="agm-vc-media" data-library="' . esc_attr( isset( $settings['library'] ) ? $settings['library'] : 'video' ) . '">'
+		. '<input type="hidden" name="' . esc_attr( $param ) . '" class="wpb_vc_param_value ' . esc_attr( $param . ' ' . $type ) . '" value="' . ( $id ? esc_attr( (string) $id ) : '' ) . '" />'
+		. '<span class="agm-vc-media__name">' . esc_html( $name ) . '</span> '
+		. '<button type="button" class="button agm-vc-media__choose">Choose</button> '
+		. '<button type="button" class="button-link agm-vc-media__clear">Remove</button>'
+		. '</div>';
+}
+
+/**
+ * The media library script is needed on post edit screens (WPBakery backend editor) and in the front-end editor.
+ */
+add_action( 'admin_enqueue_scripts', function ( $hook ) {
+	if ( 'post.php' === $hook || 'post-new.php' === $hook ) {
+		wp_enqueue_media();
+	}
+} );
+add_action( 'vc_frontend_editor_enqueue_js_css', 'wp_enqueue_media' );
