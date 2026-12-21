@@ -15,7 +15,9 @@ number, address or service time once and it updates everywhere it appears.
   social profile links, groups of these, card grids, ministry and people cards, sermon players,
   and previous / next navigation.
 - **Pages for records:** every ministry, team, person and sermon has its own page, and every sermon
-  series has a page of its own. They work with any theme.
+  series has a page of its own. A page for any other type registered in the type registry
+  (see Developer hooks) comes with it, with shared categories, a filter and previous / next links.
+  They work with any theme.
 - **Sermon import:** creates sermon records from a YouTube playlist (optional, off until you turn it on).
 - **Editor pickers:** components can be added without typing shortcodes:
   - **WPBakery:** Add Element > AGM Components, including **AGM Group** and **AGM Cards** containers,
@@ -64,6 +66,7 @@ To update, upload the new zip the same way and choose **Replace current with upl
 | People        | AGM People records                                                      |
 | Sermons       | AGM Sermons records                                                     |
 | Series        | the sermon series (a taxonomy of sermons)                               |
+| Categories    | the shared categories (a taxonomy for ministries, people and other record types) |
 | Settings      | the AGM Settings page (contact details, back links, sermon import)      |
 | Sermon import | check the YouTube playlist, upload a CSV, see the log, restore discards |
 | Where Used    | the Where Used report                                                   |
@@ -79,11 +82,12 @@ underscores still finds its record. Fields marked * are required.
 | `agm_links`      | Destination URL\*, Default Label\*, Social network                                      |
 | `agm_locations`  | Street Address\*, Address Line 2, City\*, State\*, Postal Code\*, Country\* (default US), Directions URL, Parking Information, Accessibility Information |
 | `agm_gatherings` | Day\*, Start Time\*, End Time, Location (an AGM Location), Online Link (an AGM Link), Summary, Attendance Mode\* (online, hybrid, in person) |
-| `agm_ministries` | Type\* (ministry or serving team, default ministry), Audience (any of all, women, men, youth, kids, families), Summary (160 characters at most), Description, Gathering (an AGM Gathering), Contact (an email address or phone number), Sign-up link (an AGM Link), Sign-up button label, Leaders (AGM People, several), Sort order. The featured image is the card and page picture. |
-| `agm_people`     | Role, Bio, Highlights (one per line, plain text), Group (any of pastor, staff, leader, member), Show on the website (off by default), Sort order, and Consent recorded on (administrators only). The featured image is the photo. |
+| `agm_ministries` | Type\* (ministry or serving team, default ministry), Audience (any of all, women, men, youth, kids, families), Subtitle, Summary (160 characters at most), Description, Highlights, Video URL, Gathering (an AGM Gathering), Contact (an email address or phone number), Sign-up link (an AGM Link), Sign-up button label, Leaders (AGM People, several), Show on the website (on by default), Sort order. The featured image is the card and page picture. |
+| `agm_people`     | Role, Subtitle, Summary (160 characters at most), Body, Highlights (one per line, plain text), Video URL, Group (any of pastor, staff, leader, member), Show on the website (off by default), Sort order, and Consent recorded on (administrators only). The featured image is the photo. |
 | `agm_sermons`    | Service date, YouTube video ID (11 characters), Sermon start (`h:mm:ss`, `mm:ss` or seconds), Preacher (an AGM Person), Preacher (name), Scripture, Audio URL, Notes, and Thumbnail URL (filled by the import). The featured image is the poster. |
 | `agm_series`     | The sermon series, a taxonomy of sermons. Artwork, Start date and End date, plus the standard name and description. |
-| `agm_settings`   | Legal Name, Main Phone, Fax, Public Email, Mailing Address Line 1 and 2, Mailing City, Mailing State, Mailing Postal Code, Back links (pages for ministries, serving teams, people and sermons), YouTube playlist ID, Check the playlist automatically, Status of imported sermons |
+| `agm_category`   | Categories: the shared taxonomy of the record types (attached to ministries and people; more types can use it). Sort order, plus the standard name and description. No public pages. |
+| `agm_settings`   | Legal Name, Main Phone, Fax, Public Email, Mailing Address Line 1 and 2, Mailing City, Mailing State, Mailing Postal Code, Back links (one page per record type: ministries, serving teams, people, sermons, and any type added to the registry), YouTube playlist ID, Check the playlist automatically, Status of imported sermons |
 
 Notes on the newer types:
 
@@ -92,16 +96,38 @@ Notes on the newer types:
   in sync. The Contact field is shown whenever it is filled in. The Sign-up button label replaces
   "Join the Team" (serving teams) or "Learn More" (ministries).
 - **People** are private by default. A person appears on the website only when **Show on the
-  website** is on and the record is published. Anyone else is left out of every list, card, link,
+  website** (the `visibility` field; it was `show_on_site`, and Bio is now Body) is on and the
+  record is published. Anyone else is left out of every list, card, link,
   previous / next bar, search result, REST response (for people who cannot edit) and sitemap, and
   their page returns "not found" (the preview of a draft still works for editors). Consent
   recorded on is for the office's own records and is never output anywhere.
 - **Sermons** show the preacher from the person record when that person is shown on the website,
   and otherwise the Preacher (name) text.
-- Description, Bio and Notes are rich text and may contain shortcodes.
+- Description, Body and Notes are rich text and may contain shortcodes.
 - The **Back links** in AGM Settings choose the page each previous / next bar returns to. When one
   is empty the plugin looks for the page at `/ministries/`, `/serve/`, `/leadership/` and
   `/sermons/`.
+
+#### Shared fields
+
+Every record type that opts in uses the same field names for the same meaning:
+
+| Field        | Type                           | Meaning                                                              |
+|--------------|--------------------------------|----------------------------------------------------------------------|
+| title        | core                           | Name of the record                                                   |
+| `subtitle`   | text, 120 characters at most   | One line under the title, on cards and on the page                   |
+| `summary`    | text, 160 characters at most   | Card text                                                            |
+| `body`       | rich text                      | The text of the record's own page                                    |
+| featured image | core                         | The card and page picture                                            |
+| `media_url`  | URL                            | A YouTube or Vimeo address (shown as a video on the page)            |
+| `highlights` | text, one item per line        | Shown as a list                                                      |
+| `visibility` | yes / no                       | "Show on the website". Off: no page (not found), and left out of lists, search, REST and the sitemap |
+| `sort_order` | number                         | Manual order; ties by title                                          |
+
+Visibility defaults to **off for people** (consent) and **on for ministries** and other types;
+a ministry saved before the field existed counts as shown. Ministries keep `description` as their
+body field (the type registry maps it). Types keep their own extra fields (ministries: gathering,
+sign-up link, audience, leaders; people: role, group, consent date).
 
 The definitions are in `includes/schema.php`. To change a content type or its fields, edit that
 file and release a new version.
@@ -260,11 +286,13 @@ shown without the link. In WPBakery use **AGM Cards** and put **AGM Card** eleme
 #### Cards from records
 
 `source` fills the grid from records. The sources below use the media style, so put them on a light band.
+`ministries` and `people` are built in; a type added to the registry (see Developer hooks) brings its own source name.
 
 ```
 [agm_cards source="ministries" type="ministry" audience="women,youth" limit="6" filter="audience"]
 [agm_cards source="ministries" type="team" limit="3"]
 [agm_cards source="people" group="pastor,staff"]
+[agm_cards source="people" filter="category" button="Meet them"]
 [agm_cards source="sermons" series="series-slug" limit="6" order="desc"]
 [agm_cards source="series" limit="4"]
 ```
@@ -277,12 +305,24 @@ shown without the link. In WPBakery use **AGM Cards** and put **AGM Card** eleme
 | `series`     | `limit`. Series that have published sermons, newest first.                                                               |
 
 `style`, `size`, `rounded` and `class` work with every source and replace the source's defaults.
-Cards for ministries and people link to their own page with a **Learn More** button.
+Cards for ministries, people and other registered types show the image, title, Subtitle and Summary,
+and link to their own page with a **Learn More** button.
 
-`filter="audience"` adds a row of buttons (All, then each audience in use) above a ministries
-grid. A button shows only the ministries for that audience; a ministry whose audience includes
-**All** shows under every button. The buttons and the "N ministries shown" status line appear only
-when JavaScript runs, so without it every card stays visible.
+These options work for every record source (`ministries`, `people` and added types):
+
+| Option     | Values                                                                                                                       |
+|------------|------------------------------------------------------------------------------------------------------------------------------|
+| `category` | One or more category slugs, separated by commas. Keeps records in at least one of them (types that use categories).        |
+| `button`   | The button label on every card (default: Learn More).                                                                         |
+| `filter`   | `category` (any type with categories), `audience` (ministries) or `group` (people). More facets can be added with the `agm_card_facets` filter. |
+
+`filter` adds a row of buttons (All, then each value in use) above the grid. A button shows only the
+records for that value. The buttons for `category` are in the categories' Sort order, for `group` in
+the order pastor, staff, leader, member, and for `audience` in the order the audiences first appear
+on the cards; a ministry whose audience includes **All** shows under every button. The status line
+reads "N ministries shown", "N teams shown" (with `type="team"`), "N people shown", or the type's own
+plural. The buttons and the status line appear only when JavaScript runs, so without it every card
+stays visible. Records that are not shown on the website are not in the grid or the counts.
 
 ### `[agm_ministry]` and `[agm_person]`: one card
 
@@ -308,8 +348,9 @@ The bar that links to the previous record, back to the list page and to the next
 Youth", "Back to Ministries", "Next: Vessels of Honor". It takes no options and shows the bar of
 the page being viewed, so it renders on the page of a ministry, serving team, person or sermon and
 nothing anywhere else. Those pages already start with the bar; use the shortcode to place it again,
-for example at the end of a long description. Ministries and teams are separate sequences, people
-are in their list order (only those shown on the website), sermons follow their series by service
+for example at the end of a long description. For ministries, people and other registered types the
+order is: the same first category (the one with the lowest Sort order), then Sort order, then title;
+records that are not shown are skipped. Ministries and teams are separate sequences. Sermons follow their series by service
 date (or all sermons when they have no series). There is no wrap-around: at the ends the slot stays
 empty and **Back** stays centred. In WPBakery use **AGM Previous / Next**.
 
@@ -428,24 +469,36 @@ always wins over a record with the same slug, and a record cannot be given a slu
 has.
 
 The pages are added through the page content, so they work with any theme and show the theme's own
-title and layout:
+title and layout. Ministries, teams, people and every type added to the registry share one layout,
+and each part is left out when it is empty:
 
-- **Ministry or team:** previous / back / next bar, picture, type, meeting time, leaders (only people shown
-  on the website), contact, description and sign-up button.
-- **Person:** the bar, photo, role, highlights, bio and the ministries they lead.
+1. the header (under Osmosis): the first category, else the type's own field (a person's role), else the type's name, then the title
+2. the previous / back / next bar
+3. the video from Video URL (YouTube or Vimeo), else the picture
+4. the Subtitle, the Highlights list and the Body
+5. the type's own details:
+   - **Ministry or team:** meeting time, leaders (only people shown on the website), contact and sign-up button.
+   - **Person:** role (when the header does not already show it) and the ministries they lead.
+
+The video is a poster with a play button. Nothing is requested from YouTube or Vimeo until a visitor
+presses play (YouTube then loads from `youtube-nocookie.com`, Vimeo with `dnt=1`); the poster is the
+record's featured image, or its title on a plain panel. Without JavaScript the poster is a link to the video.
+
+Sermons and the series page have their own layout:
+
 - **Sermon:** the bar, player, details and notes. The bar follows the series by service date; a sermon
   with no series goes through all sermons.
 - **Series:** artwork, description and its sermons, oldest first.
 
 The bar's **Back** button goes to the page chosen in AGM Settings (Back link: ministries, serving
-teams, people, sermons), and for a sermon in a series to the series page.
+teams, people, sermons, and one for each added type), and for a sermon in a series to the series page.
 
 Under the Osmosis theme these pages use the theme's page template, so they have no post
 author, date or comments. Change the list of types with the `agm_osmosis_page_template_types` filter.
 The plugin shows its own picture on these pages only under Osmosis, because other themes show the
 featured image themselves (filter `agm_record_show_image`).
 Under Osmosis the theme's tall title bar is replaced by a compact navy header with a small line above
-the title (Ministries, Serving Teams, People, or the sermon's series), and the picture is at most
+the title (the first category, a person's role, Ministries, Serving Teams, People, or the sermon's series), and the picture is at most
 720px wide (16:9). Other themes keep their own title (filter `agm_record_header`).
 
 Rewrite rules are rebuilt automatically once after the plugin is installed or updated.
@@ -507,9 +560,11 @@ Filters for changing how the plugin behaves. Put the code in a child theme or a 
 | `agm_dark_surface_selectors`        | `( array $selectors )`: CSS selectors of dark surfaces (default `.agm-on-dark`, `.agm-band-dark`, and `#grve-footer` under Osmosis). |
 | `agm_cards_source`                  | `( null $cards, string $source, array $atts )`: return an array of cards for `source="<name>"`, an empty array for "nothing to show", or leave `null` for an unknown source. `$atts` are the shortcode's own attributes. |
 | `agm_cards_defaults`                | `( array $defaults, string $source, array $atts )`: return `style`, `size` or `rounded` defaults for a source. They apply only to attributes the shortcode leaves out. |
-| `agm_cards_output`                  | `( string $html, array $cards, array $atts )`: the finished grid; wrap or extend it (the audience filter does).  |
+| `agm_cards_output`                  | `( string $html, array $cards, array $atts )`: the finished grid; wrap or extend it (the card filter does).     |
+| `agm_record_types`                  | `( array $types )`: the record type registry, post type => entry (see below).                                    |
+| `agm_card_facets`                   | `( array $facets )`: the ways a grid can be filtered, key => facet (see below).                                  |
 | `agm_nav_context`                   | `( null $args, WP_Post $post )`: return the arguments of `agm_render_nav()` (`label`, `prev`, `next`, `back`, each a link as `array( 'url' => '/path/', 'title' => 'Name' )`) for a post, or `null`. |
-| `agm_osmosis_page_template_types`   | `( array $post_types )`: record types that use the Osmosis page template (default ministries, people, sermons). |
+| `agm_osmosis_page_template_types`   | `( array $post_types )`: record types that use the Osmosis page template (default: every registered type). |
 | `agm_record_show_image`             | `( bool $show, int $post_id )`: whether a record's page adds its featured image (default: only under Osmosis).  |
 | `agm_record_header`                 | `( bool $show, WP_Post $post )`: whether a record's page has the compact header instead of the theme title (default: only under Osmosis). |
 | `agm_card_body_shortcodes`          | `( array $tags )`: shortcodes that may render inside `[agm_card]` text.                                          |
@@ -532,6 +587,65 @@ add_filter( 'agm_cards_source', function ( $cards, $source, $atts ) {
 		array( 'title' => 'Easter Sunday', 'url' => '/easter/', 'button' => 'Learn More' ),
 	);
 }, 10, 3 );
+```
+
+#### Record types: `agm_record_types`
+
+One entry per content type that gets cards, a filter, a page and previous / next links. A new kind of
+content is a Pods type plus one entry here; nothing else is needed. Add it before `init`
+(a plugin or a theme's `functions.php`). Keys that are left out take the defaults.
+
+| Key                  | Meaning (default)                                                                                           |
+|----------------------|-------------------------------------------------------------------------------------------------------------|
+| `source`             | The `[agm_cards source="..."]` name (the post type without a leading `agm_`)                                |
+| `label`              | Plural name: page kicker fallback, nav label, Back link setting (the post type's name)                     |
+| `singular`, `plural` | Lowercase, for the filter's "3 people shown" (`item`, `items`)                                              |
+| `category`           | `true` to use the shared categories (`false`)                                                               |
+| `kicker_field`       | Meta key shown above the title when the record has no category (none)                                       |
+| `fields`             | Vocabulary name => meta key, where they differ (for example `array( 'body' => 'description' )`; `post_content` allowed for the body) |
+| `visibility_default` | `true` shown unless switched off, `false` hidden until switched on, `null` no visibility rule (`true`)      |
+| `card`               | `style` (`media`), `size` (`default`), `image_style` (`photo`), `subtitle` (meta keys tried in order), `button` (`Learn More`) |
+| `image_shape`        | `wide` or `square`, the picture on the page (`wide`)                                                        |
+| `details`            | A callable `( WP_Post $post, array $type, array $context )` returning the HTML of the page's details part (none) |
+| `subtypes`           | Optional: a meta field that splits the type into sequences with their own labels and Back link (ministries and serving teams) |
+| `back_setting`, `back_fallback` | The AGM Settings field `nav_back_<name>` and the page path used when it is empty                    |
+| `generic`            | `false` for a type that has its own cards, page and navigation (sermons) (`true`)                           |
+
+```php
+add_filter( 'agm_record_types', function ( $types ) {
+	$types['agm_events'] = array(
+		'source'   => 'events',
+		'label'    => 'Events',
+		'singular' => 'event',
+		'plural'   => 'events',
+		'category' => true,
+	);
+	return $types;
+} );
+```
+
+`[agm_cards source="events" filter="category"]`, the page at the type's own address and the previous /
+next links then work. The type's Pods fields use the shared names above.
+
+#### Filter facets: `agm_card_facets`
+
+A facet is one way to sort records into filter buttons. Each entry is `key => array(...)` with
+`label` (lowercase noun for "Filter by ..."), `applies` (a callable `( array $type ): bool`), `values`
+(a callable `( int $post_id, array $type ): array` giving the record's values as slugs), `choices`
+(a callable `( array $type ): array` giving every value => label, in button order) and `wildcard`
+(a value that matches every button, or an empty string). `category`, `audience` and `group` are built in.
+
+```php
+add_filter( 'agm_card_facets', function ( $facets ) {
+	$facets['venue'] = array(
+		'label'    => 'venue',
+		'applies'  => function ( $type ) { return 'agm_events' === $type['post_type']; },
+		'values'   => function ( $id, $type ) { return array( sanitize_key( get_post_meta( $id, 'venue', true ) ) ); },
+		'choices'  => function ( $type ) { return array( 'main' => 'Main hall', 'annex' => 'Annex' ); },
+		'wildcard' => '',
+	);
+	return $facets;
+} );
 ```
 
 `agm_render_card()`, `agm_render_cards_grid()`, `agm_render_nav()`, `agm_link_target()` and
