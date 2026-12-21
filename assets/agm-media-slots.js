@@ -90,6 +90,14 @@
 				this._agmSlot = slot;
 				this._agmNone = '';
 				library.props.set( { agm_slot: slot, agm_all: '' } );
+				// Changing the query empties the library for a moment, which makes WordPress open on the
+				// Upload tab: go to the library as soon as the filtered images arrive.
+				var frame = this;
+				library.once( 'add reset', function () {
+					if ( library.length && frame.content && 'upload' === frame.content.mode() && frame.router && frame.router.get() && frame.router.get().get( 'browse' ) ) {
+						frame.content.mode( 'browse' );
+					}
+				} );
 			} else {
 				this._agmSlot = '';
 				this._agmNone = slot || '';
