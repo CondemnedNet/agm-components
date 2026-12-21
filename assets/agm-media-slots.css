@@ -1,0 +1,26 @@
+/* Asset roles: guidance on the attachment and the slot toggle in the media modal (admin only). */
+.agm-asset-guidance p {
+	margin: 0 0 4px;
+}
+.agm-asset-notice {
+	border-left: 4px solid #dba617;
+	padding: 2px 8px;
+	background: #fcf9e8;
+	font-size: 12px;
+}
+.agm-media-slot {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 12px;
+	margin: 0 8px;
+	font-size: 12px;
+	line-height: 2;
+	vertical-align: middle;
+}
+.agm-media-slot label {
+	white-space: nowrap;
+}
+.agm-media-slot input[type="checkbox"] {
+	margin: 0 4px 0 0;
+}

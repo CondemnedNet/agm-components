@@ -418,18 +418,27 @@ function agm_render_card( array $card, array $ctx ) {
 function agm_cards_image_html( $card, $image_style ) {
 	$id = absint( $card['image_id'] );
 	if ( $id ) {
-		if ( 'photo' === $image_style ) {
-			$sizes = wp_get_registered_image_subsizes();
-			$size  = isset( $sizes['grve-image-small-rect-horizontal'] ) ? 'grve-image-small-rect-horizontal' : 'medium_large';
-		} else {
-			$size = 'medium';
-		}
-		return wp_get_attachment_image( $id, $size, false, array(
+		$attr = array(
 			'alt'      => '',
 			'loading'  => 'lazy',
 			'class'    => 'agm-card__img',
 			'decoding' => 'async',
-		) );
+		);
+		$has_sizes = function_exists( 'agm_asset_image_size' );
+		if ( 'photo' === $image_style ) {
+			$sizes = wp_get_registered_image_subsizes();
+			$size  = isset( $sizes['grve-image-small-rect-horizontal'] ) ? 'grve-image-small-rect-horizontal' : 'medium_large';
+			if ( $has_sizes ) {
+				$size          = agm_asset_image_size( $id, 'card_photo', $size );
+				$attr['sizes'] = '(max-width: 600px) 92vw, 360px';
+			}
+		} elseif ( 'square' === $image_style && $has_sizes ) {
+			$size          = agm_asset_image_size( $id, 'person_photo', 'medium' );
+			$attr['sizes'] = '(max-width: 600px) 92vw, 360px';
+		} else {
+			$size = 'medium';
+		}
+		return wp_get_attachment_image( $id, $size, false, $attr );
 	}
 	$src = '' !== trim( (string) $card['image_url'] ) ? esc_url( $card['image_url'] ) : '';
 	if ( '' !== $src ) {

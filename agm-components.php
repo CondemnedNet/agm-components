@@ -32,6 +32,7 @@ function agm_pod_name( $kind ) {
 		'sermon'    => 'agm_sermons',
 		'series'    => 'agm_series', // Taxonomy of sermons; agm_get_record() does not apply to it.
 		'category'  => 'agm_category', // Shared taxonomy of the record types (includes/records.php); not a record.
+		'asset_role' => 'agm_asset_role', // Taxonomy of media items (includes/asset-roles.php); not a record.
 	);
 	return isset( $map[ $kind ] ) ? $map[ $kind ] : '';
 }
@@ -50,6 +51,9 @@ require_once AGM_COMPONENTS_DIR . 'includes/theme-osmosis.php';
 require_once AGM_COMPONENTS_DIR . 'includes/wpbakery.php';
 require_once AGM_COMPONENTS_DIR . 'includes/picker.php';
 require_once AGM_COMPONENTS_DIR . 'includes/usage.php';
+require_once AGM_COMPONENTS_DIR . 'includes/asset-roles.php';
+require_once AGM_COMPONENTS_DIR . 'includes/image-sizes.php';
+require_once AGM_COMPONENTS_DIR . 'includes/asset-report.php';
 require_once AGM_COMPONENTS_DIR . 'includes/admin-menu.php';
 
 require_once AGM_COMPONENTS_DIR . 'includes/content-types.php';

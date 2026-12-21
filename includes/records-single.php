@@ -124,7 +124,14 @@ function agm_record_image( $post_id, $shape ) {
 	if ( ! apply_filters( 'agm_record_show_image', $show, $post_id ) || ! has_post_thumbnail( $post_id ) ) {
 		return '';
 	}
-	$img = get_the_post_thumbnail( $post_id, 'large', array( 'class' => 'agm-record__image' ) );
+	$thumb_id = (int) get_post_thumbnail_id( $post_id );
+	$type     = agm_record_type( get_post_type( $post_id ) );
+	$slot     = ( $type && ! empty( $type['image_slot'] ) ) ? $type['image_slot'] : ( 'square' === $shape ? 'person_photo' : 'record_photo' );
+	$size     = function_exists( 'agm_asset_image_size' ) ? agm_asset_image_size( $thumb_id, $slot, 'large' ) : 'large';
+	$img      = get_the_post_thumbnail( $post_id, $size, array(
+		'class' => 'agm-record__image',
+		'sizes' => 'square' === $shape ? '(max-width: 360px) 100vw, 320px' : '(max-width: 760px) 100vw, 720px',
+	) );
 	return '' === $img ? '' : '<div class="agm-record__media agm-record__media--' . esc_attr( $shape ) . '">' . $img . '</div>';
 }
 

@@ -100,3 +100,17 @@ add_filter( 'get_post_metadata', function ( $value, $object_id, $meta_key ) {
 	}
 	return agm_record_header_enabled( get_post( $object_id ) ) ? array( 'yes' ) : $value;
 }, 10, 3 );
+
+/**
+ * Image sizes the Osmosis theme registers (names start with "grve-"), for the Image sizes page.
+ * The pruning itself (includes/image-sizes.php) works under any theme; only the naming is here.
+ */
+function agm_theme_image_sizes() {
+	$names = array_keys( wp_get_registered_image_subsizes() );
+	$theme = ( function_exists( 'agm_is_osmosis_theme' ) && agm_is_osmosis_theme() )
+		? array_values( array_filter( $names, function ( $name ) {
+			return 0 === strpos( $name, 'grve-' );
+		} ) )
+		: array();
+	return (array) apply_filters( 'agm_theme_image_sizes', $theme );
+}

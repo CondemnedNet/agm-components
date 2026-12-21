@@ -91,6 +91,7 @@ function agm_record_types_builtin() {
 				'button'      => 'Learn More',
 			),
 			'image_shape'        => 'square',
+			'image_slot'         => 'person_photo',
 			'details'            => 'agm_person_details',
 			'back_setting'       => 'people',
 			'back_fallback'      => 'leadership',
@@ -134,6 +135,7 @@ function agm_record_type_defaults( $post_type ) {
 			'button'      => 'Learn More',
 		),
 		'image_shape'        => 'wide',
+		'image_slot'         => 'record_photo', // Asset slot of the featured image picker (includes/asset-roles.php).
 		'details'            => null,
 		'subtypes'           => null,
 		'back_setting'       => $source,

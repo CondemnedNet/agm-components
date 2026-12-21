@@ -554,6 +554,7 @@ function agm_usage_render_page() {
 		? '<table class="widefat striped agm-usage"><thead><tr><th>Shortcode</th><th>Used in</th></tr></thead><tbody>' . $other . '</tbody></table>'
 		: '<p class="description">None used.</p>';
 	echo '<style>.agm-usage__places{margin:0}.agm-usage__places li{margin:0 0 2px}.agm-usage td{vertical-align:top}</style>';
+	do_action( 'agm_usage_report_after' );
 	echo '</div>';
 }
 

@@ -17,6 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *     Categories    (the shared categories of ministries, people and other record types, a taxonomy)
  *     Settings      (AGM Settings, made by Pods)
  *     Sermon import (includes/sermons-import.php)
+ *     Image sizes   (includes/image-sizes.php)
  *     Where Used    (includes/usage.php)
  *
  * Done with WordPress hooks, not Pods options, so it works the same whether a pod is defined in
@@ -130,6 +131,7 @@ add_action( 'admin_menu', function () {
 		agm_category_menu_slug(),
 		$slug,
 		'agm-sermon-import',
+		'agm-image-sizes',
 		'agm-where-used',
 	);
 	$items = array();

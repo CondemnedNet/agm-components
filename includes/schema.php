@@ -608,6 +608,36 @@ function agm_schema() {
 			),
 		),
 
+		agm_pod_name( 'asset_role' ) => array(
+			'type'               => 'taxonomy',
+			'label'              => 'Asset roles',
+			'label_singular'     => 'Asset role',
+			'menu_name'          => 'Asset roles',
+			'public'             => 0,
+			'publicly_queryable' => 0,
+			'show_ui'            => 1,
+			'show_in_menu'       => 1,
+			'show_in_nav_menus'  => 0,
+			'show_admin_column'  => 1,
+			'hierarchical'       => 0,
+			'rewrite'            => 0,
+			'rest_enable'        => 1,
+			'groups'             => array(
+				array(
+					'name'   => 'more_fields',
+					'label'  => 'Role details',
+					'fields' => array(
+						agm_schema_number( 'recommended_width', 'Recommended width (px)' ),
+						agm_schema_number( 'recommended_height', 'Recommended height (px)' ),
+						agm_schema_text( 'aspect_ratio', 'Aspect ratio', false, array( 'text_max_length' => 10, 'description' => 'Width:height, for example 16:9.' ) ),
+						agm_schema_number( 'max_file_kb', 'Largest file size (KB)' ),
+						agm_schema_choice_multi( 'slots', 'Slots', agm_asset_slots(), false, array( 'description' => 'The image pickers that offer images with this role.' ) ),
+						agm_schema_text( 'image_size', 'Image size', false, array( 'text_max_length' => 64, 'description' => 'Optional: the generated size components use for images with this role, for example agm-card. Leave empty for the slot\'s own size.' ) ),
+					),
+				),
+			),
+		),
+
 		'agm_settings'              => array(
 			'type'          => 'settings',
 			'storage'       => 'option',

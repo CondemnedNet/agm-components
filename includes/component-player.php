@@ -138,7 +138,7 @@ function agm_render_media_player( $url, $args = array() ) {
 
 	$picture = '';
 	if ( absint( $args['poster_id'] ) ) {
-		$picture = wp_get_attachment_image( absint( $args['poster_id'] ), 'large', false, array( 'alt' => '', 'class' => 'agm-player__img', 'loading' => 'lazy', 'decoding' => 'async' ) );
+		$picture = wp_get_attachment_image( absint( $args['poster_id'] ), function_exists( 'agm_asset_image_size' ) ? agm_asset_image_size( absint( $args['poster_id'] ), 'record_photo', 'large' ) : 'large', false, array( 'alt' => '', 'class' => 'agm-player__img', 'loading' => 'lazy', 'decoding' => 'async', 'sizes' => '(max-width: 760px) 100vw, 720px' ) );
 	}
 
 	$html  = '<div class="agm-player' . ( '' === $picture ? ' agm-player--text' : '' ) . '" data-provider="' . esc_attr( $video['provider'] ) . '" data-video="' . esc_attr( $video['id'] ) . '"';
