@@ -91,6 +91,14 @@
 	text-transform: none;
 }
 
+/* A card is a light surface: a tertiary button in it uses the body text color, not the text color around the card
+ * (white text on a white card inside a dark band). */
+.agm-card .agm-button.agm-button--tertiary,
+.agm-card .agm-button.agm-button--tertiary:hover,
+.agm-card .agm-button.agm-button--tertiary:focus {
+	color: var(--agm-color-text, #4b4d57);
+}
+
 /* Primary: filled. Aliases: --accent and the legacy .agm-link--button-primary/-accent/-secondary. */
 .agm-button--primary,
 .agm-button--accent,
