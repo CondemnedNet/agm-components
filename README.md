@@ -14,6 +14,8 @@ number, address or service time once and it updates everywhere it appears.
 - **Components:** shortcodes for links and buttons, addresses, gathering times, contact details,
   social profile links, groups of these, card grids, ministry and people cards, sermon players,
   and previous / next navigation.
+- **Hero band:** `[agm_hero]`, a full-width band with an image or self-hosted video background, a
+  heading, an intro and up to two buttons, with a pause control and reduced-motion handling.
 - **Pages for records:** every ministry, team, person and sermon has its own page, and every sermon
   series has a page of its own. They work with any theme.
 - **Sermon import:** creates sermon records from a YouTube playlist (optional, off until you turn it on).
@@ -288,6 +290,59 @@ grid. A button shows only the ministries for that audience; a ministry whose aud
 **All** shows under every button. The buttons and the "N ministries shown" status line appear only
 when JavaScript runs, so without it every card stays visible.
 
+### `[agm_hero]`: a band with an image or video background
+
+```
+[agm_hero image="2401" video="2405" video_webm="2406" heading="Welcome home"
+          button1_page="3508" button1_label="Plan your visit"
+          button2_link="giving-online" button2_label="Give" button2_open="modal"]
+Two short sentences of intro. Line breaks are kept.
+[/agm_hero]
+```
+
+| Option                  | Values                                                                                        |
+|-------------------------|-----------------------------------------------------------------------------------------------|
+| `image`                 | attachment ID of an image (required): the still background, and the poster when there is a video |
+| `video`                 | attachment ID of an MP4 from the media library (optional)                                     |
+| `video_webm`            | attachment ID of a WebM (optional second source, offered first; needs `video`)                |
+| `heading`               | plain text (required)                                                                         |
+| `heading_level`         | `auto` (default), `h1`, `h2`, `h3`                                                            |
+| text between the tags   | the intro: plain text, line breaks kept, other markup and shortcodes removed                  |
+| `button1_*`, `button2_*` | `_page` (post ID) or `_link` (`/path/` or the key of an AGM link; `_page` wins), `_label`, `_emphasis` (`primary`, `secondary`, `tertiary`; button 1 defaults to primary, button 2 to secondary), `_open` (`same`, `new-tab`, `modal`) |
+| `overlay`               | `60`, `70` (default), `80`, `90`: opacity of the dark layer, in percent                       |
+| `height`                | `sm`, `md` (default, about 470px at 1366px wide), `lg`                                        |
+| `focus`                 | `center` (default), `top`, `bottom`, `left`, `right`, `top-left`, `top-right`, `bottom-left`, `bottom-right`, or `"X% Y%"` (0 to 100) |
+| `devices`               | `no` (default) or `yes`: play the video on phones and tablets                                 |
+| `class`                 | extra CSS classes                                                                             |
+
+Nothing shows when the heading or the image is missing, or the image is not an image file. A video that
+is not an MP4 is dropped and the hero shows the image; a bad button is skipped. Editors see an HTML
+comment saying why. The buttons use the emphasis scale (see Emphasis below) on the dark overlay, so a
+secondary button has white text there.
+
+- **Heading level.** `auto` gives `h1` for the first hero on a page when the theme shows no page title
+  (Osmosis: the page's "Disable title" option), otherwise `h2`. Choose a level by the page outline, never
+  by size. Filter: `agm_hero_heading_level`.
+- **Overlay and contrast.** The overlay is a flat layer of `color-overlay-bg` (indigo). At the default 70%
+  white text keeps 5.5:1 even over a pure white frame; 60% gives 4.05:1 and is only for dark media.
+  The plugin can't see inside a video, so check the brightest frame.
+- **Video.** The page HTML never holds a video address in a `src`: the script adds the sources, and
+  nothing downloads until playback is allowed. With reduced motion, Save-Data or an earlier pause the
+  visitor sees the poster and a Play button. The pause is remembered across the site until they press
+  Play. On phones and tablets (width at or below `size-breakpoint-device`, 1023px, or a touch-only
+  screen) the poster is shown with no button, unless `devices="yes"`. Without JavaScript the poster is
+  shown. A video outside the screen is paused. The control is a real button whose name changes between
+  "Pause background video" and "Play background video".
+- **Media.** Image about 1920 x 720. Video: 10 to 20 seconds, under 5 MB, H.264 MP4 with no audio track and
+  `+faststart` (`ffmpeg -i in.mov -an -c:v libx264 -pix_fmt yuv420p -movflags +faststart out.mp4`), and
+  optionally a WebM. Videos must be in the media library; they are not embedded from other sites.
+- **Placement.** In WPBakery put AGM Hero in a row with **Section Type: Full Width Element** and no
+  padding. Existing theme-row video heroes are not replaced; swapping them is a content step.
+- **Editors.** AGM Hero is a WPBakery element, with a Choose button for the video files. It is not in the
+  editor picker or the block: the hero is a page-layout element.
+- **Asset roles.** With the asset roles feature, images with the Hero role come first in the image
+  picker, and the `agm-hero` image size is used when the image has it. Filter: `agm_hero_image_size`.
+
 ### `[agm_ministry]` and `[agm_person]`: one card
 
 ```
@@ -452,10 +507,12 @@ Colors, radii and spacing are CSS custom properties named `--agm-<token>` (for e
 [DTCG](https://tr.designtokens.org/format/) format:
 
 - **Base** (`tokens/base.json`): the palette and raw values, such as `color-indigo-900` (`#262262`),
-  `color-gold-400`, `color-navy-950`, `size-radius-md`, `space-md`.
+  `color-gold-400`, `color-navy-950`, `size-radius-md`, `size-breakpoint-device` (1023px, the widest
+  screen treated as a phone or tablet) and `space-md`.
 - **Semantic** (`tokens/semantic.json`): what components read, as references to base tokens. The action
   tokens are in the table below, plus `color-text`, `color-heading`, `color-border`, `color-muted` and
-  `color-surface-dark`. `tokens/semantic.dark.json` remaps them on dark surfaces.
+  `color-surface-dark`, and `color-overlay-bg` and `color-overlay-text` (the hero overlay and its text).
+  `tokens/semantic.dark.json` remaps them on dark surfaces.
 - **Aliases** (`tokens/aliases.json`): the 0.10 names, `color-primary`, `color-primary-hover`,
   `color-on-primary`, `color-secondary`, `color-on-secondary`, `color-accent`, `color-accent-hover`,
   `color-on-accent`, `color-brand-navy`, `font-family`, `radius`, `radius-button` and `radius-card`.
@@ -583,9 +640,11 @@ private ones) and widgets that use it. It also lists problems:
 - an `href="..."` that is not an internal path
 - two published links set to the same social network
 - `[agm_link variant="..."]` with an old style: it still works; the row says which `emphasis` to use
+- an `[agm_hero]` without a heading or image, or with a file of the wrong type in `image`, `video` or `video_webm`
 
 It also lists the pages and posts linked with `page="..."`, the internal paths linked with
-`href="..."`, and the other components in use (card grids by source, `[agm_nav]`,
+`href="..."` (hero buttons count, like card links), the media files used by `[agm_hero]` (background
+image and videos, under **Media used by components**), and the other components in use (card grids by source, `[agm_nav]`,
 `[agm_sermon latest="1"]`, contact, social and group). Ministries, people and sermons are
 tracked by the `key` of `[agm_ministry]`, `[agm_person]` and `[agm_sermon]`.
 
@@ -612,6 +671,8 @@ Filters for changing how the plugin behaves. Put the code in a child theme or a 
 | `agm_card_body_shortcodes`          | `( array $tags )`: shortcodes that may render inside `[agm_card]` text.                                          |
 | `agm_series_wrapper`                | `( array $wrapper )`: `array( opening HTML, closing HTML )` that the series page sits in.                       |
 | `agm_theme_content_tags`            | `( array $tags )`: Osmosis element shortcodes in which AGM shortcodes are rendered.                             |
+| `agm_hero_heading_level`            | `( string $level, string $requested )`: the heading tag of an `[agm_hero]` (`h1`, `h2` or `h3`).               |
+| `agm_hero_image_size`               | `( string|array $size, int $image_id )`: the image size used for a hero picture.                                |
 | `agm_social_links`                  | `( array $links )`: the social links before `[agm_social]` renders them.                                        |
 | `agm_load_church_center_modal`      | `( bool $load )`: return `false` to leave out the Church Center pop-up script.                                  |
 
@@ -643,8 +704,8 @@ agm-components.php     plugin header and constants; loads includes/
 includes/              one file per component, plus the content types, helpers, design tokens,
                        single pages, sermon import, WPBakery, pickers, Where Used and the admin menu
 templates/             the series page template
-assets/                front-end CSS and JS (cards filter, sermon player), the generated token stylesheet
-                       and the editor picker JS and CSS
+assets/                front-end CSS and JS (cards filter, sermon player, hero band and its video control),
+                       the generated token stylesheet and the editor picker JS and CSS
 tokens/                design token sources in DTCG JSON (not included in the zip)
 bin/build-tokens.php   generates assets/agm-tokens.css and includes/tokens-generated.php (not included in the zip)
 bin/build.sh           release build (not included in the zip)
