@@ -46,8 +46,10 @@ add_action( 'vc_before_init', function () {
 					'type'       => 'dropdown',
 					'heading'    => 'Size',
 					'param_name' => 'size',
-					'value'      => array( 'Default' => '', 'Small' => 'sm' ),
-					'dependency' => array( 'element' => 'emphasis', 'value' => array( 'primary', 'secondary' ) ),
+					'value'       => array( 'Default' => '', 'Small' => 'sm' ),
+					// No dependency on Emphasis: an older link has a variant and an empty emphasis, and a hidden
+					// field must not lose its size="sm" when the element is saved.
+					'description' => 'Buttons only (primary and secondary).',
 				),
 				array(
 					'type'        => 'dropdown',
