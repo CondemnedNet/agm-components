@@ -344,7 +344,7 @@ function agm_render_record_sidebar( $post, $type, $content_body, $classes ) {
 
 	// The featured image is shown once: not with a hero, and not when it is already the video's poster.
 	$top  = ( $hero || '' !== $video ) ? '' : agm_record_image( $post->ID, $type['image_shape'] );
-	$top .= agm_record_slot_highlights( $post, $type );
+	$top .= 'collapsible' === $type['highlights_display'] ? agm_record_slot_highlights_collapsible( $post, $type ) : agm_record_slot_highlights( $post, $type );
 
 	$main  = agm_record_header_enabled( $post ) ? '' : agm_record_slot_subtitle( $post, $type );
 	$main .= agm_record_gallery_html( $post, $type, $type['gallery_display'] );
@@ -395,6 +395,19 @@ function agm_record_slot_highlights( $post, $type ) {
 		$items .= '<li>' . esc_html( $line ) . '</li>';
 	}
 	return '' === $items ? '' : '<ul class="agm-record__list agm-record__highlights">' . $items . '</ul>';
+}
+
+/**
+ * The highlights as two copies, of which CSS shows one: an open list on wide record areas, a closed
+ * <details> bar on one-column ones. The hidden copy is out of the accessibility tree too (display: none).
+ */
+function agm_record_slot_highlights_collapsible( $post, $type ) {
+	$list = agm_record_slot_highlights( $post, $type );
+	if ( '' === $list ) {
+		return '';
+	}
+	return '<div class="agm-record__highlights-wide">' . $list . '</div>'
+		. '<details class="agm-record__highlights-toggle"><summary class="agm-record__highlights-summary">Highlights</summary>' . $list . '</details>';
 }
 
 function agm_record_slot_body( $post, $type, $content_body ) {
