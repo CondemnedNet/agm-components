@@ -347,3 +347,18 @@
 .agm-record__media--player { max-width: 720px; margin-left: auto; margin-right: auto; overflow: visible; }
 .agm-record__subtitle { margin: 0 0 var(--agm-space-md, 1rem); color: var(--agm-color-muted, #808080); font-size: 1.125em; font-weight: 600; }
 .agm-record__details > * { margin-bottom: var(--agm-space-md, 1rem); }
+
+/* ---------- Record hero and sidebar layout (#19) ---------- */
+.agm-record-hero { width: 100vw; max-width: none; margin-left: calc(50% - 50vw); margin-right: calc(50% - 50vw); margin-bottom: var(--agm-space-md, 1rem); }
+html:has(.agm-record-hero) { overflow-x: clip; }  /* 100vw includes a classic scrollbar */
+.agm-record-header__subtitle { margin: 0.25em 0 0; font-size: 1.125em; opacity: 0.9; } /* match the band's text colour */
+.agm-record--sidebar { container-type: inline-size; }
+.agm-record__layout { display: flex; flex-direction: column; }
+@container (min-width: 900px) {
+	.agm-record__layout { display: grid; grid-template-columns: minmax(240px, 290px) minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: clamp(32px, 4vw, 56px); align-items: start; }
+	.agm-record__aside--top { grid-column: 1; grid-row: 1; }
+	.agm-record__aside--bottom { grid-column: 1; grid-row: 2; }
+	.agm-record__main { grid-column: 2; grid-row: 1 / span 2; }
+	.agm-record__layout--single { display: block; }
+}
+.agm-record__aside .agm-record__media--square { max-width: 100%; margin-left: 0; margin-right: 0; }

@@ -8,15 +8,26 @@ if ( ! defined( 'ABSPATH' ) ) {
  * people and any type added to it (/ministries/<slug>/, /people/<slug>/, ...).
  *
  * The plugin adds the content itself through the_content, so it shows under any theme (the theme
- * only supplies the title and the surrounding page). One layout for every type, each part left out
- * when it is empty:
- *   1 header (under Osmosis): header line (the type's kicker field, such as a person's role, else the type's label; never the category) and title
- *   2 previous / back / next bar
- *   3 video (Video URL, plays on click), else the featured image
- *   4 subtitle, highlights, body
- *   5 details: kicker field when the header does not show it, category, then what is specific to the type
- *     (ministry: meeting time, leaders, contact, sign-up button; person: ministries they lead), from the
- *     type's details callable in the registry
+ * only supplies the title and the surrounding page). The type's 'layout' picks one of two layouts;
+ * in both, each part is left out when it is empty.
+ *
+ * Header (under Osmosis): header line (the type's kicker field, such as a person's role, else the type's
+ * label; never the category) and title. When the record has a usable hero image, the [agm_hero] band
+ * (title as h1, header line, subtitle) takes the header's place.
+ * Then the previous / back / next bar.
+ *
+ * 'stacked' (default): video (Video URL, plays on click), else the featured image; subtitle, highlights,
+ * body; photo gallery; details.
+ * 'sidebar': a narrow column (featured image and highlights, then details) beside a wide one (gallery,
+ * video, body). One column on narrow screens, in the order image, highlights, gallery, video, body,
+ * details. The subtitle sits in the header, or at the top of the wide column when there is no header.
+ *
+ * Details: kicker field when the header does not show it, category, then what is specific to the type
+ * (ministry: meeting time, leaders, contact, sign-up button; person: ministries they lead), from the
+ * type's details callable in the registry.
+ *
+ * The hero image and the featured image are separate: with a hero, the page shows no featured image
+ * (nor as the video's poster); the featured image stays the card picture.
  *
  * A record that is not set to show on the website does not exist for visitors: the page is a 404 and
  * the record is left out of search, lists, REST (for people who cannot edit) and the sitemaps
@@ -68,17 +79,94 @@ function agm_record_header( $post ) {
 	if ( ! agm_record_header_enabled( $post ) ) {
 		return '';
 	}
-	$type = agm_record_type( $post->post_type );
+	$type     = agm_record_type( $post->post_type );
+	$note     = '';
+	$subtitle = '';
 	if ( $type && $type['generic'] ) {
+		$hero = agm_record_hero_html( $post, $type );
+		if ( '' !== $hero ) {
+			return $hero;
+		}
+		$note   = agm_record_hero_note( $post, $type );
 		$kicker = agm_record_kicker( $post, $type );
 		$kicker = $kicker['text'];
+		if ( 'sidebar' === $type['layout'] ) {
+			$subtitle = agm_record_field( $post->ID, $type, 'subtitle' );
+		}
 	} else {
 		$series = function_exists( 'agm_sermon_series' ) ? agm_sermon_series( $post->ID ) : null;
 		$kicker = $series ? $series->name : 'Sermons';
 	}
-	return '<header class="agm-record-header"><p class="agm-record-header__kicker">' . esc_html( $kicker ) . '</p>'
-		. '<h1 class="agm-record-header__title">' . esc_html( get_the_title( $post ) ) . '</h1></header>';
+	return $note . '<header class="agm-record-header"><p class="agm-record-header__kicker">' . esc_html( $kicker ) . '</p>'
+		. '<h1 class="agm-record-header__title">' . esc_html( get_the_title( $post ) ) . '</h1>'
+		. ( '' !== $subtitle ? '<p class="agm-record-header__subtitle">' . esc_html( $subtitle ) . '</p>' : '' )
+		. '</header>';
 }
+
+/* ---------- Record hero ---------- */
+
+/**
+ * Attachment ID of the record's hero image when it is a usable image, else 0.
+ */
+function agm_record_hero_id( $post, $type ) {
+	static $cache = array();
+	if ( ! isset( $cache[ $post->ID ] ) ) {
+		$ids = agm_asset_field_ids( $post->ID, agm_record_meta_key( $type, 'hero_image' ) );
+		$id  = $ids ? $ids[0] : 0;
+		$cache[ $post->ID ] = ( $id && wp_attachment_is_image( $id ) && wp_get_attachment_image_src( $id, 'full' ) ) ? $id : 0;
+	}
+	return $cache[ $post->ID ];
+}
+
+/**
+ * Comment for editors when the hero image field holds an ID that is not a usable image (deleted), else ''.
+ */
+function agm_record_hero_note( $post, $type ) {
+	$ids = agm_asset_field_ids( $post->ID, agm_record_meta_key( $type, 'hero_image' ) );
+	if ( ! $ids || agm_record_hero_id( $post, $type ) ) {
+		return '';
+	}
+	return agm_missing( 'agm_record', 'hero image ' . $ids[0] . ' is not a usable image; showing the compact header' );
+}
+
+/**
+ * Whether the record page shows the hero in place of the compact header.
+ */
+function agm_record_hero_shown( $post, $type ) {
+	return agm_record_header_enabled( $post ) && agm_record_hero_id( $post, $type )
+		&& '' !== agm_cards_text( get_the_title( $post ) );
+}
+
+/**
+ * The hero band of a record page, or ''.
+ */
+function agm_record_hero_html( $post, $type ) {
+	if ( ! agm_record_hero_shown( $post, $type ) ) {
+		return '';
+	}
+	$kicker = agm_record_kicker( $post, $type );
+	return agm_hero_shortcode( array(
+		'image'         => agm_record_hero_id( $post, $type ),
+		'heading'       => get_the_title( $post ),
+		'heading_level' => 'h1',
+		'height'        => 'lg',
+		'focus'         => agm_record_field( $post->ID, $type, 'hero_focus' ),
+		'scrim'         => 'yes',
+		'kicker'        => $kicker['text'],
+		'class'         => 'agm-record-hero',
+	), agm_record_field( $post->ID, $type, 'subtitle' ) );
+}
+
+add_filter( 'body_class', function ( $classes ) {
+	if ( is_singular( agm_record_generic_post_types() ) ) {
+		$post = get_queried_object();
+		$type = $post instanceof WP_Post ? agm_record_type( $post->post_type ) : null;
+		if ( $type && agm_record_visible( $post->ID ) && agm_record_hero_shown( $post, $type ) ) {
+			$classes[] = 'agm-record-has-hero';
+		}
+	}
+	return $classes;
+} );
 
 /**
  * The header line of a record page and where it came from: array( 'text', 'source' => 'field' | 'label' ). The type's
@@ -200,13 +288,16 @@ function agm_render_record_single( $post, $type, $content_body = '' ) {
 	} elseif ( agm_pod_name( 'person' ) === $post->post_type ) {
 		$classes .= ' agm-record--person';
 	}
+	if ( 'sidebar' === $type['layout'] ) {
+		return agm_render_record_sidebar( $post, $type, $content_body, $classes . ' agm-record--sidebar' );
+	}
 	$html = '<div class="' . esc_attr( $classes ) . '">';
 
 	// 2: previous / back / next.
 	$html .= agm_nav_for_post( $post );
 
 	// 3: the video, else the picture.
-	$html .= agm_record_slot_media( $post, $type, true );
+	$html .= agm_record_slot_media( $post, $type, ! agm_record_hero_shown( $post, $type ) );
 
 	// 4: subtitle, highlights, body.
 	$html .= agm_record_slot_subtitle( $post, $type );
@@ -221,6 +312,38 @@ function agm_render_record_single( $post, $type, $content_body = '' ) {
 	return $html . '</div>';
 }
 
+/**
+ * The 'sidebar' layout. DOM order is the reading order of the one-column (phone) view; the CSS puts
+ * the two asides in the left column.
+ */
+function agm_render_record_sidebar( $post, $type, $content_body, $classes ) {
+	$hero = agm_record_hero_shown( $post, $type );
+
+	$top  = $hero ? '' : agm_record_image( $post->ID, $type['image_shape'] );
+	$top .= agm_record_slot_highlights( $post, $type );
+
+	$main  = agm_record_header_enabled( $post ) ? '' : agm_record_slot_subtitle( $post, $type );
+	$main .= agm_record_gallery_html( $post, $type );
+	$main .= agm_record_slot_media( $post, $type, false );
+	$main .= agm_record_slot_body( $post, $type, $content_body );
+
+	$bottom = agm_record_details( $post, $type );
+
+	$single = '' === $top && '' === $bottom;
+	$html   = '<div class="' . esc_attr( $classes ) . '">' . agm_nav_for_post( $post )
+		. '<div class="agm-record__layout' . ( $single ? ' agm-record__layout--single' : '' ) . '">';
+	if ( '' !== $top ) {
+		$html .= '<div class="agm-record__aside agm-record__aside--top">' . $top . '</div>';
+	}
+	if ( '' !== $main ) {
+		$html .= '<div class="agm-record__main">' . $main . '</div>';
+	}
+	if ( '' !== $bottom ) {
+		$html .= '<div class="agm-record__aside agm-record__aside--bottom">' . $bottom . '</div>';
+	}
+	return $html . '</div></div>';
+}
+
 /* ---------- Slots, shared by the layouts ---------- */
 
 /**
@@ -229,7 +352,7 @@ function agm_render_record_single( $post, $type, $content_body = '' ) {
 function agm_record_slot_media( $post, $type, $with_image ) {
 	$player = agm_render_media_player( agm_record_field( $post->ID, $type, 'media_url' ), array(
 		'title'     => get_the_title( $post ),
-		'poster_id' => (int) get_post_thumbnail_id( $post ),
+		'poster_id' => agm_record_hero_shown( $post, $type ) ? 0 : (int) get_post_thumbnail_id( $post ),
 	) );
 	if ( '' !== $player ) {
 		return '<div class="agm-record__media agm-record__media--player">' . $player . '</div>';
