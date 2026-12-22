@@ -10,7 +10,9 @@
  *     another field of the same element (for example the card's picture style).
  * That slot waits (3 seconds at most) until a library frame opens; the frame then queries with
  * agm_slot, and the server (includes/asset-roles.php) keeps only images whose role covers the slot.
- * Frames opened with no pending slot (Add Media, Pods file fields, other WPBakery params) are
+ *   - inside a Pods file field that maps to a slot (AGM_MEDIA_SLOTS.fields: field name => slot, for
+ *     the current post type): that slot.
+ * Frames opened with no pending slot (Add Media, other Pods file fields, other WPBakery params) are
  * untouched. A slot with no images shows every image and says why: never an empty picker.
  */
 ( function ( $ ) {
@@ -63,11 +65,26 @@
 			setPending( cfg.featured );
 			return;
 		}
-		var slot = slotForWpbakery( el );
+		var slot = slotForPodsField( el ) || slotForWpbakery( el );
 		if ( slot ) {
 			setPending( slot );
 		}
 	}, true );
+
+	// The slot of the Pods file field the click is in, if that field maps to one.
+	function slotForPodsField( target ) {
+		var fields = cfg.fields || {};
+		for ( var name in fields ) {
+			if ( ! Object.prototype.hasOwnProperty.call( fields, name ) ) {
+				continue;
+			}
+			var css = name.replace( /_/g, '-' );
+			if ( target.closest( '.pods-form-ui-row-name-' + css + ', [data-name-clean="pods-meta-' + css + '"]' ) ) {
+				return fields[ name ];
+			}
+		}
+		return null;
+	}
 
 	function format( text, a, b ) {
 		return text.replace( '%1$s', a ).replace( '%2$s', b ).replace( '%s', a );
@@ -114,7 +131,7 @@
 		events: { 'change input': 'toggle' },
 		initialize: function () {
 			var frame = this.options.controller;
-			this.listenTo( frame, 'agm:slot', this.render );
+			frame.on( 'agm:slot', this.render, this ); // Not listenTo: the frame's own on() breaks Backbone's clean-up.
 			this.listenTo( this.options.collection.props, 'change:agm_slot', this.render );
 		},
 		toggle: function ( e ) {

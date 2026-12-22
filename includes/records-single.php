@@ -232,6 +232,8 @@ function agm_render_record_single( $post, $type, $content_body = '' ) {
 	if ( '' !== trim( (string) $body ) ) {
 		$html .= '<div class="agm-record__body">' . $body . '</div>';
 	}
+	// 4b: photo gallery (includes/component-gallery.php), directly after the body.
+	$html .= agm_record_gallery_html( $post, $type );
 
 	// 5: details (agm_record_details()).
 	$html .= agm_record_details( $post, $type );

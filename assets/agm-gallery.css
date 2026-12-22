@@ -1,0 +1,165 @@
+/*
+ * AGM photo gallery (includes/component-gallery.php).
+ * Justified rows: each item grows and takes its basis in proportion to the photo's ratio (--agm-gallery-r),
+ * so the photos of one row share a height and none is cropped.
+ */
+.agm-gallery {
+	--agm-gallery-row: 220px;
+	--agm-gallery-gap: var(--agm-space-sm, 0.5rem);
+	margin: 0 0 var(--agm-space-lg, 1.5rem);
+}
+.agm-gallery__list {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--agm-gallery-gap);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+/* The last row keeps its natural widths. */
+.agm-gallery__list::after {
+	content: "";
+	flex-grow: 999999;
+}
+.agm-gallery__item {
+	flex-grow: var(--agm-gallery-r, 1);
+	flex-basis: calc(var(--agm-gallery-r, 1) * var(--agm-gallery-row));
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+}
+.agm-gallery__figure {
+	margin: 0;
+}
+.agm-gallery__link {
+	display: block;
+	border-radius: var(--agm-radius-card, 6px);
+}
+.agm-gallery__img {
+	display: block;
+	width: 100%;
+	height: auto;
+	/* Keeps the space before a lazy image has loaded. */
+	aspect-ratio: var(--agm-gallery-r, auto);
+	object-fit: contain;
+	border-radius: inherit;
+}
+.agm-gallery__link:focus-visible {
+	outline: 3px solid var(--agm-color-primary, #262262);
+	outline-offset: 2px;
+}
+.agm-gallery__caption {
+	margin-top: var(--agm-space-xs, 0.25rem);
+	font-size: 0.875em;
+	color: var(--agm-color-muted, #808080);
+	overflow-wrap: anywhere;
+}
+.agm-gallery--single .agm-gallery__item {
+	flex-grow: 0;
+	flex-basis: min(100%, calc(var(--agm-gallery-r, 1) * 480px));
+}
+@media (max-width: 600px) {
+	.agm-gallery {
+		--agm-gallery-row: 140px;
+	}
+}
+
+/* ---------- Lightbox ---------- */
+
+.agm-lightbox {
+	box-sizing: border-box;
+	width: 100%;
+	height: 100%;
+	max-width: none;
+	max-height: none;
+	margin: 0;
+	padding: 4rem 1rem 1rem;
+	border: 0;
+	background: rgba(0, 0, 0, 0.92);
+	color: #fff;
+	text-align: center;
+}
+.agm-lightbox[open] {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+}
+.agm-lightbox::backdrop {
+	background: rgba(0, 0, 0, 0.92);
+}
+.agm-lightbox__figure {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	max-width: 100%;
+	margin: 0;
+}
+.agm-lightbox__img {
+	max-width: 100%;
+	max-height: calc(100vh - 9rem);
+	width: auto;
+	height: auto;
+	object-fit: contain;
+}
+.agm-lightbox__caption,
+.agm-lightbox__count {
+	margin: 0.5rem 0 0;
+	color: #fff;
+	font-size: 0.875rem;
+	overflow-wrap: anywhere;
+}
+.agm-lightbox button {
+	position: fixed;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	min-width: 44px;
+	min-height: 44px;
+	width: 44px;
+	height: 44px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: rgba(0, 0, 0, 0.6);
+	color: #fff;
+	/* Osmosis sets `button { font-size: 11px !important }`, which only !important can override; the
+	 * other button styles lose on specificity. */
+	font-size: 1.75rem !important;
+	letter-spacing: 0;
+	text-transform: none;
+	line-height: 1;
+	cursor: pointer;
+}
+.agm-lightbox button:focus-visible {
+	outline: 3px solid #fff;
+	outline-offset: 2px;
+}
+.agm-lightbox__close {
+	top: 0.75rem;
+	right: 0.75rem;
+}
+.agm-lightbox__prev {
+	top: 50%;
+	left: 0.5rem;
+	transform: translateY(-50%);
+}
+.agm-lightbox__next {
+	top: 50%;
+	right: 0.5rem;
+	transform: translateY(-50%);
+}
+html.agm-lightbox-open {
+	overflow: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+	.agm-lightbox[open] {
+		animation: agm-lightbox-in 150ms ease-out;
+	}
+}
+@keyframes agm-lightbox-in {
+	from { opacity: 0; }
+	to { opacity: 1; }
+}
