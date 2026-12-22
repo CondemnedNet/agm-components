@@ -211,6 +211,29 @@ function agm_schema_gallery() {
 	) );
 }
 
+function agm_schema_hero_image() {
+	return agm_schema_image( 'hero_image', 'Hero image', array(
+		'description' => 'Optional. Setting it shows a large photo band at the top of the page, with the name on it; clearing it brings back the compact header. Separate from the featured image, which stays the card picture. Use a wide photo (Hero role, 1920 × 720 or larger).',
+	) );
+}
+
+function agm_schema_hero_focus() {
+	return agm_schema_choice( 'hero_focus', 'Hero focus', array(
+		'center'       => 'Centre',
+		'top'          => 'Top (faces in portrait photos)',
+		'bottom'       => 'Bottom',
+		'left'         => 'Left',
+		'right'        => 'Right',
+		'top-left'     => 'Top left',
+		'top-right'    => 'Top right',
+		'bottom-left'  => 'Bottom left',
+		'bottom-right' => 'Bottom right',
+	), false, array(
+		'default_value' => 'center',
+		'description'   => 'Which part of the hero image stays in view when the band crops it (narrow screens crop the sides).',
+	) );
+}
+
 function agm_schema_time( $name, $label, $required = false ) {
 	return array(
 		'name'             => $name,
@@ -511,6 +534,8 @@ function agm_schema() {
 						agm_schema_highlights(),
 						agm_schema_media_url(),
 						agm_schema_gallery(),
+						agm_schema_hero_image(),
+						agm_schema_hero_focus(),
 						agm_schema_choice_multi( 'people_group', 'Group', agm_people_group_choices(), false, array(
 							'description' => 'Group drives behaviour (such as which people a page lists). Use Categories for browsing and filtering.',
 						) ),
