@@ -198,6 +198,9 @@ function agm_render_record_single( $post, $type, $content_body = '' ) {
 		$html .= '<div class="agm-record__body">' . $body . '</div>';
 	}
 
+	// 4b: photo gallery (includes/component-gallery.php).
+	$html .= agm_record_gallery_html( $post, $type );
+
 	// 5: what is specific to the type.
 	if ( is_callable( $type['details'] ) ) {
 		$kicker  = agm_record_kicker( $post, $type );
