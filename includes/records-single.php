@@ -354,8 +354,9 @@ function agm_render_record_sidebar( $post, $type, $content_body, $classes ) {
 
 	$bottom = ( $card ? agm_record_video_card( $post, $type ) : '' ) . agm_record_details( $post, $type );
 
+	$band   = 'band' === $type['nav_style'];
 	$single = '' === $top && '' === $bottom;
-	$html   = '<div class="' . esc_attr( $classes ) . '">' . agm_nav_for_post( $post )
+	$html   = '<div class="' . esc_attr( $classes ) . '">' . ( $band ? agm_record_back_link( $post, $type ) : agm_nav_for_post( $post ) )
 		. '<div class="agm-record__layout' . ( $single ? ' agm-record__layout--single' : '' ) . '">';
 	if ( '' !== $top ) {
 		$html .= '<div class="agm-record__aside agm-record__aside--top">' . $top . '</div>';
@@ -366,7 +367,68 @@ function agm_render_record_sidebar( $post, $type, $content_body, $classes ) {
 	if ( '' !== $bottom ) {
 		$html .= '<div class="agm-record__aside agm-record__aside--bottom">' . $bottom . '</div>';
 	}
-	return $html . '</div></div>';
+	return $html . '</div>' . ( $band ? agm_record_more_band( $post, $type ) : '' ) . '</div>';
+}
+
+/* ---------- Navigation in the 'band' style: a link back at the top, "More from" at the end ---------- */
+
+/**
+ * The record's Back page as array( 'url', 'title' ), or null when there is none.
+ */
+function agm_record_back_target( $post, $type ) {
+	$id  = (int) agm_record_back_page_for( $post->ID, $type, agm_record_subtype( $post->ID, $type ) );
+	$url = $id ? agm_relative_permalink( $id ) : '';
+	return '' === $url ? null : array( 'url' => $url, 'title' => wp_strip_all_tags( get_the_title( $id ) ) );
+}
+
+/**
+ * The small link to the Back page at the top of a record page, or ''.
+ */
+function agm_record_back_link( $post, $type ) {
+	$back = agm_record_back_target( $post, $type );
+	if ( ! $back ) {
+		return '';
+	}
+	return '<p class="agm-record__back"><a class="agm-record__back-link" href="' . esc_url( $back['url'] ) . '">'
+		. '<span class="agm-record__back-arrow" aria-hidden="true">&#8249;</span> <span class="agm-sr-only">Back to </span>'
+		. '<span class="agm-record__back-title">' . esc_html( $back['title'] ) . '</span></a></p>';
+}
+
+/**
+ * One card of the "More from" band. $dir is 'prev' or 'next'.
+ */
+function agm_record_more_card( $id, $dir ) {
+	$thumb = (int) get_post_thumbnail_id( $id );
+	$img   = $thumb ? wp_get_attachment_image( $thumb, 'thumbnail', false, array( 'alt' => '', 'class' => 'agm-record-more__img', 'loading' => 'lazy', 'decoding' => 'async', 'sizes' => '96px' ) ) : '';
+	return '<li class="agm-record-more__item agm-record-more__item--' . $dir . '">'
+		. '<a class="agm-record-more__card' . ( '' === $img ? ' agm-record-more__card--noimage' : '' ) . '" href="' . esc_url( agm_relative_permalink( $id ) ) . '" rel="' . $dir . '">'
+		. ( '' === $img ? '' : '<span class="agm-record-more__media">' . $img . '</span>' )
+		. '<span class="agm-record-more__text"><span class="agm-record-more__dir">' . ( 'prev' === $dir ? 'Previous' : 'Next' ) . '</span>'
+		. '<span class="agm-record-more__name">' . esc_html( wp_strip_all_tags( get_the_title( $id ) ) ) . '</span></span></a></li>';
+}
+
+/**
+ * The full-width band at the end of a record page: the previous and next record as cards and a link to the
+ * whole list, or '' when the record has neither neighbour. Only visible records are ever in the sequence.
+ */
+function agm_record_more_band( $post, $type ) {
+	$n     = agm_record_neighbours( $post );
+	$cards = ( $n['prev'] ? agm_record_more_card( $n['prev'], 'prev' ) : '' ) . ( $n['next'] ? agm_record_more_card( $n['next'], 'next' ) : '' );
+	if ( '' === $cards ) {
+		return '';
+	}
+	$back = agm_record_back_target( $post, $type );
+	if ( $back ) {
+		$heading = 'More from ' . $back['title'];
+		$all     = '<p class="agm-record-more__all"><a class="' . esc_attr( agm_button_classes( 'secondary', 'sm' ) ) . '" href="' . esc_url( $back['url'] ) . '">' . esc_html( 'Back to ' . $back['title'] ) . '</a></p>';
+	} else {
+		$labels  = agm_record_labels( $post->ID, $type, agm_record_subtype( $post->ID, $type ) );
+		$heading = 'More ' . $labels['label'];
+		$all     = '';
+	}
+	return '<nav class="agm-record-more" aria-labelledby="agm-record-more-title"><div class="agm-record-more__inner">'
+		. '<h2 class="agm-record-more__title" id="agm-record-more-title">' . esc_html( $heading ) . '</h2>'
+		. '<ul class="agm-record-more__list">' . $cards . '</ul>' . $all . '</div></nav>';
 }
 
 /* ---------- Slots, shared by the layouts ---------- */
