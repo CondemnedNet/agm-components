@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * the 'agm_record_types' filter), with no other code.
  *
  * Also here, because they apply to every registered type alike:
- *   - the shared field vocabulary (subtitle, summary, body, highlights, media_url, visibility, sort_order)
+ *   - the shared field vocabulary (subtitle, summary, body, highlights, media_url, social_links, gallery, hero_image, hero_focus, visibility, sort_order)
  *   - the visibility rule and the privacy layer (hidden records are 404, and left out of lists,
  *     search, REST and sitemaps)
  *   - the shared Categories taxonomy (agm_category)
@@ -27,7 +27,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *   the page's header line; the type's label when empty), fields (vocabulary name => meta key where they
  *   differ), visibility_default (true shown unless switched off, false hidden until switched on,
  *   null no visibility rule), card (style, size, image_style, subtitle keys, button), image_shape
- *   (wide | square), details (callable returning the type's own page slot), subtypes, back_setting
+ *   (wide | square), layout (stacked | sidebar: the page layout), details (callable returning the type's own page slot), subtypes, back_setting
  *   and back_fallback (the Back link setting and the page path used when it is empty).
  */
 function agm_record_types_builtin() {
@@ -92,6 +92,7 @@ function agm_record_types_builtin() {
 			),
 			'image_shape'        => 'square',
 			'image_slot'         => 'person_photo',
+			'layout'             => 'sidebar',
 			'details'            => 'agm_person_details',
 			'back_setting'       => 'people',
 			'back_fallback'      => 'leadership',
@@ -136,6 +137,7 @@ function agm_record_type_defaults( $post_type ) {
 		),
 		'image_shape'        => 'wide',
 		'image_slot'         => 'record_photo', // Asset slot of the featured image picker (includes/asset-roles.php).
+		'layout'             => 'stacked',
 		'details'            => null,
 		'subtypes'           => null,
 		'back_setting'       => $source,
@@ -165,6 +167,7 @@ function agm_record_types() {
 		$merged['fields']    = (array) $merged['fields'];
 		$merged['post_type'] = $post_type;
 		$merged['source']    = sanitize_key( $merged['source'] );
+		$merged['layout']    = in_array( $merged['layout'], array( 'stacked', 'sidebar' ), true ) ? $merged['layout'] : 'stacked';
 		$types[ $post_type ] = $merged;
 	}
 	if ( did_action( 'init' ) ) {
