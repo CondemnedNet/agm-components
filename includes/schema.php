@@ -198,6 +198,19 @@ function agm_schema_image( $name, $label, $extra = array() ) {
 	), $extra );
 }
 
+/**
+ * Several images from the Media Library, in the order the editor drags them into.
+ */
+function agm_schema_gallery() {
+	return agm_schema_image( 'gallery', 'Photo gallery', array(
+		'file_format_type'    => 'multi',
+		'file_limit'          => 30,
+		'file_add_button'     => 'Add photos',
+		'file_field_template' => 'tiles',
+		'description'         => 'Photos for the page, shown in this order (drag to sort), uncropped. Alt text and captions come from the Media Library. Consent: the person the record is about needs recorded consent. Any recognisable child needs written consent from a parent or guardian, also in the background. Adults in the background at a public or church event need none, as long as they are not named or singled out by the crop, focus or caption.',
+	) );
+}
+
 function agm_schema_time( $name, $label, $required = false ) {
 	return array(
 		'name'             => $name,
@@ -485,6 +498,7 @@ function agm_schema() {
 						) ),
 						agm_schema_highlights(),
 						agm_schema_media_url(),
+						agm_schema_gallery(),
 						agm_schema_choice_multi( 'people_group', 'Group', agm_people_group_choices(), false, array(
 							'description' => 'Group drives behaviour (such as which people a page lists). Use Categories for browsing and filtering.',
 						) ),
