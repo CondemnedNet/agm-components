@@ -94,7 +94,7 @@ underscores still finds its record. Fields marked * are required.
 | `agm_locations`  | Street Address\*, Address Line 2, City\*, State\*, Postal Code\*, Country\* (default US), Directions URL, Parking Information, Accessibility Information |
 | `agm_gatherings` | Day\*, Start Time\*, End Time, Location (an AGM Location), Online Link (an AGM Link), Summary, Attendance Mode\* (online, hybrid, in person) |
 | `agm_ministries` | Type\* (ministry or serving team, default ministry), Audience (any of all, women, men, youth, kids, families), Subtitle, Summary (160 characters at most), Description, Highlights, Video URL, Gathering (an AGM Gathering), Contact (an email address or phone number), Sign-up link (an AGM Link), Sign-up button label, Leaders (AGM People, several), Show on the website (on by default), Sort order. The featured image is the card and page picture. |
-| `agm_people`     | Role, Subtitle, Summary (160 characters at most), Body, Highlights (one per line, plain text), Video URL, Group (any of pastor, staff, leader, member), Show on the website (off by default), Sort order, and Consent recorded on (administrators only). The featured image is the photo. |
+| `agm_people`     | Role, Subtitle, Summary (160 characters at most), Body, Highlights (one per line, plain text), Video URL, Group (any of pastor, staff, leader, member), Social links (one profile address per line), Show on the website (off by default), Sort order, and Consent recorded on (administrators only). The featured image is the photo. |
 | `agm_sermons`    | Service date, YouTube video ID (11 characters), Sermon start (`h:mm:ss`, `mm:ss` or seconds), Preacher (an AGM Person), Preacher (name), Scripture, Audio URL, Notes, and Thumbnail URL (filled by the import). The featured image is the poster. |
 | `agm_series`     | The sermon series, a taxonomy of sermons. Artwork, Start date and End date, plus the standard name and description. |
 | `agm_category`   | Categories: the shared taxonomy of the record types (attached to ministries and people; more types can use it). Sort order, plus the standard name and description. No public pages. |
@@ -233,7 +233,8 @@ Supported networks: facebook, instagram, youtube, twitter (X), flickr.
 
 To set a network's URL, create an AGM Link and set **Social network** in its Social profile box.
 Its Destination URL is used, and its Default Label is the visible text. If there is no published
-link for a network, the URL in the Osmosis Theme Options is used.
+link for a network, the URL in the Osmosis Theme Options is used. A record's own profiles (the Social
+links field, for example on a person) are shown on its page and never in `[agm_social]`.
 
 ### `[agm_group]`: several components as one unit
 
@@ -645,6 +646,10 @@ The video is a poster with a play button. Nothing is requested from YouTube or V
 presses play (YouTube then loads from `youtube-nocookie.com`, Vimeo with `dnt=1`); the poster is the
 record's featured image, or its title on a plain panel. Without JavaScript the poster is a link to the video.
 
+**Social links.** A record with a Social links field shows its profiles as icons in the details, after the
+category. One address per line; the network comes from the address (Facebook, Instagram, YouTube, X, Flickr).
+Other addresses, including email addresses, are skipped. Each link is read out as "Network: record title".
+
 Sermons and the series page have their own layout:
 
 - **Sermon:** the bar, player, details and notes. The bar follows the series by service date; a sermon
@@ -828,6 +833,7 @@ Filters for changing how the plugin behaves. Put the code in a child theme or a 
 | `agm_hero_heading_level`            | `( string $level, string $requested )`: the heading tag of an `[agm_hero]` (`h1`, `h2` or `h3`).               |
 | `agm_hero_image_size`               | `( string|array $size, int $image_id )`: the image size used for a hero picture.                                |
 | `agm_social_links`                  | `( array $links )`: the social links before `[agm_social]` renders them.                                        |
+| `agm_social_network_hosts`          | `( array $hosts )`: network => host names that addresses on records are matched against.                        |
 | `agm_load_church_center_modal`      | `( bool $load )`: return `false` to leave out the Church Center pop-up script.                                  |
 | `agm_asset_slots`                   | `( array $slots )`: the image slots, key => label (see Site images).                                             |
 | `agm_asset_slot_sizes`              | `( array $sizes )`: the generated size a slot requests when no role names one, slot => size name.                |
