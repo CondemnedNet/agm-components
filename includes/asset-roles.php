@@ -31,6 +31,7 @@ function agm_asset_slots() {
 		'card_icon'    => 'Card icon picture',
 		'record_photo' => 'Record page photo',
 		'person_photo' => 'Person photo',
+		'gallery_photo' => 'Gallery photo',
 	) );
 }
 
@@ -45,6 +46,7 @@ function agm_asset_slot_sizes() {
 		'card_icon'    => 'medium',
 		'record_photo' => 'agm-detail',
 		'person_photo' => 'agm-square',
+		'gallery_photo' => 'large',
 	) );
 }
 
@@ -56,6 +58,7 @@ function agm_asset_slot_sizes() {
  *                         'style_param' => 'image_style', 'style_slots' => array( 'icon' => 'card_icon' ) )
  *                         (style_param and style_slots pick the slot from another field of the same element)
  *   Featured image:       array( 'post_type' => 'agm_ministries', 'featured' => true, 'slot' => 'record_photo' )
+ *   Pods file field:      array( 'post_type' => 'agm_people', 'pods_field' => 'gallery', 'slot' => 'gallery_photo' )
  */
 function agm_asset_targets() {
 	$targets = array(
@@ -71,8 +74,39 @@ function agm_asset_targets() {
 		if ( ! empty( $type['generic'] ) && ! empty( $type['image_slot'] ) ) {
 			$targets[] = array( 'post_type' => $type['post_type'], 'featured' => true, 'slot' => $type['image_slot'] );
 		}
+		if ( ! empty( $type['generic'] ) ) {
+			$targets[] = array( 'post_type' => $type['post_type'], 'pods_field' => agm_record_meta_key( $type, 'gallery' ), 'slot' => 'gallery_photo' );
+		}
 	}
 	return (array) apply_filters( 'agm_asset_targets', $targets );
+}
+
+/**
+ * Attachment IDs stored in a Pods file field of a post, in the editor's order. Pods keeps the order in
+ * _pods_{field} and one meta row per ID in {field}; both are read (order first). Integers, unique, no zeros.
+ */
+function agm_asset_field_ids( $post_id, $field ) {
+	$ids = array();
+	foreach ( array( '_pods_' . $field, $field ) as $key ) {
+		foreach ( (array) get_post_meta( $post_id, $key, false ) as $value ) {
+			if ( is_string( $value ) ) {
+				$value = is_serialized( $value ) ? maybe_unserialize( $value ) : explode( ',', $value );
+			}
+			// A list of IDs, or the attachment itself (as an array or an object) when Pods answers for the meta.
+			if ( is_object( $value ) || ( is_array( $value ) && isset( $value['ID'] ) ) ) {
+				$value = array( $value );
+			}
+			foreach ( (array) $value as $one ) {
+				if ( is_array( $one ) ) {
+					$one = isset( $one['ID'] ) ? $one['ID'] : 0;
+				} elseif ( is_object( $one ) ) {
+					$one = isset( $one->ID ) ? $one->ID : 0;
+				}
+				$ids[] = absint( $one );
+			}
+		}
+	}
+	return array_values( array_unique( array_filter( $ids ) ) );
 }
 
 /* ---------- Role helpers ---------- */
@@ -435,9 +469,12 @@ function agm_asset_media_assets() {
 	$screen   = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
 	$post_type = $screen && ! empty( $screen->post_type ) ? $screen->post_type : '';
 	$wpbakery  = array();
+	$fields    = array();
 	foreach ( agm_asset_targets() as $target ) {
 		if ( ! empty( $target['featured'] ) && isset( $target['post_type'], $target['slot'] ) && $target['post_type'] === $post_type ) {
 			$featured = $target['slot'];
+		} elseif ( ! empty( $target['pods_field'] ) && isset( $target['post_type'], $target['slot'] ) && $target['post_type'] === $post_type ) {
+			$fields[ $target['pods_field'] ] = $target['slot'];
 		} elseif ( ! empty( $target['shortcode'] ) && ! empty( $target['param'] ) && ! empty( $target['slot'] ) ) {
 			$wpbakery[] = array(
 				'shortcode'   => $target['shortcode'],
@@ -456,6 +493,7 @@ function agm_asset_media_assets() {
 		'roles'    => $roles,
 		'counts'   => $counts,
 		'featured' => $featured,
+		'fields'   => (object) $fields,
 		'wpbakery' => $wpbakery,
 		'text'     => array(
 			'showAll' => 'Show all images',

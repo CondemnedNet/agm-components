@@ -68,6 +68,24 @@ function agm_asset_uses() {
 			}
 		}
 	}
+
+	foreach ( $targets as $target ) {
+		if ( empty( $target['pods_field'] ) || empty( $target['post_type'] ) || empty( $target['slot'] ) || ! post_type_exists( $target['post_type'] ) ) {
+			continue;
+		}
+		$posts = get_posts( array(
+			'post_type'      => $target['post_type'],
+			'post_status'    => 'publish',
+			'posts_per_page' => 200,
+			'fields'         => 'ids',
+			'meta_key'       => $target['pods_field'], // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+		) );
+		foreach ( $posts as $post_id ) {
+			foreach ( agm_asset_field_ids( $post_id, $target['pods_field'] ) as $id ) {
+				$uses[] = array( 'id' => $id, 'slots' => array( $target['slot'] ), 'label' => get_the_title( $post_id ), 'url' => get_edit_post_link( $post_id, 'raw' ) );
+			}
+		}
+	}
 	return (array) apply_filters( 'agm_asset_uses', $uses );
 }
 
