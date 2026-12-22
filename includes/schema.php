@@ -643,7 +643,7 @@ function agm_schema() {
 			'show_in_menu'        => 0, // Listed under AGM Components by includes/admin-menu.php.
 			'show_in_nav_menus'   => 0,
 			'show_admin_column'   => 1,
-			'hierarchical'        => 1, // The editor shows a list of tick boxes, so no one types a new term by mistake. Parents are not used.
+			'hierarchical'        => 1, // Two levels: a parent and its children (see the README, Categories). The editor shows tick boxes, so no one types a new term by mistake.
 			'rewrite'             => 0,
 			'rest_enable'         => 1,
 			'groups'              => array(
@@ -653,7 +653,10 @@ function agm_schema() {
 					'fields' => array(
 						agm_schema_number( 'sort_order', 'Sort order', array(
 							'default_value' => 0,
-							'description'   => 'Lowest first: the order of the filter buttons, and which category counts first for a record in several.',
+							'description'   => 'Lowest first: the order of the filter buttons and of Previous / Next, and which category counts first for a record in several. Children are ordered within their parent.',
+						) ),
+						array_merge( agm_schema_relationship( 'back_page', 'Back page', 'page' ), array(
+							'description' => 'Optional. The page that Back links of its records go to: records whose first category is this one or one of its children. Empty: the Back link in AGM Settings.',
 						) ),
 					),
 				),

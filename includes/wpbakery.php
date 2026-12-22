@@ -351,7 +351,7 @@ add_action( 'vc_before_init', function () {
 					'type'        => 'textfield',
 					'heading'     => 'Categories',
 					'param_name'  => 'category',
-					'description' => 'Category slugs separated by commas. Leave empty for all.',
+					'description' => 'Category slugs separated by commas. A parent includes all its children. Leave empty for all.',
 					'dependency'  => array( 'element' => 'source', 'value' => agm_vc_generic_sources( true ) ),
 				),
 				array(
