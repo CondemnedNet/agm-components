@@ -10,12 +10,13 @@ if ( ! defined( 'ABSPATH' ) ) {
  * The plugin adds the content itself through the_content, so it shows under any theme (the theme
  * only supplies the title and the surrounding page). One layout for every type, each part left out
  * when it is empty:
- *   1 header (under Osmosis): kicker (first category, else the type's own field, else the type's label) and title
+ *   1 header (under Osmosis): header line (the type's kicker field, such as a person's role, else the type's label; never the category) and title
  *   2 previous / back / next bar
  *   3 video (Video URL, plays on click), else the featured image
  *   4 subtitle, highlights, body
- *   5 details: what is specific to the type (ministry: meeting time, leaders, contact, sign-up button;
- *     person: role, ministries they lead), from the type's details callable in the registry
+ *   5 details: kicker field when the header does not show it, category, then what is specific to the type
+ *     (ministry: meeting time, leaders, contact, sign-up button; person: ministries they lead), from the
+ *     type's details callable in the registry
  *
  * A record that is not set to show on the website does not exist for visitors: the page is a 404 and
  * the record is left out of search, lists, REST (for people who cannot edit) and the sitemaps
@@ -80,17 +81,10 @@ function agm_record_header( $post ) {
 }
 
 /**
- * The kicker line of a record page and where it came from: array( 'text' => ..., 'source' => 'category' |
- * 'field' | 'label' ). First category name, else the type's kicker field (a person's role), else the
- * type's label ("Ministries", "Serving Teams", ...).
+ * The header line of a record page and where it came from: array( 'text', 'source' => 'field' | 'label' ). The type's
+ * kicker field (a person's role), else the type's label ("Ministries", "Serving Teams", "People"). Never the category (#18).
  */
 function agm_record_kicker( $post, $type ) {
-	if ( $type['category'] ) {
-		$term = agm_record_primary_term( $post->ID );
-		if ( $term && '' !== trim( $term->name ) ) {
-			return array( 'text' => $term->name, 'source' => 'category' );
-		}
-	}
 	if ( '' !== $type['kicker_field'] ) {
 		$value = trim( wp_strip_all_tags( (string) get_post_meta( $post->ID, $type['kicker_field'], true ) ) );
 		if ( '' !== $value ) {
@@ -100,6 +94,47 @@ function agm_record_kicker( $post, $type ) {
 	$labels = agm_record_labels( $post->ID, $type, agm_record_subtype( $post->ID, $type ) );
 	return array( 'text' => $labels['label'], 'source' => 'label' );
 }
+
+/**
+ * The category line of a record page: "Category: Name" (several: "Categories: A, B"), in the categories'
+ * sort order, plain text (categories have no public pages). '' when the type has no categories or the record none.
+ */
+function agm_record_category_line( $post, $type ) {
+	if ( empty( $type['category'] ) ) {
+		return '';
+	}
+	$names = array();
+	foreach ( agm_record_terms( $post->ID ) as $term ) {
+		if ( '' !== trim( $term->name ) ) {
+			$names[] = $term->name;
+		}
+	}
+	if ( ! $names ) {
+		return '';
+	}
+	$taxonomy = get_taxonomy( agm_pod_name( 'category' ) );
+	$singular = ( $taxonomy && ! empty( $taxonomy->labels->singular_name ) ) ? $taxonomy->labels->singular_name : 'Category';
+	$plural   = ( $taxonomy && ! empty( $taxonomy->labels->name ) ) ? $taxonomy->labels->name : 'Categories';
+	$label    = 1 === count( $names ) ? $singular : $plural;
+	return '<p class="agm-record__category"><span class="agm-record__category-label">' . esc_html( $label ) . ': </span>'
+		. esc_html( implode( ', ', $names ) ) . '</p>';
+}
+
+/**
+ * Shared parts of the details slot (any registered type), before the type's own part:
+ *   'field'    the kicker field value (a person's role) when the compact header does not show it
+ *   'category' the category line
+ */
+function agm_record_shared_details_parts( $parts, $post, $type, $context ) {
+	if ( '' !== $type['kicker_field'] && empty( $context['header'] ) ) {
+		$value = trim( wp_strip_all_tags( (string) get_post_meta( $post->ID, $type['kicker_field'], true ) ) );
+		if ( '' !== $value ) {
+			$parts = agm_record_details_insert( $parts, 'field', '<p class="agm-record__' . sanitize_html_class( $type['kicker_field'] ) . '">' . esc_html( $value ) . '</p>' );
+		}
+	}
+	return agm_record_details_insert( $parts, 'category', agm_record_category_line( $post, $type ) );
+}
+add_filter( 'agm_record_details_parts', 'agm_record_shared_details_parts', 5, 4 );
 
 /**
  * Body text (a record's description or body field): stored unsanitised, so it is filtered like post content, and may hold shortcodes.
