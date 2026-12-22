@@ -273,6 +273,14 @@
 	font-weight: 600;
 }
 
+.agm-record__category {
+	margin-top: 0;
+}
+
+.agm-record__category-label {
+	font-weight: 600;
+}
+
 .agm-record__body {
 	margin-bottom: var(--agm-space-lg, 1.5rem);
 }
