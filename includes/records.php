@@ -87,7 +87,7 @@ function agm_record_types_builtin() {
 				'style'       => 'media',
 				'size'        => 'default',
 				'image_style' => 'square',
-				'subtitle'    => array( 'subtitle', 'role' ),
+				'subtitle'    => array( 'role', 'subtitle' ),
 				'button'      => 'Learn More',
 			),
 			'image_shape'        => 'square',
