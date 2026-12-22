@@ -558,3 +558,22 @@ html:has(.agm-record-more) { overflow-x: clip; }  /* 100vw includes a classic sc
 @media (prefers-reduced-motion: no-preference) {
 	.agm-record-more__card { transition: box-shadow 150ms ease; }
 }
+
+/* ---------- Body images on one-column record pages (#21) ---------- */
+/* .wp-caption carries an inline width, so the width needs !important. */
+@container agm-record (max-width: 899px) {
+	.agm-record__body img:not(.emoji):not(.wp-smiley),
+	.agm-record__body figure,
+	.agm-record__body .wp-caption { float: none; display: block; width: 100% !important; max-width: 100%; height: auto; margin: 0 0 var(--agm-space-md, 1rem); }
+	.agm-record__body .alignleft,
+	.agm-record__body .alignright { float: none; margin-left: 0; margin-right: 0; }
+}
+@supports not (container-type: inline-size) {
+	@media (max-width: 959px) {
+		.agm-record--sidebar .agm-record__body img:not(.emoji):not(.wp-smiley),
+		.agm-record--sidebar .agm-record__body figure,
+		.agm-record--sidebar .agm-record__body .wp-caption { float: none; display: block; width: 100% !important; max-width: 100%; height: auto; margin: 0 0 var(--agm-space-md, 1rem); }
+		.agm-record--sidebar .agm-record__body .alignleft,
+		.agm-record--sidebar .agm-record__body .alignright { float: none; margin-left: 0; margin-right: 0; }
+	}
+}
