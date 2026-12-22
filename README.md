@@ -665,7 +665,8 @@ next bar. The header (under Osmosis) is the type's own field (a person's role), 
 **Sidebar** (`sidebar`: people): a narrow column with the picture and the Highlights, then the details,
 beside a wide column with the photo gallery, the video and the Body. The columns appear when the content
 area is at least 900px wide; narrower, it is one column in the order picture, highlights, gallery, video,
-body, details. With nothing for the narrow column, the wide one takes the full width. The Subtitle is in
+body, details. The featured image is shown once: when a video uses it as its poster, the narrow column
+leaves it out. With nothing for the narrow column, the wide one takes the full width. The Subtitle is in
 the header (at the top of the wide column under themes that show their own title).
 
 The details are the type's own field when the header does not show it (a person's role under other
@@ -676,8 +677,8 @@ themes), the category ("Category: ..."), then the type's own details:
 
 **Record hero.** Setting **Hero image** on a record (people) replaces the compact header with a full-width
 photo band: the title as the page heading, the header line above it and the Subtitle below. **Hero focus**
-says which part of the photo stays in view when the band crops it. The whole picture is used, not the Hero
-role's cropped size. With a hero, the featured image is not shown on the page (it stays the card picture,
+says which part of the photo stays in view when the band crops it. The whole picture is used (its largest uncropped
+copy, 2048 px, with smaller copies in `srcset`), not the Hero role's cropped size. With a hero, the featured image is not shown on the page (it stays the card picture,
 and a video shows its title panel as poster); changing one never changes the other. Clearing the field, or
 deleting the image from the Media Library, brings back the compact header (editors see an HTML comment for
 a deleted image). Under themes that show their own title, the hero is not shown.
