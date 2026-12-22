@@ -97,7 +97,7 @@ underscores still finds its record. Fields marked * are required.
 | `agm_people`     | Role, Subtitle, Summary (160 characters at most), Body, Highlights (one per line, plain text), Video URL, Photo gallery (images, in order), Hero image, Hero focus, Group (any of pastor, staff, leader, member), Social links (one profile address per line), Show on the website (off by default), Sort order, and Consent recorded on (administrators only). The featured image is the photo. |
 | `agm_sermons`    | Service date, YouTube video ID (11 characters), Sermon start (`h:mm:ss`, `mm:ss` or seconds), Preacher (an AGM Person), Preacher (name), Scripture, Audio URL, Notes, and Thumbnail URL (filled by the import). The featured image is the poster. |
 | `agm_series`     | The sermon series, a taxonomy of sermons. Artwork, Start date and End date, plus the standard name and description. |
-| `agm_category`   | Categories: the shared taxonomy of the record types (attached to ministries and people; more types can use it). Sort order, plus the standard name and description. No public pages. |
+| `agm_category`   | Categories: the shared taxonomy of the record types (attached to ministries and people; more types can use it). Sort order, Back page (optional), plus the standard name, parent and description. Two levels: a parent and its children. No public pages. |
 | `agm_settings`   | Legal Name, Main Phone, Fax, Public Email, Mailing Address Line 1 and 2, Mailing City, Mailing State, Mailing Postal Code, Back links (one page per record type: ministries, serving teams, people, sermons, and any type added to the registry), YouTube playlist ID, Check the playlist automatically, Status of imported sermons |
 
 Notes on the newer types:
@@ -118,6 +118,26 @@ Notes on the newer types:
 - The **Back links** in AGM Settings choose the page each previous / next bar returns to. When one
   is empty the plugin looks for the page at `/ministries/`, `/serve/`, `/leadership/` and
   `/sermons/`.
+
+#### Parent categories
+
+One type can hold several lists, for example two collections that each have their own grid page.
+Make a top-level category for each list and put the list's categories under it as children.
+
+- `category="<parent slug>"` shows the records in the parent and all its children. A new child shows up
+  without editing the page.
+- `filter="category"` on such a grid shows only that parent's children, in Sort order.
+- Previous / Next run through the whole parent: the records filed on the parent itself, then each child
+  in Sort order; within each, Sort order then title. Records not shown on the website are skipped.
+- Back goes to the **Back page** of the record's first category, else that of its parent, else to the
+  Back link in AGM Settings.
+- A record in several categories follows its first category: the parent with the lowest Sort order, then
+  that parent's child with the lowest Sort order. It has one page, so its Back and Previous / Next follow
+  that parent even when it is opened from another grid.
+- The **Category** line on a record's page lists the child names, not the parent.
+
+Categories with no parent and no children work as they did before. Only two levels are used; a deeper
+category counts as part of its top-level ancestor.
 
 #### Shared fields
 
@@ -329,7 +349,7 @@ These options work for every record source (`ministries`, `people` and added typ
 
 | Option     | Values                                                                                                                       |
 |------------|------------------------------------------------------------------------------------------------------------------------------|
-| `category` | One or more category slugs, separated by commas. Keeps records in at least one of them (types that use categories).        |
+| `category` | One or more category slugs, separated by commas. Keeps records in at least one of them (types that use categories). A parent includes all its children. |
 | `button`   | The button label on every card (default: Learn More).                                                                         |
 | `filter`   | `category` (any type with categories), `audience` (ministries) or `group` (people). More facets can be added with the `agm_card_facets` filter. |
 
@@ -340,6 +360,8 @@ on the cards; a ministry whose audience includes **All** shows under every butto
 reads "N ministries shown", "N teams shown" (with `type="team"`), "N people shown", or the type's own
 plural. The buttons and the status line appear only when JavaScript runs, so without it every card
 stays visible. Records that are not shown on the website are not in the grid or the counts.
+When `category` names a parent (see [Parent categories](#parent-categories)), the buttons are that
+parent's children.
 
 ### `[agm_hero]`: a band with an image or video background
 
@@ -421,8 +443,8 @@ Youth", "Back to Ministries", "Next: Vessels of Honor". It takes no options and 
 the page being viewed, so it renders on the page of a ministry, serving team, person or sermon and
 nothing anywhere else. Those pages already start with the bar; use the shortcode to place it again,
 for example at the end of a long description. For ministries, people and other registered types the
-order is: the same first category (the one with the lowest Sort order), then Sort order, then title;
-records that are not shown are skipped. Ministries and teams are separate sequences. Sermons follow their series by service
+order is: the first category's parent and all its children (see [Parent categories](#parent-categories)),
+then Sort order, then title; records that are not shown are skipped. Ministries and teams are separate sequences. Sermons follow their series by service
 date (or all sermons when they have no series). There is no wrap-around: at the ends the slot stays
 empty and **Back** stays centred. **Back** is a secondary button and Previous / Next are tertiary
 links. In WPBakery use **AGM Previous / Next**.
@@ -698,7 +720,8 @@ Sermons and the series page have their own layout:
 - **Series:** artwork, description and its sermons, oldest first.
 
 The bar's **Back** button goes to the page chosen in AGM Settings (Back link: ministries, serving
-teams, people, sermons, and one for each added type), and for a sermon in a series to the series page.
+teams, people, sermons, and one for each added type), or the Back page of the record's category when
+one is set, and for a sermon in a series to the series page.
 
 Under the Osmosis theme these pages use the theme's page template, so they have no post
 author, date or comments. Change the list of types with the `agm_osmosis_page_template_types` filter.
@@ -951,6 +974,9 @@ A facet is one way to sort records into filter buttons. Each entry is `key => ar
 Two optional keys: `order => 'appearance'` puts the buttons in the order the values first appear on the
 cards instead of the order of `choices`, and `keep_empty => true` writes an empty `data-<key>` attribute
 on cards that have no value. The audience facet uses both, so it renders exactly as before.
+Two more: `expand` (a callable `( array $slugs, array $type ): array`) widens the values the shortcode's
+attribute keeps, and `scope` (a callable `( array $choices, array $atts, array $type ): array`) returns the
+choices the buttons of this grid may use. The category facet uses both for parent categories.
 
 ```php
 add_filter( 'agm_card_facets', function ( $facets ) {
