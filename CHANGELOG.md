@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.13.0
+
+### What changes on the live site on install
+
+- People pages (the `sidebar` layout) put the body first. ([#21](https://github.com/CondemnedNet/agm-components/issues/21))
+  - The gallery shows a preview (one large photo and four small, or three and a "+N" tile on phones) that opens the full viewer.
+  - On phones, Highlights is a closed bar that opens on tap.
+  - The video is a small card that plays in a dialog.
+  - Previous / Next moves to a "More from …" band at the end of the page, with cards and full titles. A small back link sits at the top.
+  - Ministries, serving teams, sermons and existing `[agm_gallery]` shortcodes are unchanged.
+- Sites with only top-level categories have the same grids, filters and Previous / Next as in 0.12.0. ([#20](https://github.com/CondemnedNet/agm-components/issues/20))
+
+### New
+
+- **Parent categories as collections:**
+  - `category="<parent>"` shows the parent's records and all its children's, including children added later.
+  - The filter then offers only that parent's children.
+  - Previous / Next runs through the whole collection.
+  - A category can have its own Back page. A child category's Back page wins over its parent's, and that wins over the type's.
+  - A record in two collections follows the parent sorted first.
+  - Two levels are supported: deeper categories count as their top-level ancestor. ([#20](https://github.com/CondemnedNet/agm-components/issues/20))
+- **Record type registry:** new `gallery_display`, `highlights_display`, `video_display` and `nav_style` keys. Their defaults follow `layout`. ([#21](https://github.com/CondemnedNet/agm-components/issues/21))
+- **`[agm_gallery display="preview"]`:** the preview mosaic, for pages. ([#21](https://github.com/CondemnedNet/agm-components/issues/21))
+- **Video URL accepts YouTube playlists** (`/playlist?list=`, `/embed/videoseries?list=`). There is a new optional Video title field. Nothing is requested from YouTube or Vimeo before play. ([#21](https://github.com/CondemnedNet/agm-components/issues/21))
+
+### Fixed
+
+- An editor previewing a draft or hidden record with a hero saw a 70px gap above it. ([#21](https://github.com/CondemnedNet/agm-components/issues/21))
+- When an image had no 2048px copy, the record hero loaded the original file. It now uses the widest generated uncropped copy, and leaves the original out of `srcset` when such a copy exists. ([#21](https://github.com/CondemnedNet/agm-components/issues/21))
+
 ## 0.12.0
 
 ### What changes on the live site on install
