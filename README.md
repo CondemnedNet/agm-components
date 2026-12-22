@@ -94,7 +94,7 @@ underscores still finds its record. Fields marked * are required.
 | `agm_locations`  | Street Address\*, Address Line 2, City\*, State\*, Postal Code\*, Country\* (default US), Directions URL, Parking Information, Accessibility Information |
 | `agm_gatherings` | Day\*, Start Time\*, End Time, Location (an AGM Location), Online Link (an AGM Link), Summary, Attendance Mode\* (online, hybrid, in person) |
 | `agm_ministries` | Type\* (ministry or serving team, default ministry), Audience (any of all, women, men, youth, kids, families), Subtitle, Summary (160 characters at most), Description, Highlights, Video URL, Gathering (an AGM Gathering), Contact (an email address or phone number), Sign-up link (an AGM Link), Sign-up button label, Leaders (AGM People, several), Show on the website (on by default), Sort order. The featured image is the card and page picture. |
-| `agm_people`     | Role, Subtitle, Summary (160 characters at most), Body, Highlights (one per line, plain text), Video URL, Photo gallery (images, in order), Group (any of pastor, staff, leader, member), Social links (one profile address per line), Show on the website (off by default), Sort order, and Consent recorded on (administrators only). The featured image is the photo. |
+| `agm_people`     | Role, Subtitle, Summary (160 characters at most), Body, Highlights (one per line, plain text), Video URL, Photo gallery (images, in order), Hero image, Hero focus, Group (any of pastor, staff, leader, member), Social links (one profile address per line), Show on the website (off by default), Sort order, and Consent recorded on (administrators only). The featured image is the photo. |
 | `agm_sermons`    | Service date, YouTube video ID (11 characters), Sermon start (`h:mm:ss`, `mm:ss` or seconds), Preacher (an AGM Person), Preacher (name), Scripture, Audio URL, Notes, and Thumbnail URL (filled by the import). The featured image is the poster. |
 | `agm_series`     | The sermon series, a taxonomy of sermons. Artwork, Start date and End date, plus the standard name and description. |
 | `agm_category`   | Categories: the shared taxonomy of the record types (attached to ministries and people; more types can use it). Sort order, plus the standard name and description. No public pages. |
@@ -365,6 +365,8 @@ Two short sentences of intro. Line breaks are kept.
 | `focus`                 | `center` (default), `top`, `bottom`, `left`, `right`, `top-left`, `top-right`, `bottom-left`, `bottom-right`, or `"X% Y%"` (0 to 100) |
 | `devices`               | `no` (default) or `yes`: play the video on phones and tablets                                 |
 | `class`                 | extra CSS classes                                                                             |
+| `kicker`                | plain text: a small line above the heading (optional)                                         |
+| `scrim`                 | `no` (default) or `yes`: instead of the flat overlay, the text sits at the bottom of the band on a gradient that darkens only the text area (white text 4.5:1 or better over a white picture) |
 
 Nothing shows when the heading or the image is missing, or the image is not an image file. A video that
 is not an MP4 is dropped and the hero shows the image; a bad button is skipped. Editors see an HTML
@@ -648,17 +650,37 @@ always wins over a record with the same slug, and a record cannot be given a slu
 has.
 
 The pages are added through the page content, so they work with any theme and show the theme's own
-title and layout. Ministries, teams, people and every type added to the registry share one layout,
-and each part is left out when it is empty:
+title and layout. A record page has one of two layouts, chosen per type with the registry's `layout` key,
+and in both each part is left out when it is empty. Both start with the header and the previous / back /
+next bar. The header (under Osmosis) is the type's own field (a person's role), else the type's name
+(Ministries, Serving Teams, People), then the title. A category never takes this place.
 
-1. the header (under Osmosis): the type's own field (a person's role), else the type's name (Ministries, Serving Teams, People), then the title. A category never takes this place.
-2. the previous / back / next bar
-3. the video from Video URL (YouTube or Vimeo), else the picture
-4. the Subtitle, the Highlights list and the Body
-   then the photo gallery (Photo gallery field), uncropped, click to enlarge
-5. the details: the type's own field when the header does not show it (a person's role under other themes), the category ("Category: ..."), then the type's own details:
-   - **Ministry or team:** meeting time, leaders (only people shown on the website), contact and sign-up button.
-   - **Person:** the ministries they lead.
+**Stacked** (`stacked`, the default: ministries and serving teams):
+
+1. the video from Video URL (YouTube or Vimeo), else the picture
+2. the Subtitle, the Highlights list and the Body
+3. the photo gallery (Photo gallery field), uncropped, click to enlarge
+4. the details
+
+**Sidebar** (`sidebar`: people): a narrow column with the picture and the Highlights, then the details,
+beside a wide column with the photo gallery, the video and the Body. The columns appear when the content
+area is at least 900px wide; narrower, it is one column in the order picture, highlights, gallery, video,
+body, details. With nothing for the narrow column, the wide one takes the full width. The Subtitle is in
+the header (at the top of the wide column under themes that show their own title).
+
+The details are the type's own field when the header does not show it (a person's role under other
+themes), the category ("Category: ..."), then the type's own details:
+
+- **Ministry or team:** meeting time, leaders (only people shown on the website), contact and sign-up button.
+- **Person:** the ministries they lead.
+
+**Record hero.** Setting **Hero image** on a record (people) replaces the compact header with a full-width
+photo band: the title as the page heading, the header line above it and the Subtitle below. **Hero focus**
+says which part of the photo stays in view when the band crops it. The whole picture is used, not the Hero
+role's cropped size. With a hero, the featured image is not shown on the page (it stays the card picture,
+and a video shows its title panel as poster); changing one never changes the other. Clearing the field, or
+deleting the image from the Media Library, brings back the compact header (editors see an HTML comment for
+a deleted image). Under themes that show their own title, the hero is not shown.
 
 The video is a poster with a play button. Nothing is requested from YouTube or Vimeo until a visitor
 presses play (YouTube then loads from `youtube-nocookie.com`, Vimeo with `dnt=1`); the poster is the
@@ -895,6 +917,7 @@ content is a Pods type plus one entry here; nothing else is needed. Add it befor
 | `visibility_default` | `true` shown unless switched off, `false` hidden until switched on, `null` no visibility rule (`true`)      |
 | `card`               | `style` (`media`), `size` (`default`), `image_style` (`photo`), `subtitle` (meta keys tried in order), `button` (`Learn More`) |
 | `image_shape`        | `wide` or `square`, the picture on the page (`wide`)                                                        |
+| `layout`             | `stacked` or `sidebar`, the page layout (`stacked`)                                                         |
 | `details`            | A callable `( WP_Post $post, array $type, array $context )` returning the HTML of the page's details part (none) |
 | `subtypes`           | Optional: a meta field that splits the type into sequences with their own labels and Back link (ministries and serving teams) |
 | `back_setting`, `back_fallback` | The AGM Settings field `nav_back_<name>` and the page path used when it is empty                    |
