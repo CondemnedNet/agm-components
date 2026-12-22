@@ -33,3 +33,17 @@
 .agm-hero__icon--play, .agm-hero.is-playing .agm-hero__icon--pause { display: block; }
 .agm-hero.is-playing .agm-hero__icon--play { display: none; }
 @media (prefers-reduced-motion: reduce) { .agm-hero__video { transition: none; } }
+
+/* Kicker line above the heading. */
+.agm-hero__kicker { margin: 0 0 0.5em; font-size: 0.875em; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: inherit; }
+/* Scrim (#19): the photo stays light; only the text area is darkened. Alpha 0.75 of #262262 over pure white
+ * composites to rgb(92,89,137): white text 6.45:1 (needs 4.5:1). The fade sits in the top padding, where there is no text.
+ * The first background is the fallback for browsers without color-mix(). */
+.agm-hero--scrim { align-items: flex-end; --agm-hero-scrim: 0.75; }
+.agm-hero--scrim .agm-hero__overlay { display: none; }
+.agm-hero--scrim .agm-hero__content { max-width: none; padding: 5rem max(16px, calc((100% - 820px) / 2)) clamp(24px, 4vw, 48px);
+	background: linear-gradient(to top, rgba(38, 34, 98, 0.75) 0, rgba(38, 34, 98, 0.75) calc(100% - 4rem), rgba(38, 34, 98, 0) 100%);
+	background: linear-gradient(to top,
+		color-mix(in srgb, var(--agm-color-overlay-bg) calc(var(--agm-hero-scrim) * 100%), transparent) 0,
+		color-mix(in srgb, var(--agm-color-overlay-bg) calc(var(--agm-hero-scrim) * 100%), transparent) calc(100% - 4rem),
+		transparent 100%); }

@@ -26,6 +26,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  *                or "X% Y%" (default center). Which part of the picture stays in view when it is cropped.
  * devices        no | yes (default no): play the video on phones and tablets
  * class          optional extra CSS classes
+ * kicker         optional. Plain text: a small line above the heading.
+ * scrim          no | yes (default no). yes: no flat overlay; the text sits at the bottom of the band on a
+ *                gradient that darkens only the text area (white text 4.5:1 or better over a white photo).
  *
  * The page HTML never holds a video address in a src: the script adds the sources, and only when
  * playback is allowed. Without the script, or when playback is not allowed, visitors see the poster.
@@ -49,6 +52,8 @@ function agm_hero_shortcode( $atts, $content = '' ) {
 		'focus'         => '',
 		'devices'       => '',
 		'class'         => '',
+		'kicker'        => '',
+		'scrim'         => '',
 	);
 	foreach ( array( 1, 2 ) as $n ) {
 		foreach ( array( 'page', 'link', 'label', 'emphasis', 'open' ) as $field ) {
@@ -88,6 +93,7 @@ function agm_hero_shortcode( $atts, $content = '' ) {
 	$height  = agm_allowed( $a['height'], array( 'sm', 'md', 'lg' ), 'md' );
 	$focus   = agm_hero_focus( $a['focus'] );
 	$devices = agm_allowed( $a['devices'], array( 'no', 'yes' ), 'no' );
+	$scrim   = agm_allowed( $a['scrim'], array( 'no', 'yes' ), 'no' );
 
 	// Heading level. The counter of auto heroes only moves when the level is "auto".
 	$requested = agm_allowed( $a['heading_level'], array( 'auto', 'h1', 'h2', 'h3' ), 'auto' );
@@ -123,7 +129,9 @@ function agm_hero_shortcode( $atts, $content = '' ) {
 	$buttons = agm_hero_buttons( $a );
 	$notes  .= $buttons['notes'];
 
-	$body = '<' . $level . ' class="agm-hero__heading" id="' . esc_attr( $id ) . '">' . esc_html( $heading ) . '</' . $level . '>';
+	$kicker = agm_cards_text( $a['kicker'] );
+	$body   = '' !== $kicker ? '<p class="agm-hero__kicker">' . esc_html( $kicker ) . '</p>' : '';
+	$body  .= '<' . $level . ' class="agm-hero__heading" id="' . esc_attr( $id ) . '">' . esc_html( $heading ) . '</' . $level . '>';
 	if ( '' !== $intro ) {
 		$body .= '<div class="agm-hero__intro">' . $intro . '</div>';
 	}
@@ -132,6 +140,9 @@ function agm_hero_shortcode( $atts, $content = '' ) {
 	}
 
 	$classes = array( 'agm-hero', 'agm-hero--' . $height, $has_video ? 'agm-hero--video' : 'agm-hero--image', 'agm-on-dark' );
+	if ( 'yes' === $scrim ) {
+		$classes[] = 'agm-hero--scrim';
+	}
 	foreach ( preg_split( '/\s+/', trim( (string) $a['class'] ) ) as $extra ) {
 		$extra = sanitize_html_class( $extra );
 		if ( '' !== $extra ) {
