@@ -206,32 +206,12 @@ function agm_render_record_single( $post, $type, $content_body = '' ) {
 	$html .= agm_nav_for_post( $post );
 
 	// 3: the video, else the picture.
-	$player = agm_render_media_player( agm_record_field( $post->ID, $type, 'media_url' ), array(
-		'title'     => get_the_title( $post ),
-		'poster_id' => (int) get_post_thumbnail_id( $post ),
-	) );
-	if ( '' !== $player ) {
-		$html .= '<div class="agm-record__media agm-record__media--player">' . $player . '</div>';
-	} else {
-		$html .= agm_record_image( $post->ID, $type['image_shape'] );
-	}
+	$html .= agm_record_slot_media( $post, $type, true );
 
 	// 4: subtitle, highlights, body.
-	$subtitle = agm_record_field( $post->ID, $type, 'subtitle' );
-	if ( '' !== $subtitle ) {
-		$html .= '<p class="agm-record__subtitle">' . esc_html( $subtitle ) . '</p>';
-	}
-	$items = '';
-	foreach ( agm_record_highlights( $post->ID, $type ) as $line ) {
-		$items .= '<li>' . esc_html( $line ) . '</li>';
-	}
-	if ( '' !== $items ) {
-		$html .= '<ul class="agm-record__list agm-record__highlights">' . $items . '</ul>';
-	}
-	$body = '' !== trim( (string) $content_body ) ? $content_body : agm_record_rich_text( $post->ID, agm_record_meta_key( $type, 'body' ) );
-	if ( '' !== trim( (string) $body ) ) {
-		$html .= '<div class="agm-record__body">' . $body . '</div>';
-	}
+	$html .= agm_record_slot_subtitle( $post, $type );
+	$html .= agm_record_slot_highlights( $post, $type );
+	$html .= agm_record_slot_body( $post, $type, $content_body );
 	// 4b: photo gallery (includes/component-gallery.php), directly after the body.
 	$html .= agm_record_gallery_html( $post, $type );
 
@@ -239,6 +219,40 @@ function agm_render_record_single( $post, $type, $content_body = '' ) {
 	$html .= agm_record_details( $post, $type );
 
 	return $html . '</div>';
+}
+
+/* ---------- Slots, shared by the layouts ---------- */
+
+/**
+ * The video (plays on click) when the record has one, else the featured image when $with_image.
+ */
+function agm_record_slot_media( $post, $type, $with_image ) {
+	$player = agm_render_media_player( agm_record_field( $post->ID, $type, 'media_url' ), array(
+		'title'     => get_the_title( $post ),
+		'poster_id' => (int) get_post_thumbnail_id( $post ),
+	) );
+	if ( '' !== $player ) {
+		return '<div class="agm-record__media agm-record__media--player">' . $player . '</div>';
+	}
+	return $with_image ? agm_record_image( $post->ID, $type['image_shape'] ) : '';
+}
+
+function agm_record_slot_subtitle( $post, $type ) {
+	$subtitle = agm_record_field( $post->ID, $type, 'subtitle' );
+	return '' === $subtitle ? '' : '<p class="agm-record__subtitle">' . esc_html( $subtitle ) . '</p>';
+}
+
+function agm_record_slot_highlights( $post, $type ) {
+	$items = '';
+	foreach ( agm_record_highlights( $post->ID, $type ) as $line ) {
+		$items .= '<li>' . esc_html( $line ) . '</li>';
+	}
+	return '' === $items ? '' : '<ul class="agm-record__list agm-record__highlights">' . $items . '</ul>';
+}
+
+function agm_record_slot_body( $post, $type, $content_body ) {
+	$body = '' !== trim( (string) $content_body ) ? $content_body : agm_record_rich_text( $post->ID, agm_record_meta_key( $type, 'body' ) );
+	return '' === trim( (string) $body ) ? '' : '<div class="agm-record__body">' . $body . '</div>';
 }
 
 /**
