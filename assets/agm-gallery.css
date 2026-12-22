@@ -163,3 +163,147 @@ html.agm-lightbox-open {
 	from { opacity: 0; }
 	to { opacity: 1; }
 }
+
+/* ---------- Preview (#21) ----------
+ * A short form of the gallery: one large and four small photos when the gallery is at least 560px wide,
+ * else (and on one-column record pages) a slim row of three photos and a "+N" tile. Every photo stays in
+ * the DOM; the viewer shows all of them. Without JavaScript "View all" and "+N" go to the gallery's id,
+ * whose :target rule shows every photo.
+ */
+.agm-gallery--preview {
+	container: agm-gallery / inline-size;
+}
+.agm-gallery__more {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	aspect-ratio: 1 / 1;
+	width: 100%;
+	height: 100%;
+	border-radius: var(--agm-radius-card, 6px);
+	background: var(--agm-color-brand-navy, #262262);
+	color: #fff;
+	font-size: 1.25rem;
+	font-weight: 700;
+	text-decoration: none;
+}
+.agm-gallery__more:hover,
+.agm-gallery__more:focus {
+	color: #fff;
+}
+.agm-gallery__more:focus-visible {
+	outline: 3px solid var(--agm-color-primary, #262262);
+	outline-offset: 2px;
+}
+.agm-gallery__all-wrap {
+	margin: var(--agm-space-sm, 0.5rem) 0 0;
+}
+.agm-gallery--preview .agm-gallery__list {
+	display: grid;
+	grid-auto-flow: column;
+	grid-auto-columns: minmax(0, 1fr);
+	grid-template-columns: none;
+	grid-template-rows: none;
+}
+.agm-gallery--preview .agm-gallery__list::after {
+	display: none;
+}
+.agm-gallery--preview .agm-gallery__item {
+	flex: none;
+	grid-row: auto;
+	display: block;
+}
+.agm-gallery--preview .agm-gallery__figure,
+.agm-gallery--preview .agm-gallery__link {
+	height: 100%;
+}
+.agm-gallery--preview .agm-gallery__img {
+	aspect-ratio: 1 / 1;
+	object-fit: cover;
+	height: 100%;
+}
+.agm-gallery--preview .agm-gallery__caption {
+	display: none;
+}
+.agm-gallery--preview.agm-gallery--many .agm-gallery__list {
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	grid-auto-flow: row;
+}
+.agm-gallery--preview.agm-gallery--many .agm-gallery__item:nth-child(n+4):not(.agm-gallery__item--more) {
+	display: none;
+}
+.agm-gallery--preview.agm-gallery--many .agm-gallery__item--more {
+	display: block;
+}
+.agm-gallery--preview .agm-gallery__all-wrap {
+	display: none;
+}
+@container agm-gallery (min-width: 560px) {
+	.agm-gallery--preview.agm-gallery--many .agm-gallery__list {
+		grid-template-columns: 2fr 1fr 1fr;
+		grid-template-rows: auto auto;
+	}
+	.agm-gallery--preview.agm-gallery--many .agm-gallery__item:first-child {
+		grid-row: span 2;
+	}
+	/* :not() keeps the specificity of the slim row's hiding rule. */
+	.agm-gallery--preview.agm-gallery--many .agm-gallery__item:nth-child(-n+5):not(.agm-gallery__item--more) {
+		display: block;
+	}
+	.agm-gallery--preview.agm-gallery--many .agm-gallery__item:nth-child(n+6),
+	.agm-gallery--preview.agm-gallery--many .agm-gallery__item--more {
+		display: none;
+	}
+	.agm-gallery--preview .agm-gallery__all-wrap {
+		display: block;
+	}
+	.agm-gallery--preview.agm-gallery--few .agm-gallery__list {
+		grid-auto-flow: row;
+		grid-template-columns: repeat(var(--agm-gallery-n), minmax(0, 220px));
+	}
+}
+/* One-column record pages (the record area is named in agm-records.css) always use the slim row. */
+@container agm-record (max-width: 899px) {
+	/* Same selectors as the wide block, so these win at equal specificity. */
+	.agm-gallery--preview.agm-gallery--many .agm-gallery__list {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		grid-template-rows: none;
+	}
+	.agm-gallery--preview.agm-gallery--many .agm-gallery__item:first-child {
+		grid-row: auto;
+	}
+	.agm-gallery--preview.agm-gallery--many .agm-gallery__item:nth-child(n+4):not(.agm-gallery__item--more) {
+		display: none;
+	}
+	.agm-gallery--preview.agm-gallery--many .agm-gallery__item--more {
+		display: block;
+	}
+	.agm-gallery--preview .agm-gallery__all-wrap {
+		display: none;
+	}
+	.agm-gallery--preview.agm-gallery--few .agm-gallery__list {
+		grid-auto-flow: column;
+		grid-template-columns: none;
+	}
+}
+/* Without JavaScript "View all" and "+N" lead here: show every photo. */
+.agm-gallery--preview:target .agm-gallery__item {
+	display: block !important;
+}
+.agm-gallery--preview:target .agm-gallery__list,
+.agm-gallery--preview.agm-gallery--many:target .agm-gallery__list,
+.agm-gallery--preview.agm-gallery--few:target .agm-gallery__list {
+	grid-auto-flow: row;
+	grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+	grid-template-rows: none;
+}
+.agm-gallery--preview:target .agm-gallery__item:first-child,
+.agm-gallery--preview.agm-gallery--many:target .agm-gallery__item:first-child {
+	grid-row: auto;
+}
+.agm-gallery--preview:target .agm-gallery__item.agm-gallery__item--more {
+	display: none !important;
+}
+.agm-gallery--preview:target .agm-gallery__all-wrap {
+	display: none;
+}

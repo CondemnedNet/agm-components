@@ -128,12 +128,13 @@
 		document.body.appendChild( dialog );
 	}
 
-	function open( gallery, link ) {
+	// from: the control that opened the viewer (focus returns there), else the photo's own link.
+	function open( gallery, link, from ) {
 		if ( ! dialog ) {
 			build();
 		}
 		links = Array.prototype.slice.call( gallery.querySelectorAll( '.agm-gallery__link' ) );
-		opener = link;
+		opener = from || link;
 		prev.hidden = next.hidden = links.length < 2;
 		prev.style.display = next.style.display = links.length < 2 ? 'none' : '';
 		show( links.indexOf( link ) );
@@ -141,6 +142,22 @@
 		document.documentElement.classList.add( 'agm-lightbox-open' );
 		close.focus();
 	}
+
+	// "View all" and "+N" of a preview gallery: open at the photo they name; photos hidden by CSS are included.
+	document.addEventListener( 'click', function ( e ) {
+		var control = e.target.closest ? e.target.closest( '[data-agm-gallery] [data-agm-gallery-open]' ) : null;
+		if ( ! control || e.defaultPrevented || 0 !== e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey ) {
+			return;
+		}
+		var gallery = control.closest( '[data-agm-gallery]' );
+		var all = gallery.querySelectorAll( '.agm-gallery__link' );
+		if ( ! all.length ) {
+			return;
+		}
+		e.preventDefault();
+		var at = parseInt( control.getAttribute( 'data-agm-gallery-open' ), 10 ) || 0;
+		open( gallery, all[ Math.max( 0, Math.min( at, all.length - 1 ) ) ], control );
+	} );
 
 	// Delegated, so galleries added after load (page builders) work too.
 	document.addEventListener( 'click', function ( e ) {

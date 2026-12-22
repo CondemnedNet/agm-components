@@ -354,7 +354,7 @@ html:has(.agm-record-hero) { overflow-x: clip; }  /* 100vw includes a classic sc
 /* Osmosis pads its content area; the band sits directly under the site header. */
 body.agm-record-has-hero #grve-main-content > .grve-container { padding-top: 0; }
 .agm-record-header__subtitle { margin: 0.25em 0 0; font-size: 1.125em; opacity: 0.9; } /* match the band's text colour */
-.agm-record--sidebar { container-type: inline-size; }
+.agm-record--sidebar { container-type: inline-size; container-name: agm-record; }
 .agm-record__layout { display: flex; flex-direction: column; }
 @container (min-width: 900px) {
 	.agm-record__layout { display: grid; grid-template-columns: minmax(240px, 290px) minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: clamp(32px, 4vw, 56px); align-items: start; }

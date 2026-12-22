@@ -347,7 +347,7 @@ function agm_render_record_sidebar( $post, $type, $content_body, $classes ) {
 	$top .= agm_record_slot_highlights( $post, $type );
 
 	$main  = agm_record_header_enabled( $post ) ? '' : agm_record_slot_subtitle( $post, $type );
-	$main .= agm_record_gallery_html( $post, $type );
+	$main .= agm_record_gallery_html( $post, $type, $type['gallery_display'] );
 	$main .= $video;
 	$main .= agm_record_slot_body( $post, $type, $content_body );
 
