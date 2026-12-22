@@ -125,24 +125,19 @@ function agm_social_links() {
 	return $links;
 }
 
-function agm_render_social( $args ) {
-	$supported = agm_social_networks();
-	$links     = agm_social_links();
-	$display   = agm_allowed( $args['display'], array( 'icons', 'text', 'both' ), 'icons' );
-	$open      = agm_allowed( $args['open'], array( 'same', 'new-tab' ), 'same' );
-
-	$order = array_keys( $supported );
-	if ( '' !== trim( (string) $args['networks'] ) ) {
-		$order = array_filter( array_map( 'trim', explode( ',', strtolower( $args['networks'] ) ) ) );
-	}
-
-	$items = '';
-	foreach ( array_unique( $order ) as $network ) {
-		if ( ! isset( $supported[ $network ], $links[ $network ] ) ) {
-			continue;
-		}
-		$records = agm_social_record_links();
-		$label   = ! empty( $records[ $network ]['label'] ) ? $records[ $network ]['label'] : $supported[ $network ];
+/**
+ * The markup of a list of social links, shared by [agm_social] and record pages.
+ * $items: list of array( 'network' => key of agm_social_networks(), 'url' => valid http(s) URL, 'label' => text ).
+ * $args:  'display' icons | text | both, 'open' same | new-tab, 'class' extra classes on the list ('' none).
+ * Icons always carry the label as hidden text. '' when there are no items.
+ */
+function agm_social_list_html( $items, $args ) {
+	$display = $args['display'];
+	$open    = $args['open'];
+	$out     = '';
+	foreach ( $items as $item ) {
+		$network = $item['network'];
+		$label   = $item['label'];
 
 		$inner = '';
 		if ( 'text' !== $display ) {
@@ -158,17 +153,53 @@ function agm_render_social( $args ) {
 			$inner .= '<span class="agm-sr-only"> (opens in a new tab)</span>';
 		}
 
-		$items .= sprintf(
+		$out .= sprintf(
 			'<li class="agm-social__item"><a class="agm-social__link agm-social__link--%1$s" href="%2$s"%3$s>%4$s</a></li>',
 			esc_attr( $network ),
-			esc_url( $links[ $network ] ),
+			esc_url( $item['url'] ),
 			$attrs,
 			$inner
 		);
 	}
 
-	if ( '' === $items ) {
+	if ( '' === $out ) {
+		return '';
+	}
+	$class = '' === $args['class'] ? '' : ' ' . esc_attr( $args['class'] );
+	return '<ul class="agm-social agm-social--' . $display . $class . '">' . $out . '</ul>';
+}
+
+function agm_render_social( $args ) {
+	$supported = agm_social_networks();
+	$links     = agm_social_links();
+	$display   = agm_allowed( $args['display'], array( 'icons', 'text', 'both' ), 'icons' );
+	$open      = agm_allowed( $args['open'], array( 'same', 'new-tab' ), 'same' );
+
+	$order = array_keys( $supported );
+	if ( '' !== trim( (string) $args['networks'] ) ) {
+		$order = array_filter( array_map( 'trim', explode( ',', strtolower( $args['networks'] ) ) ) );
+	}
+
+	$items = array();
+	foreach ( array_unique( $order ) as $network ) {
+		if ( ! isset( $supported[ $network ], $links[ $network ] ) ) {
+			continue;
+		}
+		$records = agm_social_record_links();
+		$items[] = array(
+			'network' => $network,
+			'url'     => $links[ $network ],
+			'label'   => ! empty( $records[ $network ]['label'] ) ? $records[ $network ]['label'] : $supported[ $network ],
+		);
+	}
+
+	$html = agm_social_list_html( $items, array(
+		'display' => $display,
+		'open'    => $open,
+		'class'   => '',
+	) );
+	if ( '' === $html ) {
 		return agm_missing( 'agm_social', 'no social links with a URL in AGM Links or the theme settings' );
 	}
-	return '<ul class="agm-social agm-social--' . $display . '">' . $items . '</ul>';
+	return $html;
 }
