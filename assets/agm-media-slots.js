@@ -131,7 +131,7 @@
 		events: { 'change input': 'toggle' },
 		initialize: function () {
 			var frame = this.options.controller;
-			this.listenTo( frame, 'agm:slot', this.render );
+			frame.on( 'agm:slot', this.render, this ); // Not listenTo: the frame's own on() breaks Backbone's clean-up.
 			this.listenTo( this.options.collection.props, 'change:agm_slot', this.render );
 		},
 		toggle: function ( e ) {
