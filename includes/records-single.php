@@ -198,19 +198,59 @@ function agm_render_record_single( $post, $type, $content_body = '' ) {
 		$html .= '<div class="agm-record__body">' . $body . '</div>';
 	}
 
-	// 5: what is specific to the type.
-	if ( is_callable( $type['details'] ) ) {
-		$kicker  = agm_record_kicker( $post, $type );
-		$details = call_user_func( $type['details'], $post, $type, array(
-			'kicker_source' => $kicker['source'],
-			'header'        => agm_record_header_enabled( $post ),
-		) );
-		if ( is_string( $details ) && '' !== trim( $details ) ) {
-			$html .= '<div class="agm-record__details">' . $details . '</div>';
-		}
-	}
+	// 5: details (agm_record_details()).
+	$html .= agm_record_details( $post, $type );
 
 	return $html . '</div>';
+}
+
+/**
+ * The details slot of a record page: named parts in order, each left out when empty, in one
+ * <div class="agm-record__details">. The type's own details callable gives the part 'type'. Shared
+ * parts (any registered type) are added with the 'agm_record_details_parts' filter
+ * ( array $parts, WP_Post $post, array $type, array $context ), part name => HTML.
+ * $context: 'kicker_source' ('field' | 'label') and 'header' (the compact header is shown).
+ */
+function agm_record_details( $post, $type ) {
+	$kicker  = agm_record_kicker( $post, $type );
+	$context = array(
+		'kicker_source' => $kicker['source'],
+		'header'        => agm_record_header_enabled( $post ),
+	);
+	$parts = array();
+	if ( is_callable( $type['details'] ) ) {
+		$out           = call_user_func( $type['details'], $post, $type, $context );
+		$parts['type'] = is_string( $out ) ? $out : '';
+	}
+	$parts = (array) apply_filters( 'agm_record_details_parts', $parts, $post, $type, $context );
+	$html  = '';
+	foreach ( $parts as $part ) {
+		if ( is_string( $part ) && '' !== trim( $part ) ) {
+			$html .= $part;
+		}
+	}
+	return '' === $html ? '' : '<div class="agm-record__details">' . $html . '</div>';
+}
+
+/**
+ * Puts a part into the details parts just before the part named $before (at the end when that part
+ * is missing). Used by the shared parts' filters so the order does not depend on hook order alone.
+ */
+function agm_record_details_insert( $parts, $name, $html, $before = 'type' ) {
+	unset( $parts[ $name ] );
+	$out  = array();
+	$done = false;
+	foreach ( $parts as $key => $value ) {
+		if ( ! $done && $key === $before ) {
+			$out[ $name ] = $html;
+			$done         = true;
+		}
+		$out[ $key ] = $value;
+	}
+	if ( ! $done ) {
+		$out[ $name ] = $html;
+	}
+	return $out;
 }
 
 /* ---------- Privacy: the consent date ---------- */
