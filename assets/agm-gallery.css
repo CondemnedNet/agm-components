@@ -125,7 +125,10 @@
 	border-radius: 50%;
 	background: rgba(0, 0, 0, 0.6);
 	color: #fff;
-	font-size: 1.75rem;
+	/* Themes style every button (Osmosis with !important): the signs must stay readable. */
+	font-size: 1.75rem !important;
+	letter-spacing: 0 !important;
+	text-transform: none !important;
 	line-height: 1;
 	cursor: pointer;
 }
