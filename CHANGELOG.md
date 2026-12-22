@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.1
+
+- Security: a published record with "Show on the website" off (people, ministries and any type with a visibility rule) could be opened by anyone by adding `?preview=true` to its address. The preview exception now applies only to people who can edit that record; everyone else gets a 404. ([#15](https://github.com/CondemnedNet/agm-components/issues/15))
+
 ## 0.11.0
 
 ### What changes on the live site on install
