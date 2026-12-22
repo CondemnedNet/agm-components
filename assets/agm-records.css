@@ -351,6 +351,8 @@
 /* ---------- Record hero and sidebar layout (#19) ---------- */
 .agm-record-hero { width: 100vw; max-width: none; margin-left: calc(50% - 50vw); margin-right: calc(50% - 50vw); margin-bottom: var(--agm-space-md, 1rem); }
 html:has(.agm-record-hero) { overflow-x: clip; }  /* 100vw includes a classic scrollbar */
+/* Osmosis pads its content area; the band sits directly under the site header. */
+body.agm-record-has-hero #grve-main-content > .grve-container { padding-top: 0; }
 .agm-record-header__subtitle { margin: 0.25em 0 0; font-size: 1.125em; opacity: 0.9; } /* match the band's text colour */
 .agm-record--sidebar { container-type: inline-size; }
 .agm-record__layout { display: flex; flex-direction: column; }

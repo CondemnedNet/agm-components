@@ -145,7 +145,13 @@ function agm_record_hero_html( $post, $type ) {
 		return '';
 	}
 	$kicker = agm_record_kicker( $post, $type );
-	return agm_hero_shortcode( array(
+	// The whole picture, not the Hero role's centre crop: hero_focus chooses what stays in view, so the
+	// crop must be left to the band. Priority 5, so a site's own agm_hero_image_size filter still wins.
+	$full = function () {
+		return 'full';
+	};
+	add_filter( 'agm_hero_image_size', $full, 5 );
+	$html = agm_hero_shortcode( array(
 		'image'         => agm_record_hero_id( $post, $type ),
 		'heading'       => get_the_title( $post ),
 		'heading_level' => 'h1',
@@ -155,6 +161,8 @@ function agm_record_hero_html( $post, $type ) {
 		'kicker'        => $kicker['text'],
 		'class'         => 'agm-record-hero',
 	), agm_record_field( $post->ID, $type, 'subtitle' ) );
+	remove_filter( 'agm_hero_image_size', $full, 5 );
+	return $html;
 }
 
 add_filter( 'body_class', function ( $classes ) {
