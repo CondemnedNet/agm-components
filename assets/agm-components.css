@@ -348,6 +348,17 @@
 	outline-offset: 3px;
 }
 
+.agm-record__social {
+	display: flex;
+	margin: 0 0 var(--agm-space-md, 1rem);
+}
+
+.agm-record__social .agm-social__link {
+	min-width: 44px;
+	min-height: 44px;
+	justify-content: center;
+}
+
 /* ---------- Headings next to components ----------
  * Titles stay in the page content as headings (h1 to h6), sized by the theme.
  * A heading directly above a component keeps close to it; the gap goes after the component.
