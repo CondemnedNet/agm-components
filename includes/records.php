@@ -348,15 +348,23 @@ function agm_record_ruled_post_types() {
 /* ---------- Privacy layer ---------- */
 
 /**
- * Hidden records are 404 on their own page, except in the editor's preview.
+ * Whether the current request is a preview by someone who can edit the record. `is_preview()` alone
+ * only means the `preview` query variable is present, which any visitor can add.
+ */
+function agm_record_can_preview( $post_id ) {
+	return $post_id && is_preview() && current_user_can( 'edit_post', $post_id );
+}
+
+/**
+ * Hidden records are 404 on their own page, except in a preview by someone who can edit them.
  */
 add_action( 'template_redirect', function () {
 	$types = agm_record_ruled_post_types();
-	if ( ! $types || ! is_singular( $types ) || is_preview() ) {
+	if ( ! $types || ! is_singular( $types ) ) {
 		return;
 	}
 	$id = get_queried_object_id();
-	if ( $id && ! agm_record_visible( $id ) ) {
+	if ( $id && ! agm_record_visible( $id ) && ! agm_record_can_preview( $id ) ) {
 		global $wp_query;
 		$wp_query->set_404();
 		status_header( 404 );

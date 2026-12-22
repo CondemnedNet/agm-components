@@ -37,7 +37,7 @@ add_filter( 'the_content', function ( $content ) {
 	if ( get_queried_object_id() !== $post->ID ) {
 		return $content;
 	}
-	if ( ! agm_record_visible( $post->ID ) && ! is_preview() ) {
+	if ( ! agm_record_visible( $post->ID ) && ! agm_record_can_preview( $post->ID ) ) {
 		return $content; // Hidden: the page is a 404 already.
 	}
 	$type = agm_record_type( $post->post_type );
