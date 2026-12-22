@@ -218,7 +218,7 @@ add_shortcode( 'agm_person', function ( $atts ) {
  * The type-specific part of a ministry's page (the details slot of the shared record page): meeting
  * time, leaders, contact and the sign-up button.
  * Signature of every details renderer: ( WP_Post $post, array $type, array $context ): HTML.
- * $context: 'kicker_source' ('category' | 'field' | 'label') and 'header' (the compact header is shown).
+ * $context: 'kicker_source' ('field' | 'label') and 'header' (the compact header is shown).
  */
 function agm_ministry_details( $post, $type, $context ) {
 	$pod = function_exists( 'pods' ) ? pods( $post->post_type, $post->ID ) : null;
@@ -262,16 +262,10 @@ function agm_ministry_details( $post, $type, $context ) {
 }
 
 /**
- * The type-specific part of a person's page: role (unless the header already shows it) and the
- * ministries and teams they lead.
+ * The type-specific part of a person's page: the ministries and teams they lead.
  */
 function agm_person_details( $post, $type, $context ) {
 	$html = '';
-	$role = trim( (string) get_post_meta( $post->ID, 'role', true ) );
-	if ( '' !== $role && ! ( ! empty( $context['header'] ) && 'field' === $context['kicker_source'] ) ) {
-		$html .= '<p class="agm-record__role">' . esc_html( $role ) . '</p>';
-	}
-
 	// Ministries and teams this person leads (derived from the ministries' leaders field).
 	$led = '';
 	foreach ( agm_records_query( agm_pod_name( 'ministry' ), array( 'meta' => array( 'leaders' => (string) $post->ID ) ) ) as $ministry_id ) {

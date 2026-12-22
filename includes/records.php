@@ -24,7 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *   post_type, source (the [agm_cards source="..."] name), label (plural, for kickers and settings),
  *   singular / plural (lowercase, for "3 people shown"), generic (false: the type has its own cards,
  *   page and navigation, as sermons do), category (uses agm_category), kicker_field (meta key shown as
- *   the page kicker when the record has no category), fields (vocabulary name => meta key where they
+ *   the page's header line; the type's label when empty), fields (vocabulary name => meta key where they
  *   differ), visibility_default (true shown unless switched off, false hidden until switched on,
  *   null no visibility rule), card (style, size, image_style, subtitle keys, button), image_shape
  *   (wide | square), details (callable returning the type's own page slot), subtypes, back_setting
@@ -87,7 +87,7 @@ function agm_record_types_builtin() {
 				'style'       => 'media',
 				'size'        => 'default',
 				'image_style' => 'square',
-				'subtitle'    => array( 'subtitle', 'role' ),
+				'subtitle'    => array( 'role', 'subtitle' ),
 				'button'      => 'Learn More',
 			),
 			'image_shape'        => 'square',

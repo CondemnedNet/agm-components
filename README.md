@@ -311,6 +311,8 @@ shown without the link. In WPBakery use **AGM Cards** and put **AGM Card** eleme
 [agm_cards source="series" limit="4"]
 ```
 
+People cards show the role under the name, or the Subtitle for someone with no role.
+
 | Source       | Options                                                                                                                  |
 |--------------|--------------------------------------------------------------------------------------------------------------------------|
 | `ministries` | `type`: `ministry` or `team` (default: both together). `audience`: one or more of `all`, `women`, `men`, `youth`, `kids`, `families`, separated by commas. `limit`. `filter="audience"`. Wide cards by default. |
@@ -631,13 +633,13 @@ The pages are added through the page content, so they work with any theme and sh
 title and layout. Ministries, teams, people and every type added to the registry share one layout,
 and each part is left out when it is empty:
 
-1. the header (under Osmosis): the first category, else the type's own field (a person's role), else the type's name, then the title
+1. the header (under Osmosis): the type's own field (a person's role), else the type's name (Ministries, Serving Teams, People), then the title. A category never takes this place.
 2. the previous / back / next bar
 3. the video from Video URL (YouTube or Vimeo), else the picture
 4. the Subtitle, the Highlights list and the Body
-5. the type's own details:
+5. the details: the type's own field when the header does not show it (a person's role under other themes), the category ("Category: ..."), then the type's own details:
    - **Ministry or team:** meeting time, leaders (only people shown on the website), contact and sign-up button.
-   - **Person:** role (when the header does not already show it) and the ministries they lead.
+   - **Person:** the ministries they lead.
 
 The video is a poster with a play button. Nothing is requested from YouTube or Vimeo until a visitor
 presses play (YouTube then loads from `youtube-nocookie.com`, Vimeo with `dnt=1`); the poster is the
@@ -657,7 +659,7 @@ author, date or comments. Change the list of types with the `agm_osmosis_page_te
 The plugin shows its own picture on these pages only under Osmosis, because other themes show the
 featured image themselves (filter `agm_record_show_image`).
 Under Osmosis the theme's tall title bar is replaced by a compact navy header with a small line above
-the title (the first category, a person's role, Ministries, Serving Teams, People, or the sermon's series), and the picture is at most
+the title (a person's role, Ministries, Serving Teams, People, or the sermon's series), and the picture is at most
 720px wide (16:9). Other themes keep their own title (filter `agm_record_header`).
 
 Rewrite rules are rebuilt automatically once after the plugin is installed or updated.
@@ -814,6 +816,7 @@ Filters for changing how the plugin behaves. Put the code in a child theme or a 
 | `agm_cards_defaults`                | `( array $defaults, string $source, array $atts )`: return `style`, `size` or `rounded` defaults for a source. They apply only to attributes the shortcode leaves out. |
 | `agm_cards_output`                  | `( string $html, array $cards, array $atts )`: the finished grid; wrap or extend it (the card filter does).     |
 | `agm_record_types`                  | `( array $types )`: the record type registry, post type => entry (see below).                                    |
+| `agm_record_details_parts`          | `( array $parts, WP_Post $post, array $type, array $context )`: the parts of a record page's details slot, name => HTML, in order (`field`, `category`, then the type's own `type`). |
 | `agm_card_facets`                   | `( array $facets )`: the ways a grid can be filtered, key => facet (see below).                                  |
 | `agm_nav_context`                   | `( null $args, WP_Post $post )`: return the arguments of `agm_render_nav()` (`label`, `prev`, `next`, `back`, each a link as `array( 'url' => '/path/', 'title' => 'Name' )`) for a post, or `null`. |
 | `agm_osmosis_page_template_types`   | `( array $post_types )`: record types that use the Osmosis page template (default: every registered type). |
@@ -860,7 +863,7 @@ content is a Pods type plus one entry here; nothing else is needed. Add it befor
 | `label`              | Plural name: page kicker fallback, nav label, Back link setting (the post type's name)                     |
 | `singular`, `plural` | Lowercase, for the filter's "3 people shown" (`item`, `items`)                                              |
 | `category`           | `true` to use the shared categories (`false`)                                                               |
-| `kicker_field`       | Meta key shown above the title when the record has no category (none)                                       |
+| `kicker_field`       | Meta key shown on the page's header line; the type's label when it is empty (none)                          |
 | `fields`             | Vocabulary name => meta key, where they differ (for example `array( 'body' => 'description' )`; `post_content` allowed for the body) |
 | `visibility_default` | `true` shown unless switched off, `false` hidden until switched on, `null` no visibility rule (`true`)      |
 | `card`               | `style` (`media`), `size` (`default`), `image_style` (`photo`), `subtitle` (meta keys tried in order), `button` (`Learn More`) |
