@@ -23,6 +23,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  *   optional: 'order' => 'appearance' puts the buttons in the order the values first appear on the cards
  *   (default: the order of 'choices'), and 'keep_empty' => true keeps an empty data attribute on cards
  *   with no value (both keep the audience filter of 0.10.1 exactly as it was)
+ *   optional, for any facet: 'expand' => callable( array $slugs, array $type ): array widens the values a
+ *   grid narrows by (a parent category includes its children), and 'scope' =>
+ *   callable( array $choices, array $atts, array $type ): array returns the choices the buttons may use
+ *   for this grid
  * ).
  */
 function agm_card_facets() {
@@ -49,6 +53,34 @@ function agm_card_facets() {
 				return $out;
 			},
 			'wildcard' => '',
+			'expand'   => 'agm_category_expand_slugs',
+			'scope'    => function ( $choices, $raw, $type ) {
+				$named    = isset( $raw['category'] ) ? agm_list_attr( $raw['category'] ) : array();
+				$taxonomy = agm_pod_name( 'category' );
+				$parents  = array();
+				foreach ( $named as $slug ) {
+					$term = get_term_by( 'slug', $slug, $taxonomy );
+					if ( $term instanceof WP_Term && agm_category_children( $term ) ) {
+						$parents[] = $term;
+					}
+				}
+				if ( ! $parents ) {
+					return $choices; // No parent named: the buttons of 0.12.0.
+				}
+				$keep = array();
+				foreach ( $named as $slug ) { // Each named parent becomes its children; other named categories stay.
+					$term = get_term_by( 'slug', $slug, $taxonomy );
+					$kids = $term instanceof WP_Term ? agm_category_children( $term ) : array();
+					if ( $kids ) {
+						foreach ( $kids as $kid ) {
+							$keep[ $kid->slug ] = true;
+						}
+					} else {
+						$keep[ $slug ] = true;
+					}
+				}
+				return array_intersect_key( $choices, $keep ); // Keeps the choices' order (category order).
+			},
 		),
 		'audience' => array(
 			'label'    => 'audience',
@@ -132,6 +164,9 @@ add_filter( 'agm_cards_output', function ( $html, $cards, $raw ) {
 		}
 	}
 	$choices = (array) call_user_func( $facet['choices'], $type );
+	if ( ! empty( $facet['scope'] ) && is_callable( $facet['scope'] ) ) {
+		$choices = (array) call_user_func( $facet['scope'], $choices, $raw, $type );
+	}
 	$present = array();
 	if ( isset( $facet['order'] ) && 'appearance' === $facet['order'] ) {
 		foreach ( array_keys( $found ) as $value ) {

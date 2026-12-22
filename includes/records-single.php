@@ -202,8 +202,19 @@ function agm_record_category_line( $post, $type ) {
 	if ( empty( $type['category'] ) ) {
 		return '';
 	}
+	// A parent is left out when the record also has one of its children: the line names the child.
+	$terms   = agm_record_terms( $post->ID );
+	$parents = array();
+	foreach ( $terms as $term ) {
+		if ( $term->parent ) {
+			$parents[ (int) $term->parent ] = true;
+		}
+	}
 	$names = array();
-	foreach ( agm_record_terms( $post->ID ) as $term ) {
+	foreach ( $terms as $term ) {
+		if ( isset( $parents[ $term->term_id ] ) ) {
+			continue;
+		}
 		if ( '' !== trim( $term->name ) ) {
 			$names[] = $term->name;
 		}

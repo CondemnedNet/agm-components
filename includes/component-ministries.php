@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * [agm_cards source="..."]   source is ministries, people, or the source name of any type added to the registry.
  * category  one or more category slugs, separated by commas; keeps records in at least one of them
- *           (any type that uses categories; default: all)
+ *           (any type that uses categories; default: all). A parent category includes all its children.
  * limit     most cards to show (default: all)
  * button    the button label on every card (default: the type's own, "Learn More")
  * filter    category | audience | group   adds a row of buttons above the grid that shows only the cards for
@@ -86,7 +86,12 @@ function agm_record_cards( $type, $raw ) {
 	$narrow = array();
 	foreach ( $facets as $key => $facet ) {
 		if ( isset( $raw[ $key ] ) && agm_list_attr( $raw[ $key ] ) ) {
-			$narrow[ $key ] = agm_list_attr( $raw[ $key ] );
+			$list = agm_list_attr( $raw[ $key ] );
+			if ( ! empty( $facet['expand'] ) && is_callable( $facet['expand'] ) ) {
+				// Sanitised like the records' values they are compared with.
+				$list = array_map( 'sanitize_key', (array) call_user_func( $facet['expand'], $list, $type ) );
+			}
+			$narrow[ $key ] = $list;
 		}
 	}
 
