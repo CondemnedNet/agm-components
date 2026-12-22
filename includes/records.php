@@ -454,20 +454,71 @@ add_action( 'init', function () {
 }, 20 );
 
 /**
- * Terms ordered by their sort_order (missing counts as 0), then name.
+ * The root of a category: its top-level ancestor, or the category itself when it has no parent.
+ * Categories are used two levels deep; a deeper one counts as part of its top-level ancestor.
+ */
+function agm_category_root( $term ) {
+	if ( ! $term instanceof WP_Term || ! $term->parent ) {
+		return $term;
+	}
+	$ancestors = get_ancestors( $term->term_id, $term->taxonomy, 'taxonomy' );
+	$root      = $ancestors ? get_term( end( $ancestors ), $term->taxonomy ) : null;
+	return ( $root instanceof WP_Term ) ? $root : $term;
+}
+
+/**
+ * The children of a category (one level), in order. Empty for a category without children. Cached per request.
+ */
+function agm_category_children( $term ) {
+	static $cache = array();
+	if ( ! $term instanceof WP_Term ) {
+		return array();
+	}
+	if ( ! isset( $cache[ $term->term_id ] ) ) {
+		$kids = get_terms( array( 'taxonomy' => $term->taxonomy, 'parent' => $term->term_id, 'hide_empty' => false ) );
+		$cache[ $term->term_id ] = agm_category_terms_ordered( is_wp_error( $kids ) ? array() : $kids );
+	}
+	return $cache[ $term->term_id ];
+}
+
+/**
+ * Order of two categories: by their roots (sort order, then name, then ID), then the root itself before its
+ * children, then the children by sort order and name. For top-level categories this is the order of 0.12.0
+ * (sort order, then name).
+ */
+function agm_category_compare( $a, $b ) {
+	$ra = agm_category_root( $a );
+	$rb = agm_category_root( $b );
+	if ( $ra->term_id !== $rb->term_id ) {
+		$c = agm_category_compare_one( $ra, $rb );
+		return 0 !== $c ? $c : ( $ra->term_id < $rb->term_id ? -1 : 1 );
+	}
+	$da = $a->term_id === $ra->term_id ? 0 : 1;
+	$db = $b->term_id === $rb->term_id ? 0 : 1;
+	if ( $da !== $db ) {
+		return $da < $db ? -1 : 1;
+	}
+	return agm_category_compare_one( $a, $b );
+}
+
+/** Sort order (missing counts as 0), then name. The comparison of 0.12.0. */
+function agm_category_compare_one( $a, $b ) {
+	$oa = (float) get_term_meta( $a->term_id, 'sort_order', true );
+	$ob = (float) get_term_meta( $b->term_id, 'sort_order', true );
+	if ( $oa !== $ob ) {
+		return $oa < $ob ? -1 : 1;
+	}
+	return strcasecmp( $a->name, $b->name );
+}
+
+/**
+ * Terms in category order (agm_category_compare()).
  */
 function agm_category_terms_ordered( $terms ) {
 	$terms = array_values( array_filter( (array) $terms, function ( $term ) {
 		return $term instanceof WP_Term;
 	} ) );
-	usort( $terms, function ( $a, $b ) {
-		$oa = (float) get_term_meta( $a->term_id, 'sort_order', true );
-		$ob = (float) get_term_meta( $b->term_id, 'sort_order', true );
-		if ( $oa !== $ob ) {
-			return $oa < $ob ? -1 : 1;
-		}
-		return strcasecmp( $a->name, $b->name );
-	} );
+	usort( $terms, 'agm_category_compare' );
 	return $terms;
 }
 
@@ -484,11 +535,31 @@ function agm_record_terms( $post_id ) {
 }
 
 /**
- * The category that counts first for a record: lowest sort order, then name. Null when none.
+ * The category that counts first for a record: in category order (the parent with the lowest Sort order
+ * first, then its children by Sort order). Null when none.
  */
 function agm_record_primary_term( $post_id ) {
 	$terms = agm_record_terms( $post_id );
 	return $terms ? $terms[0] : null;
+}
+
+/**
+ * The categories a grid's category="..." attribute names, as slugs, with each parent followed by its
+ * children (so a child added later is included without editing the page). Unknown slugs are kept as they are.
+ */
+function agm_category_expand_slugs( $slugs ) {
+	$taxonomy = agm_pod_name( 'category' );
+	$out      = array();
+	foreach ( (array) $slugs as $slug ) {
+		$out[] = $slug;
+		$term  = taxonomy_exists( $taxonomy ) ? get_term_by( 'slug', $slug, $taxonomy ) : false;
+		if ( $term instanceof WP_Term ) {
+			foreach ( agm_category_children( $term ) as $child ) {
+				$out[] = $child->slug;
+			}
+		}
+	}
+	return array_values( array_unique( $out ) );
 }
 
 /* ---------- Back pages ---------- */
@@ -496,6 +567,23 @@ function agm_record_primary_term( $post_id ) {
 function agm_record_back_page_id( $type, $subtype = '' ) {
 	$labels = agm_record_labels( 0, $type, $subtype );
 	return agm_setting_page_id( 'nav_back_' . $labels['back_setting'], $labels['back_fallback'] );
+}
+
+/**
+ * The Back page of one record: the Back page set on its first category, else on that category's root,
+ * else the type's (agm_record_back_page_id()). Only a published page counts.
+ */
+function agm_record_back_page_for( $post_id, $type, $subtype = '' ) {
+	$primary = ! empty( $type['category'] ) ? agm_record_primary_term( $post_id ) : null;
+	if ( $primary ) {
+		foreach ( array( $primary, agm_category_root( $primary ) ) as $term ) {
+			$id = absint( get_term_meta( $term->term_id, 'back_page', true ) );
+			if ( $id && 'page' === get_post_type( $id ) && 'publish' === get_post_status( $id ) ) {
+				return $id;
+			}
+		}
+	}
+	return agm_record_back_page_id( $type, $subtype );
 }
 
 /**
@@ -526,15 +614,17 @@ function agm_record_back_settings() {
 /* ---------- Previous / back / next ---------- */
 
 /**
- * IDs of the visible records in the sequence of one type, subtype and first category, in card order
- * (sort_order, then title). $term_id 0 is the records without a category. Cached for the request.
+ * IDs of the visible records in the sequence of one type, subtype and root category: the records filed on
+ * the root itself, then each child in order, and within each in card order (sort_order, then title).
+ * $term_id is the root's term ID, 0 the records without a category. Cached for the request.
  */
 function agm_record_nav_sequence( $post_type, $subtype, $term_id ) {
 	static $cache = array();
 	$key = $post_type . '|' . $subtype . '|' . $term_id;
 	if ( ! isset( $cache[ $key ] ) ) {
-		$type = agm_record_type( $post_type );
-		$ids  = array();
+		$type  = agm_record_type( $post_type );
+		$rows  = array();
+		$index = 0;
 		foreach ( agm_records_query( $post_type ) as $id ) {
 			if ( ! agm_record_visible( $id ) ) {
 				continue;
@@ -543,12 +633,22 @@ function agm_record_nav_sequence( $post_type, $subtype, $term_id ) {
 				continue;
 			}
 			$primary = $type['category'] ? agm_record_primary_term( $id ) : null;
-			if ( (int) ( $primary ? $primary->term_id : 0 ) !== (int) $term_id ) {
+			$root    = $primary ? agm_category_root( $primary ) : null;
+			if ( (int) ( $root ? $root->term_id : 0 ) !== (int) $term_id ) {
 				continue;
 			}
-			$ids[] = (int) $id;
+			$rows[] = array( 'id' => (int) $id, 'term' => $primary, 'i' => $index++ );
 		}
-		$cache[ $key ] = $ids;
+		usort( $rows, function ( $a, $b ) {
+			if ( $a['term'] && $b['term'] && $a['term']->term_id !== $b['term']->term_id ) {
+				$c = agm_category_compare( $a['term'], $b['term'] );
+				if ( 0 !== $c ) {
+					return $c;
+				}
+			}
+			return $a['i'] - $b['i'];
+		} );
+		$cache[ $key ] = array_column( $rows, 'id' );
 	}
 	return $cache[ $key ];
 }
@@ -564,28 +664,43 @@ add_filter( 'agm_nav_context', function ( $context, $post ) {
 	if ( ! $type || ! $type['generic'] ) {
 		return $context;
 	}
+	$labels     = agm_record_labels( $post->ID, $type, agm_record_subtype( $post->ID, $type ) );
+	$neighbours = agm_record_neighbours( $post );
+
+	$args = array( 'label' => $labels['label'], 'prev' => null, 'next' => null, 'back' => null );
+	foreach ( $neighbours as $slot => $id ) {
+		if ( $id ) {
+			$args[ $slot ] = array( 'url' => agm_relative_permalink( $id ), 'title' => get_the_title( $id ) );
+		}
+	}
+	return $args;
+}, 10, 2 );
+
+/**
+ * Previous, next and Back of a record as IDs: array( 'prev' => int|0, 'next' => int|0, 'back' => int|0 ).
+ * Hidden records are never in the sequence. All zeros for a type outside the generic registry.
+ */
+function agm_record_neighbours( $post ) {
+	$out  = array( 'prev' => 0, 'next' => 0, 'back' => 0 );
+	$post = get_post( $post );
+	$type = $post ? agm_record_type( $post->post_type ) : null;
+	if ( ! $type || ! $type['generic'] ) {
+		return $out;
+	}
 	$subtype  = agm_record_subtype( $post->ID, $type );
 	$primary  = $type['category'] ? agm_record_primary_term( $post->ID ) : null;
-	$sequence = agm_record_nav_sequence( $post->post_type, $subtype, $primary ? $primary->term_id : 0 );
-	$labels   = agm_record_labels( $post->ID, $type, $subtype );
-
-	$link = function ( $id ) {
-		return array( 'url' => agm_relative_permalink( $id ), 'title' => get_the_title( $id ) );
-	};
-	$args = array( 'label' => $labels['label'], 'prev' => null, 'next' => null, 'back' => null );
+	$root     = $primary ? agm_category_root( $primary ) : null;
+	$sequence = agm_record_nav_sequence( $post->post_type, $subtype, $root ? $root->term_id : 0 );
 
 	$at = array_search( (int) $post->ID, $sequence, true );
 	if ( false !== $at ) {
 		if ( $at > 0 ) {
-			$args['prev'] = $link( $sequence[ $at - 1 ] );
+			$out['prev'] = $sequence[ $at - 1 ];
 		}
 		if ( $at < count( $sequence ) - 1 ) {
-			$args['next'] = $link( $sequence[ $at + 1 ] );
+			$out['next'] = $sequence[ $at + 1 ];
 		}
 	}
-	$back_page = agm_record_back_page_id( $type, $subtype );
-	if ( $back_page ) {
-		$args['back'] = array( 'url' => agm_relative_permalink( $back_page ), 'title' => get_the_title( $back_page ) );
-	}
-	return $args;
-}, 10, 2 );
+	$out['back'] = (int) agm_record_back_page_for( $post->ID, $type, $subtype );
+	return $out;
+}

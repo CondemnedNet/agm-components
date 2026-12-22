@@ -7,8 +7,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  * [agm_nav]
  *
  * Previous / back / next bar for the single page of a record (ministry, team, person, or any type in the
- * record registry). The order is the same first category, then sort order, then title; records that are
- * not shown are skipped (the arrows of a type are built in includes/records.php).
+ * record registry). The order is the first category's root (a parent and all its children, see
+ * includes/records.php), then the categories in order, then sort order, then title; records that are not
+ * shown are skipped.
  * Takes no attributes: it shows the bar of the page being viewed, and nothing on any other page.
  * Single pages already start with the bar; use the shortcode to place it again, for example at the
  * end of a long description.
