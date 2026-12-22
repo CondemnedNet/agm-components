@@ -14,20 +14,23 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Header (under Osmosis): header line (the type's kicker field, such as a person's role, else the type's
  * label; never the category) and title. When the record has a usable hero image, the [agm_hero] band
  * (title as h1, header line, subtitle) takes the header's place.
- * Then the previous / back / next bar.
+ * Then the previous / back / next bar, or (the registry's nav_style 'band', the sidebar default) a link back to
+ * the Back page at the top and a "More from" band of the previous and next record at the end.
  *
  * 'stacked' (default): video (Video URL, plays on click), else the featured image; subtitle, highlights,
  * body; photo gallery; details.
- * 'sidebar': a narrow column (featured image and highlights, then details) beside a wide one (gallery,
- * video, body). One column on narrow screens, in the order image, highlights, gallery, video, body,
- * details. The subtitle sits in the header, or at the top of the wide column when there is no header.
+ * 'sidebar': a narrow column (featured image and highlights, then video and details) beside a wide one
+ * (gallery, body). One column on narrow screens, in the order image, highlights, gallery, body, video,
+ * details. The registry's display keys (by default, for sidebar) give a preview gallery, Highlights closed
+ * behind a bar on narrow screens, and the video as a small card that plays in a dialog. The subtitle sits in
+ * the header, or at the top of the wide column when there is no header.
  *
  * Details: kicker field when the header does not show it, category, then what is specific to the type
  * (ministry: meeting time, leaders, contact, sign-up button; person: ministries they lead), from the
  * type's details callable in the registry.
  *
  * The hero image and the featured image are separate: with a hero, the page shows no featured image
- * (nor as the video's poster); the featured image stays the card picture.
+ * (nor as a player's poster); the featured image stays the card picture. A video card has no picture.
  *
  * A record that is not set to show on the website does not exist for visitors: the page is a 404 and
  * the record is left out of search, lists, REST (for people who cannot edit) and the sitemaps
@@ -138,24 +141,74 @@ function agm_record_hero_shown( $post, $type ) {
 }
 
 /**
+ * Image size of a record hero: the 2048 copy, else the widest generated copy that keeps the whole picture
+ * (same aspect ratio as the original within 1%) and is at least 1800px wide (about 1920), else the original.
+ */
+function agm_record_hero_size( $image_id ) {
+	$meta = wp_get_attachment_metadata( $image_id );
+	if ( ! empty( $meta['sizes']['2048x2048'] ) ) {
+		return '2048x2048';
+	}
+	$best   = '';
+	$best_w = 0;
+	if ( ! empty( $meta['width'] ) && ! empty( $meta['height'] ) && ! empty( $meta['sizes'] ) ) {
+		$ratio = $meta['width'] / $meta['height'];
+		foreach ( $meta['sizes'] as $name => $s ) {
+			if ( empty( $s['width'] ) || empty( $s['height'] ) || $s['width'] < 1800 || $s['width'] <= $best_w ) {
+				continue;
+			}
+			if ( abs( ( $s['width'] / $s['height'] ) / $ratio - 1 ) > 0.01 ) {
+				continue; // A crop.
+			}
+			$best   = $name;
+			$best_w = (int) $s['width'];
+		}
+	}
+	return '' !== $best ? $best : 'full';
+}
+
+/**
  * The hero band of a record page, or ''.
  */
 function agm_record_hero_html( $post, $type ) {
 	if ( ! agm_record_hero_shown( $post, $type ) ) {
 		return '';
 	}
-	$kicker = agm_record_kicker( $post, $type );
+	$kicker   = agm_record_kicker( $post, $type );
+	$image_id = agm_record_hero_id( $post, $type );
 	// The whole picture, not the Hero role's centre crop: hero_focus chooses what stays in view, so the
-	// crop must be left to the band. The largest uncropped copy WordPress made (2048 px), else the original
-	// (then 2048 px or smaller, or WordPress's 2560 px "-scaled" file); srcset adds the smaller uncropped
-	// copies. Priority 5, so a site's own agm_hero_image_size filter still wins.
-	$full = function ( $size, $image_id ) {
-		$meta = wp_get_attachment_metadata( $image_id );
-		return ! empty( $meta['sizes']['2048x2048'] ) ? '2048x2048' : 'full';
+	// crop must be left to the band. See agm_record_hero_size(): an uncropped copy of about 1920px or more,
+	// else the original (WordPress's 2560px "-scaled" file at most); srcset adds the smaller uncropped copies.
+	// Priority 5, so a site's own agm_hero_image_size filter still wins.
+	$full = function ( $size, $id ) {
+		return agm_record_hero_size( $id );
 	};
+	// When a copy is shown, the original is left out of srcset, so a dense screen does not fetch it.
+	$lighter = null;
+	if ( 'full' !== agm_record_hero_size( $image_id ) ) {
+		$lighter = function ( $sources, $size_array, $image_src, $image_meta, $attachment_id ) use ( $image_id ) {
+			if ( (int) $attachment_id !== (int) $image_id ) {
+				return $sources;
+			}
+			$originals = array();
+			if ( ! empty( $image_meta['file'] ) ) {
+				$originals[] = wp_basename( $image_meta['file'] );
+			}
+			if ( ! empty( $image_meta['original_image'] ) ) {
+				$originals[] = $image_meta['original_image'];
+			}
+			foreach ( (array) $sources as $width => $source ) {
+				if ( in_array( wp_basename( $source['url'] ), $originals, true ) ) {
+					unset( $sources[ $width ] );
+				}
+			}
+			return $sources;
+		};
+		add_filter( 'wp_calculate_image_srcset', $lighter, 10, 5 );
+	}
 	add_filter( 'agm_hero_image_size', $full, 5, 2 );
 	$html = agm_hero_shortcode( array(
-		'image'         => agm_record_hero_id( $post, $type ),
+		'image'         => $image_id,
 		'heading'       => get_the_title( $post ),
 		'heading_level' => 'h1',
 		'height'        => 'lg',
@@ -165,6 +218,9 @@ function agm_record_hero_html( $post, $type ) {
 		'class'         => 'agm-record-hero',
 	), agm_record_field( $post->ID, $type, 'subtitle' ) );
 	remove_filter( 'agm_hero_image_size', $full, 5 );
+	if ( $lighter ) {
+		remove_filter( 'wp_calculate_image_srcset', $lighter, 10 );
+	}
 	return $html;
 }
 
@@ -172,7 +228,8 @@ add_filter( 'body_class', function ( $classes ) {
 	if ( is_singular( agm_record_generic_post_types() ) ) {
 		$post = get_queried_object();
 		$type = $post instanceof WP_Post ? agm_record_type( $post->post_type ) : null;
-		if ( $type && agm_record_visible( $post->ID ) && agm_record_hero_shown( $post, $type ) ) {
+		// The gate of the content filter, so the class follows the hero, in previews of drafts and hidden records too.
+		if ( $type && ( agm_record_visible( $post->ID ) || agm_record_can_preview( $post->ID ) ) && agm_record_hero_shown( $post, $type ) ) {
 			$classes[] = 'agm-record-has-hero';
 		}
 	}
