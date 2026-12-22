@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.12.0
+
+### What changes on the live site on install
+
+- Record pages: the line above the title is the record's own header field (people: role), else the type label ("People", "Ministries", "Serving Teams"). It never shows a category. A ministry or team that has a category now shows the type label there, and the category moves to its own "Category:" line in Details. ([#18](https://github.com/CondemnedNet/agm-components/issues/18))
+- People cards show the role under the name, and the subtitle only for people with no role. ([#18](https://github.com/CondemnedNet/agm-components/issues/18))
+- People pages use the new two-column layout (highlights and details on the left; gallery, video and story on the right; one column on phones). Ministries, serving teams and other types are unchanged. Every record keeps the compact header until an editor sets a hero image. ([#19](https://github.com/CondemnedNet/agm-components/issues/19))
+- `[agm_social]` output is unchanged.
+
+### New
+
+- **Social links on records:** a Social links field (one address per line) on people, shown as labelled icon links in Details. The network is detected from the address; unknown sites, `mailto:` and malformed lines are skipped, with an editors-only note. ([#16](https://github.com/CondemnedNet/agm-components/issues/16))
+- **Photo gallery:** a Photo gallery field on people (up to 30 photos) and `[agm_gallery images="…"]` for pages. Photos keep their proportions in justified rows that read left to right, with no JavaScript needed; click to enlarge in a keyboard-friendly dialog. A new `gallery_photo` asset slot. ([#17](https://github.com/CondemnedNet/agm-components/issues/17))
+- **Record layout and hero:** a `layout` key in the type registry (`stacked` or `sidebar`), and Hero image and Hero focus fields. Setting a hero image shows a full-width hero (under Osmosis) with the title, header line and subtitle on a bottom scrim that keeps white text readable over any photo; the featured image is then used only on cards. `[agm_hero]` gains `kicker` and `scrim` options; existing heroes are unchanged. ([#19](https://github.com/CondemnedNet/agm-components/issues/19))
+- Details on record pages are built from named parts, which can be extended with the `agm_record_details_parts` filter. ([#18](https://github.com/CondemnedNet/agm-components/issues/18))
+
+### Fixed
+
+- A JavaScript error when opening a Pods file or image picker in the editor. ([#17](https://github.com/CondemnedNet/agm-components/issues/17))
+
 ## 0.11.1
 
 - Security: a published record with "Show on the website" off (people, ministries and any type with a visibility rule) could be opened by anyone by adding `?preview=true` to its address. The preview exception now applies only to people who can edit that record; everyone else gets a 404. ([#15](https://github.com/CondemnedNet/agm-components/issues/15))
