@@ -94,7 +94,7 @@ underscores still finds its record. Fields marked * are required.
 | `agm_locations`  | Street Address\*, Address Line 2, City\*, State\*, Postal Code\*, Country\* (default US), Directions URL, Parking Information, Accessibility Information |
 | `agm_gatherings` | Day\*, Start Time\*, End Time, Location (an AGM Location), Online Link (an AGM Link), Summary, Attendance Mode\* (online, hybrid, in person) |
 | `agm_ministries` | Type\* (ministry or serving team, default ministry), Audience (any of all, women, men, youth, kids, families), Subtitle, Summary (160 characters at most), Description, Highlights, Video URL, Gathering (an AGM Gathering), Contact (an email address or phone number), Sign-up link (an AGM Link), Sign-up button label, Leaders (AGM People, several), Show on the website (on by default), Sort order. The featured image is the card and page picture. |
-| `agm_people`     | Role, Subtitle, Summary (160 characters at most), Body, Highlights (one per line, plain text), Video URL, Group (any of pastor, staff, leader, member), Show on the website (off by default), Sort order, and Consent recorded on (administrators only). The featured image is the photo. |
+| `agm_people`     | Role, Subtitle, Summary (160 characters at most), Body, Highlights (one per line, plain text), Video URL, Photo gallery (images, in order), Group (any of pastor, staff, leader, member), Show on the website (off by default), Sort order, and Consent recorded on (administrators only). The featured image is the photo. |
 | `agm_sermons`    | Service date, YouTube video ID (11 characters), Sermon start (`h:mm:ss`, `mm:ss` or seconds), Preacher (an AGM Person), Preacher (name), Scripture, Audio URL, Notes, and Thumbnail URL (filled by the import). The featured image is the poster. |
 | `agm_series`     | The sermon series, a taxonomy of sermons. Artwork, Start date and End date, plus the standard name and description. |
 | `agm_category`   | Categories: the shared taxonomy of the record types (attached to ministries and people; more types can use it). Sort order, plus the standard name and description. No public pages. |
@@ -422,6 +422,23 @@ date (or all sermons when they have no series). There is no wrap-around: at the 
 empty and **Back** stays centred. **Back** is a secondary button and Previous / Next are tertiary
 links. In WPBakery use **AGM Previous / Next**.
 
+### `[agm_gallery]`: a photo grid
+
+```
+[agm_gallery images="12,34,56" label="Photos"]
+```
+
+| Option   | Meaning |
+|----------|---------|
+| `images` | Media Library attachment IDs, in display order (required). Missing files and non-images are skipped. |
+| `label`  | Accessible name of the list (default "Photos"). |
+
+Photos keep their own proportions (no cropping), in rows that fill left to right, then down. Each one links
+to the large file; with JavaScript it opens in a dialog with Previous, Next and Close buttons, the arrow
+keys move between photos and Escape closes it. Nothing moves by itself. Without JavaScript the link opens
+the large file. Images load lazily. Alt text and captions come from the Media Library. A record page shows
+the same grid from its **Photo gallery** field.
+
 ### `[agm_sermon]`: a sermon with its player
 
 ```
@@ -635,6 +652,7 @@ and each part is left out when it is empty:
 2. the previous / back / next bar
 3. the video from Video URL (YouTube or Vimeo), else the picture
 4. the Subtitle, the Highlights list and the Body
+   then the photo gallery (Photo gallery field), uncropped, click to enlarge
 5. the type's own details:
    - **Ministry or team:** meeting time, leaders (only people shown on the website), contact and sign-up button.
    - **Person:** role (when the header does not already show it) and the ministries they lead.
@@ -736,7 +754,7 @@ with this role. The description is shown to editors as guidance. An image can ha
 them in the media modal or on the attachment's edit screen.
 
 **Slots** are the places an image is picked: `page_header`, `hero`, `card_photo`, `card_icon`,
-`record_photo` and `person_photo`. They come from the `agm_asset_slots` filter, so a new one is code
+`record_photo`, `person_photo` and `gallery_photo`. They come from the `agm_asset_slots` filter, so a new one is code
 plus a tick box on a role. A role you add with a slot appears in that slot's pickers at once.
 
 **Pickers.** Each AGM image picker declares its slot and shows only images whose role covers it:
@@ -744,7 +762,10 @@ the AGM Card image in WPBakery (`card_photo`, or `card_icon` when the picture st
 featured image of a record (`record_photo`, `person_photo` for people, or the type's `image_slot`).
 A **Show all images** box above the list shows every image. An image with no role, or a slot that no role
 covers (the term was deleted or renamed), never leaves the picker empty: all images are shown, with a line
-saying why. Add Media, Pods file fields and other pickers are not filtered.
+saying why. Add Media, other Pods file fields and other pickers are not filtered.
+
+Gallery photos use the **Gallery photo** slot (size `large`, uncropped). No role covers it at first: tick
+it on a role (for example a new Gallery role) to filter its picker.
 
 **Guidance.** An image with a role shows the role's recommended size, ratio and file size on its edit screen
 and in the media modal, with a notice when the image is smaller than recommended, more than 5% off the
