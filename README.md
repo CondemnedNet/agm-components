@@ -94,7 +94,7 @@ underscores still finds its record. Fields marked * are required.
 | `agm_locations`  | Street Address\*, Address Line 2, City\*, State\*, Postal Code\*, Country\* (default US), Directions URL, Parking Information, Accessibility Information |
 | `agm_gatherings` | Day\*, Start Time\*, End Time, Location (an AGM Location), Online Link (an AGM Link), Summary, Attendance Mode\* (online, hybrid, in person) |
 | `agm_ministries` | Type\* (ministry or serving team, default ministry), Audience (any of all, women, men, youth, kids, families), Subtitle, Summary (160 characters at most), Description, Highlights, Video URL, Gathering (an AGM Gathering), Contact (an email address or phone number), Sign-up link (an AGM Link), Sign-up button label, Leaders (AGM People, several), Show on the website (on by default), Sort order. The featured image is the card and page picture. |
-| `agm_people`     | Role, Subtitle, Summary (160 characters at most), Body, Highlights (one per line, plain text), Video URL, Photo gallery (images, in order), Hero image, Hero focus, Group (any of pastor, staff, leader, member), Social links (one profile address per line), Show on the website (off by default), Sort order, and Consent recorded on (administrators only). The featured image is the photo. |
+| `agm_people`     | Role, Subtitle, Summary (160 characters at most), Body, Highlights (one per line, plain text), Video URL (a YouTube or Vimeo address, or a YouTube playlist), Video title (the text on the video card), Photo gallery (images, in order), Hero image, Hero focus, Group (any of pastor, staff, leader, member), Social links (one profile address per line), Show on the website (off by default), Sort order, and Consent recorded on (administrators only). The featured image is the photo. |
 | `agm_sermons`    | Service date, YouTube video ID (11 characters), Sermon start (`h:mm:ss`, `mm:ss` or seconds), Preacher (an AGM Person), Preacher (name), Scripture, Audio URL, Notes, and Thumbnail URL (filled by the import). The featured image is the poster. |
 | `agm_series`     | The sermon series, a taxonomy of sermons. Artwork, Start date and End date, plus the standard name and description. |
 | `agm_category`   | Categories: the shared taxonomy of the record types (attached to ministries and people; more types can use it). Sort order, Back page (optional), plus the standard name, parent and description. Two levels: a parent and its children. No public pages. |
@@ -135,6 +135,7 @@ Make a top-level category for each list and put the list's categories under it a
   that parent's child with the lowest Sort order. It has one page, so its Back and Previous / Next follow
   that parent even when it is opened from another grid.
 - The **Category** line on a record's page lists the child names, not the parent.
+- A child's Sort order decides its place; give a new child a number higher than its siblings to put it last.
 
 Categories with no parent and no children work as they did before. Only two levels are used; a deeper
 category counts as part of its top-level ancestor.
@@ -150,7 +151,7 @@ Every record type that opts in uses the same field names for the same meaning:
 | `summary`    | text, 160 characters at most   | Card text                                                            |
 | `body`       | rich text                      | The text of the record's own page                                    |
 | featured image | core                         | The card and page picture                                            |
-| `media_url`  | URL                            | A YouTube or Vimeo address (shown as a video on the page)            |
+| `media_url`  | URL                            | A YouTube or Vimeo address, or a YouTube playlist address (shown as a video on the page) |
 | `highlights` | text, one item per line        | Shown as a list                                                      |
 | `visibility` | yes / no                       | "Show on the website". Off: no page (not found), and left out of lists, search, REST and the sitemap |
 | `sort_order` | number                         | Manual order; ties by title                                          |
@@ -459,12 +460,24 @@ links. In WPBakery use **AGM Previous / Next**.
 |----------|---------|
 | `images` | Media Library attachment IDs, in display order (required). Missing files and non-images are skipped. |
 | `label`  | Accessible name of the list (default "Photos"). |
+| `display` | `grid` (default) or `preview`, a short form of the gallery (below). |
 
 Photos keep their own proportions (no cropping), in rows that fill left to right, then down. Each one links
 to the large file; with JavaScript it opens in a dialog with Previous, Next and Close buttons, the arrow
 keys move between photos and Escape closes it. Nothing moves by itself. Without JavaScript the link opens
 the large file. Images load lazily. Alt text and captions come from the Media Library. A record page shows
-the same grid from its **Photo gallery** field.
+the same grid from its **Photo gallery** field, or the preview on a sidebar record page.
+
+**Preview** (`display="preview"`, two photos or more):
+
+- on a wide gallery (560px or more): one large photo and four small ones, cropped square, with a "View all N photos"
+  button when there are more than 5; two to four photos make a simple row;
+- on a narrow one: three small photos and a "+N" tile (with four photos or fewer, all are shown);
+- the editor's order decides which photos are shown. Every control, and every photo, opens the viewer, which shows
+  all the photos uncropped and in order;
+- without JavaScript, "View all" and "+N" show every photo on the page.
+
+The full grid stays the default of `[agm_gallery]`.
 
 ### `[agm_sermon]`: a sermon with its player
 
@@ -673,8 +686,8 @@ has.
 
 The pages are added through the page content, so they work with any theme and show the theme's own
 title and layout. A record page has one of two layouts, chosen per type with the registry's `layout` key,
-and in both each part is left out when it is empty. Both start with the header and the previous / back /
-next bar. The header (under Osmosis) is the type's own field (a person's role), else the type's name
+and in both each part is left out when it is empty. Both start with the header. A stacked page then has the previous / back / next
+bar; a sidebar page has its own navigation (below). The header (under Osmosis) is the type's own field (a person's role), else the type's name
 (Ministries, Serving Teams, People), then the title. A category never takes this place.
 
 **Stacked** (`stacked`, the default: ministries and serving teams):
@@ -684,12 +697,29 @@ next bar. The header (under Osmosis) is the type's own field (a person's role), 
 3. the photo gallery (Photo gallery field), uncropped, click to enlarge
 4. the details
 
-**Sidebar** (`sidebar`: people): a narrow column with the picture and the Highlights, then the details,
-beside a wide column with the photo gallery, the video and the Body. The columns appear when the content
-area is at least 900px wide; narrower, it is one column in the order picture, highlights, gallery, video,
-body, details. The featured image is shown once: when a video uses it as its poster, the narrow column
-leaves it out. With nothing for the narrow column, the wide one takes the full width. The Subtitle is in
-the header (at the top of the wide column under themes that show their own title).
+**Sidebar** (`sidebar`: people): the body comes first and everything else stays out of its way. In place of the
+previous / back / next bar there is a small link back at the top ("‹ Leadership", the title of the Back page) and,
+at the end of the page, a full-width "More from <Back page>" band with the Previous and Next records as cards
+(picture and full title) and a button to the whole list. A card is left out when there is no such record, and the
+band when there is neither.
+
+Between them, a narrow column (the picture, the Highlights, the video card and the details) sits beside a wide one
+(the photo gallery and the Body). The columns appear when the content area is at least 900px wide; narrower, it is
+one column in the order picture, highlights, gallery, body, video, details, and:
+
+- **Highlights** are a closed "Highlights" bar that opens on tap (open, with no bar, on wide screens);
+- the **photo gallery** is shown as its preview (see `[agm_gallery]`), a slim row of three photos and a "+N" tile;
+- **images in the Body** are full width and do not float.
+
+The video from Video URL is a small card with a play button, labelled with **Video title** (else "Watch the video",
+or "Watch the playlist"). Nothing is shown when Video URL is empty. It plays in a dialog; without JavaScript the card
+links to the video. The featured image is shown when there is no hero. With nothing for the narrow column, the wide
+one takes the full width. The Subtitle is in the header (at the top of the wide column under themes that show their
+own title).
+
+**Video addresses.** YouTube and Vimeo videos, and YouTube playlists (`youtube.com/playlist?list=...` or
+`/embed/videoseries?list=...`). A `watch?v=...&list=...` address plays that one video. Each record takes one video or
+playlist; others can be links in the Body.
 
 The details are the type's own field when the header does not show it (a person's role under other
 themes), the category ("Category: ..."), then the type's own details:
@@ -699,13 +729,14 @@ themes), the category ("Category: ..."), then the type's own details:
 
 **Record hero.** Setting **Hero image** on a record (people) replaces the compact header with a full-width
 photo band: the title as the page heading, the header line above it and the Subtitle below. **Hero focus**
-says which part of the photo stays in view when the band crops it. The whole picture is used (its largest uncropped
-copy, 2048 px, with smaller copies in `srcset`), not the Hero role's cropped size. With a hero, the featured image is not shown on the page (it stays the card picture,
-and a video shows its title panel as poster); changing one never changes the other. Clearing the field, or
+says which part of the photo stays in view when the band crops it. The whole picture is used, not the Hero role's
+cropped size: the 2048 px copy, else the largest uncropped copy of about 1920 px or wider, else the original, with
+smaller copies in `srcset` (the original is left out of `srcset` when a copy is shown). With a hero, the featured image is not shown on the page (it stays the card picture,
+and a video player shows its title panel as poster); changing one never changes the other. Clearing the field, or
 deleting the image from the Media Library, brings back the compact header (editors see an HTML comment for
 a deleted image). Under themes that show their own title, the hero is not shown.
 
-The video is a poster with a play button. Nothing is requested from YouTube or Vimeo until a visitor
+In a stacked page (and where a type uses the player) the video is a poster with a play button. Nothing is requested from YouTube or Vimeo until a visitor
 presses play (YouTube then loads from `youtube-nocookie.com`, Vimeo with `dnt=1`); the poster is the
 record's featured image, or its title on a plain panel. Without JavaScript the poster is a link to the video.
 
@@ -942,6 +973,10 @@ content is a Pods type plus one entry here; nothing else is needed. Add it befor
 | `card`               | `style` (`media`), `size` (`default`), `image_style` (`photo`), `subtitle` (meta keys tried in order), `button` (`Learn More`) |
 | `image_shape`        | `wide` or `square`, the picture on the page (`wide`)                                                        |
 | `layout`             | `stacked` or `sidebar`, the page layout (`stacked`)                                                         |
+| `gallery_display`    | `grid` or `preview`; used by the sidebar layout (`grid` for stacked, `preview` for sidebar)                 |
+| `highlights_display` | `list` or `collapsible`; used by the sidebar layout (`list` / `collapsible`)                                |
+| `video_display`      | `player` or `card`; used by the sidebar layout (`player` / `card`)                                          |
+| `nav_style`          | `bar` or `band`; used by the sidebar layout (`bar` / `band`)                                                |
 | `details`            | A callable `( WP_Post $post, array $type, array $context )` returning the HTML of the page's details part (none) |
 | `subtypes`           | Optional: a meta field that splits the type into sequences with their own labels and Back link (ministries and serving teams) |
 | `back_setting`, `back_fallback` | The AGM Settings field `nav_back_<name>` and the page path used when it is empty                    |
