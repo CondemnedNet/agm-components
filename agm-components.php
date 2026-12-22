@@ -61,6 +61,7 @@ require_once AGM_COMPONENTS_DIR . 'includes/component-cards.php';
 require_once AGM_COMPONENTS_DIR . 'includes/component-player.php';
 require_once AGM_COMPONENTS_DIR . 'includes/component-filter.php';
 require_once AGM_COMPONENTS_DIR . 'includes/component-hero.php';
+require_once AGM_COMPONENTS_DIR . 'includes/component-gallery.php';
 require_once AGM_COMPONENTS_DIR . 'includes/component-nav.php';
 require_once AGM_COMPONENTS_DIR . 'includes/records-single.php';
 require_once AGM_COMPONENTS_DIR . 'includes/sermons-import.php';
