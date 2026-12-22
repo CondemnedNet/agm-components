@@ -276,6 +276,18 @@ function agm_schema_highlights() {
 	) );
 }
 
+function agm_schema_social_links() {
+	$names = implode( ', ', array_values( agm_social_networks() ) );
+	return agm_schema_paragraph( 'social_links', 'Social links', array(
+		'paragraph_allowed_html_tags' => '',
+		'paragraph_allow_html'        => 0,
+		'paragraph_sanitize_html'     => 1,
+		'paragraph_wptexturize'       => 0,
+		'paragraph_convert_chars'     => 0,
+		'description'                 => 'One profile address per line, for example https://www.instagram.com/name. Shown as icons on the page. Supported: ' . $names . '. Other addresses, including email addresses, are not shown.',
+	) );
+}
+
 /**
  * The definitions: pod name => [ 'type' => ..., pod options..., 'groups' => [ ... ] ].
  */
@@ -488,6 +500,7 @@ function agm_schema() {
 						agm_schema_choice_multi( 'people_group', 'Group', agm_people_group_choices(), false, array(
 							'description' => 'Group drives behaviour (such as which people a page lists). Use Categories for browsing and filtering.',
 						) ),
+						agm_schema_social_links(),
 						agm_schema_boolean( 'visibility', 'Show on the website', 0, array(
 							'description' => 'Off by default. A person who is not shown appears nowhere on the site and their page returns "not found".',
 						) ),
