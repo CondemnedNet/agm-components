@@ -542,6 +542,8 @@ function agm_record_slot_highlights_collapsible( $post, $type ) {
 	if ( '' === $list ) {
 		return '';
 	}
+	// See the script: without it a theme's smooth scrolling takes the Space key from the bar.
+	wp_enqueue_script( 'agm-records', AGM_COMPONENTS_URL . 'assets/agm-records.js', array(), AGM_COMPONENTS_VERSION, true );
 	return '<div class="agm-record__highlights-wide">' . $list . '</div>'
 		. '<details class="agm-record__highlights-toggle"><summary class="agm-record__highlights-summary">Highlights</summary>' . $list . '</details>';
 }

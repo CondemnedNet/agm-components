@@ -275,7 +275,8 @@ html.agm-lightbox-open {
 	.agm-gallery--preview.agm-gallery--many .agm-gallery__item:nth-child(n+4):not(.agm-gallery__item--more) {
 		display: none;
 	}
-	.agm-gallery--preview.agm-gallery--many .agm-gallery__item--more {
+	/* The class twice: it must beat the wide block's :nth-child(n+6), which also matches this last item. */
+	.agm-gallery--preview.agm-gallery--many .agm-gallery__item.agm-gallery__item--more {
 		display: block;
 	}
 	.agm-gallery--preview .agm-gallery__all-wrap {
