@@ -30,8 +30,9 @@ function agm_media_seconds( $value ) {
 }
 
 /**
- * A video address as array( 'provider' => 'youtube' | 'vimeo', 'id' => ..., 'hash' => ..., 'start' => seconds,
- * 'watch' => public page address ), or null when it is not an address of either.
+ * A video address as array( 'provider' => 'youtube' | 'vimeo', 'id' => ..., 'list' => ..., 'hash' => ...,
+ * 'start' => seconds, 'watch' => public page address ), or null when it is not an address of either. A YouTube
+ * playlist address has 'list' set and 'id' empty; watch?v=X&list=Y is the video X.
  */
 function agm_parse_media_url( $url ) {
 	$url   = trim( (string) $url );
@@ -45,6 +46,24 @@ function agm_parse_media_url( $url ) {
 	$qs   = array();
 	if ( ! empty( $parts['query'] ) ) {
 		parse_str( $parts['query'], $qs );
+	}
+
+	// YouTube playlist: /playlist?list= or /embed/videoseries?list= (before the video ID: "videoseries" is 11 characters).
+	$is_playlist = ( 'youtube.com' === $host && array( 'playlist' ) === $segs )
+		|| ( in_array( $host, array( 'youtube.com', 'youtube-nocookie.com' ), true ) && array( 'embed', 'videoseries' ) === $segs );
+	if ( $is_playlist ) {
+		$list = isset( $qs['list'] ) && is_string( $qs['list'] ) ? $qs['list'] : '';
+		if ( ! preg_match( '/^[A-Za-z0-9_-]{10,64}$/D', $list ) ) {
+			return null;
+		}
+		return array(
+			'provider' => 'youtube',
+			'id'       => '',
+			'list'     => $list,
+			'hash'     => '',
+			'start'    => 0,
+			'watch'    => 'https://www.youtube.com/playlist?list=' . $list,
+		);
 	}
 
 	// YouTube.
@@ -71,6 +90,7 @@ function agm_parse_media_url( $url ) {
 		return array(
 			'provider' => 'youtube',
 			'id'       => $id,
+			'list'     => '',
 			'hash'     => '',
 			'start'    => $start,
 			'watch'    => 'https://www.youtube.com/watch?v=' . $id . ( $start > 0 ? '&t=' . $start . 's' : '' ),
@@ -114,6 +134,7 @@ function agm_parse_media_url( $url ) {
 		return array(
 			'provider' => 'vimeo',
 			'id'       => $id,
+			'list'     => '',
 			'hash'     => $hash,
 			'start'    => $start,
 			'watch'    => 'https://vimeo.com/' . $id . ( '' !== $hash ? '/' . $hash : '' ),
@@ -142,6 +163,7 @@ function agm_render_media_player( $url, $args = array() ) {
 	}
 
 	$html  = '<div class="agm-player' . ( '' === $picture ? ' agm-player--text' : '' ) . '" data-provider="' . esc_attr( $video['provider'] ) . '" data-video="' . esc_attr( $video['id'] ) . '"';
+	$html .= '' !== $video['list'] ? ' data-list="' . esc_attr( $video['list'] ) . '"' : '';
 	$html .= '' !== $video['hash'] ? ' data-hash="' . esc_attr( $video['hash'] ) . '"' : '';
 	$html .= $video['start'] > 0 ? ' data-start="' . (int) $video['start'] . '"' : '';
 	$html .= ' data-title="' . esc_attr( $title ) . '">';
@@ -154,5 +176,30 @@ function agm_render_media_player( $url, $args = array() ) {
 	}
 	$html .= '<span class="agm-player__icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M8 5v14l11-7z"/></svg></span>';
 	$html .= '</a></div>';
+	return $html;
+}
+
+/**
+ * A small card with a play button that opens the video in a dialog (assets/agm-player.js), or '' when the
+ * address is empty or not YouTube / Vimeo. No picture: nothing is requested before play. Without JavaScript
+ * the card is a link to the video. $args: label (the card's text), title (the record title, for the iframe).
+ */
+function agm_render_media_card( $url, $args = array() ) {
+	$video = agm_parse_media_url( $url );
+	if ( ! $video ) {
+		return '';
+	}
+	$args  = wp_parse_args( $args, array( 'label' => '', 'title' => '' ) );
+	$label = wp_strip_all_tags( (string) $args['label'] );
+	wp_enqueue_script( 'agm-player', AGM_COMPONENTS_URL . 'assets/agm-player.js', array(), AGM_COMPONENTS_VERSION, true );
+
+	$html  = '<div class="agm-video-card" data-provider="' . esc_attr( $video['provider'] ) . '" data-video="' . esc_attr( $video['id'] ) . '"';
+	$html .= '' !== $video['list'] ? ' data-list="' . esc_attr( $video['list'] ) . '"' : '';
+	$html .= '' !== $video['hash'] ? ' data-hash="' . esc_attr( $video['hash'] ) . '"' : '';
+	$html .= $video['start'] > 0 ? ' data-start="' . (int) $video['start'] . '"' : '';
+	$html .= ' data-title="' . esc_attr( wp_strip_all_tags( (string) $args['title'] ) ) . '">';
+	$html .= '<a class="agm-video-card__button" href="' . esc_url( $video['watch'] ) . '">'
+		. '<span class="agm-video-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M8 5v14l11-7z"/></svg></span>'
+		. '<span class="agm-video-card__label">' . esc_html( $label ) . '</span></a></div>';
 	return $html;
 }

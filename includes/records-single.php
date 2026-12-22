@@ -340,7 +340,8 @@ function agm_render_record_single( $post, $type, $content_body = '' ) {
  */
 function agm_render_record_sidebar( $post, $type, $content_body, $classes ) {
 	$hero  = agm_record_hero_shown( $post, $type );
-	$video = agm_record_slot_media( $post, $type, false );
+	$card  = 'card' === $type['video_display'];
+	$video = $card ? '' : agm_record_slot_media( $post, $type, false );
 
 	// The featured image is shown once: not with a hero, and not when it is already the video's poster.
 	$top  = ( $hero || '' !== $video ) ? '' : agm_record_image( $post->ID, $type['image_shape'] );
@@ -351,7 +352,7 @@ function agm_render_record_sidebar( $post, $type, $content_body, $classes ) {
 	$main .= $video;
 	$main .= agm_record_slot_body( $post, $type, $content_body );
 
-	$bottom = agm_record_details( $post, $type );
+	$bottom = ( $card ? agm_record_video_card( $post, $type ) : '' ) . agm_record_details( $post, $type );
 
 	$single = '' === $top && '' === $bottom;
 	$html   = '<div class="' . esc_attr( $classes ) . '">' . agm_nav_for_post( $post )
@@ -382,6 +383,22 @@ function agm_record_slot_media( $post, $type, $with_image ) {
 		return '<div class="agm-record__media agm-record__media--player">' . $player . '</div>';
 	}
 	return $with_image ? agm_record_image( $post->ID, $type['image_shape'] ) : '';
+}
+
+/**
+ * The video as a small card (sidebar layout), in its own wrapper, or '' when there is no usable Video URL.
+ */
+function agm_record_video_card( $post, $type ) {
+	$url   = agm_record_field( $post->ID, $type, 'media_url' );
+	$video = agm_parse_media_url( $url );
+	if ( ! $video ) {
+		return '';
+	}
+	$label = agm_record_field( $post->ID, $type, 'media_title' );
+	if ( '' === $label ) {
+		$label = '' !== $video['list'] ? 'Watch the playlist' : 'Watch the video';
+	}
+	return '<div class="agm-record__video">' . agm_render_media_card( $url, array( 'label' => $label, 'title' => get_the_title( $post ) ) ) . '</div>';
 }
 
 function agm_record_slot_subtitle( $post, $type ) {

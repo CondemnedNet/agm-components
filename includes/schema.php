@@ -299,7 +299,14 @@ function agm_schema_subtitle() {
 
 function agm_schema_media_url() {
 	return array_merge( agm_schema_website( 'media_url', 'Video URL' ), array(
-		'description' => 'A YouTube or Vimeo address. Shown on the page with a play button; nothing loads from YouTube or Vimeo until a visitor presses play.',
+		'description' => 'A YouTube or Vimeo address, or a YouTube playlist address (youtube.com/playlist?list=…). Nothing loads from YouTube or Vimeo until a visitor presses play.',
+	) );
+}
+
+function agm_schema_media_title() {
+	return agm_schema_text( 'media_title', 'Video title', false, array(
+		'text_max_length' => 80,
+		'description'     => 'Optional. The text on the video card. Empty: "Watch the video" (or "Watch the playlist").',
 	) );
 }
 
@@ -533,6 +540,7 @@ function agm_schema() {
 						) ),
 						agm_schema_highlights(),
 						agm_schema_media_url(),
+						agm_schema_media_title(),
 						agm_schema_gallery(),
 						agm_schema_hero_image(),
 						agm_schema_hero_focus(),
