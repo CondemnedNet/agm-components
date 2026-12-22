@@ -146,11 +146,14 @@ function agm_record_hero_html( $post, $type ) {
 	}
 	$kicker = agm_record_kicker( $post, $type );
 	// The whole picture, not the Hero role's centre crop: hero_focus chooses what stays in view, so the
-	// crop must be left to the band. Priority 5, so a site's own agm_hero_image_size filter still wins.
-	$full = function () {
-		return 'full';
+	// crop must be left to the band. The largest uncropped copy WordPress made (2048 px), else the original
+	// (then 2048 px or smaller, or WordPress's 2560 px "-scaled" file); srcset adds the smaller uncropped
+	// copies. Priority 5, so a site's own agm_hero_image_size filter still wins.
+	$full = function ( $size, $image_id ) {
+		$meta = wp_get_attachment_metadata( $image_id );
+		return ! empty( $meta['sizes']['2048x2048'] ) ? '2048x2048' : 'full';
 	};
-	add_filter( 'agm_hero_image_size', $full, 5 );
+	add_filter( 'agm_hero_image_size', $full, 5, 2 );
 	$html = agm_hero_shortcode( array(
 		'image'         => agm_record_hero_id( $post, $type ),
 		'heading'       => get_the_title( $post ),
@@ -325,14 +328,16 @@ function agm_render_record_single( $post, $type, $content_body = '' ) {
  * the two asides in the left column.
  */
 function agm_render_record_sidebar( $post, $type, $content_body, $classes ) {
-	$hero = agm_record_hero_shown( $post, $type );
+	$hero  = agm_record_hero_shown( $post, $type );
+	$video = agm_record_slot_media( $post, $type, false );
 
-	$top  = $hero ? '' : agm_record_image( $post->ID, $type['image_shape'] );
+	// The featured image is shown once: not with a hero, and not when it is already the video's poster.
+	$top  = ( $hero || '' !== $video ) ? '' : agm_record_image( $post->ID, $type['image_shape'] );
 	$top .= agm_record_slot_highlights( $post, $type );
 
 	$main  = agm_record_header_enabled( $post ) ? '' : agm_record_slot_subtitle( $post, $type );
 	$main .= agm_record_gallery_html( $post, $type );
-	$main .= agm_record_slot_media( $post, $type, false );
+	$main .= $video;
 	$main .= agm_record_slot_body( $post, $type, $content_body );
 
 	$bottom = agm_record_details( $post, $type );
