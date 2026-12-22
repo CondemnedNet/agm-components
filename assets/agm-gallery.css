@@ -125,10 +125,11 @@
 	border-radius: 50%;
 	background: rgba(0, 0, 0, 0.6);
 	color: #fff;
-	/* Themes style every button (Osmosis with !important): the signs must stay readable. */
+	/* Osmosis sets `button { font-size: 11px !important }`, which only !important can override; the
+	 * other button styles lose on specificity. */
 	font-size: 1.75rem !important;
-	letter-spacing: 0 !important;
-	text-transform: none !important;
+	letter-spacing: 0;
+	text-transform: none;
 	line-height: 1;
 	cursor: pointer;
 }
