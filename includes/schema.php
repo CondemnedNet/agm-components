@@ -404,6 +404,24 @@ function agm_schema() {
 		$back_links[] = agm_schema_relationship( $setting['name'], $setting['label'], 'page' );
 	}
 
+	// Placeholder fields, two per record type that opts in (registry key 'placeholder').
+	$placeholders = array();
+	foreach ( agm_placeholder_types() as $type ) {
+		$names          = agm_placeholder_fields( $type );
+		$placeholders[] = agm_schema_choice( $names['mode'], $type['label'] . ': placeholder for records without a photo', array(
+			'none'     => 'None',
+			'image'    => 'Image',
+			'initials' => 'Initials',
+		), false, array(
+			'default_value'         => 'none',
+			'pick_show_select_text' => 0,
+			'description'           => 'Shown on cards and on Previous / Next cards. A real photo always replaces the placeholder.',
+		) );
+		$placeholders[] = agm_schema_image( $names['image'], $type['label'] . ': placeholder image', array(
+			'description' => 'Square, 600 x 600 or larger. A real photo always replaces the placeholder.',
+		) );
+	}
+
 	return array(
 		agm_pod_name( 'link' )      => array_merge( $post_type, array(
 			'label'               => 'AGM Links',
@@ -736,7 +754,7 @@ function agm_schema() {
 			'ui_style'      => 'settings',
 			'public'        => 1,
 			'show_ui'       => 1,
-			'groups'        => array(
+			'groups'        => array_merge( array(
 				array(
 					'name'   => 'details',
 					'label'  => 'Details',
@@ -778,7 +796,14 @@ function agm_schema() {
 						) ),
 					) ),
 				),
-			),
+			), $placeholders ? array(
+				array(
+					'name'            => 'agm_placeholders',
+					'label'           => 'Placeholders',
+					'add_to_existing' => true, // Reaches a settings pod kept in the database too.
+					'fields'          => $placeholders,
+				),
+			) : array() ),
 		),
 	);
 }

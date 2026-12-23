@@ -133,3 +133,18 @@ function agm_title_initials( $title ) {
 	}
 	return $out;
 }
+
+/* ---------- AGM Settings screen ---------- */
+
+/** On AGM Components > Settings, each placeholder image field shows only while its choice is Image. */
+add_action( 'admin_enqueue_scripts', function () {
+	if ( ! isset( $_GET['page'] ) || 'pods-settings-agm_settings' !== $_GET['page'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		return;
+	}
+	$fields = array_values( array_map( 'agm_placeholder_fields', agm_placeholder_types() ) );
+	if ( ! $fields ) {
+		return;
+	}
+	wp_enqueue_script( 'agm-admin-placeholder', AGM_COMPONENTS_URL . 'assets/agm-admin-placeholder.js', array(), AGM_COMPONENTS_VERSION, true );
+	wp_add_inline_script( 'agm-admin-placeholder', 'window.AGM_PLACEHOLDER_FIELDS = ' . wp_json_encode( $fields ) . ';', 'before' );
+} );
