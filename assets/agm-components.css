@@ -889,7 +889,7 @@
 	overflow-wrap: anywhere; /* A button is a flex box: break-word alone would not wrap a long word. */
 }
 
-@media (min-width: 760px) {
+@media screen and (min-width: 760px) {
 	.agm-cards.agm-cards--timeline {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		column-gap: 72px;
@@ -958,7 +958,40 @@
 		display: none;
 	}
 
+	/* Paper: one card under another, the line on the left. Blocks, because grid and flex rows split badly across pages. */
+	.agm-cards.agm-cards--timeline,
+	.agm-cards--timeline .agm-card,
+	.agm-cards--timeline .agm-card__body {
+		display: block;
+	}
+
+	/* Room for the ring of the dots at the edge of the paper. */
+	.agm-cards.agm-cards--timeline {
+		margin: 0 4px;
+	}
+
 	.agm-cards--timeline > .agm-timeline__item {
+		margin-bottom: 24px;
+		box-shadow: 0 0 0 1px var(--agm-color-border);
 		break-inside: avoid;
+	}
+
+	/* A card longer than a page: its marker, photo and title stay with the start of the text. */
+	.agm-timeline__marker,
+	.agm-cards--timeline .agm-card__media,
+	.agm-cards--timeline .agm-card__title {
+		break-after: avoid;
+		break-inside: avoid;
+	}
+
+	.agm-cards--timeline .agm-card .agm-card__media {
+		aspect-ratio: auto;
+	}
+
+	.agm-cards--timeline .agm-card .agm-card__img {
+		width: auto !important; /* Themes set print sizes for images, often with !important. */
+		max-width: 100% !important;
+		height: auto !important;
+		max-height: 3in !important;
 	}
 }
