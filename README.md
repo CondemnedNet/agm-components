@@ -298,6 +298,7 @@ Equal-height cards in a responsive grid. Only `[agm_card]` shortcodes inside the
 | `size`               | `default` (narrow cards), or `wide` (for directory pages)                                                |
 | `rounded`            | `yes` (default) or `no`                                                                                  |
 | `button_emphasis`    | `primary`, `secondary` (default) or `tertiary`: the emphasis of the buttons of all its cards, including cards from records. See [Emphasis](#emphasis) |
+| `card_link`          | `button` (default): a button at the bottom of each card. `card`: no button; the whole card is the link (see [Whole-card link](#whole-card-link)). The grid's value wins over the record type's (people use `card`); any other value counts as not set |
 | `class`              | optional extra CSS class                                                                                 |
 | `source`             | optional: fill the grid from records instead of `[agm_card]` items (see the next sections)               |
 
@@ -310,9 +311,9 @@ Equal-height cards in a responsive grid. Only `[agm_card]` shortcodes inside the
 | `subtitle`          | optional line under the title                                                                                |
 | `link`              | optional: an internal path starting with `/`, or the key of an AGM link                                      |
 | `page`              | optional: ID of a published page or post (wins over `link`)                                                  |
-| `button`            | optional button label. Without a button, the title is the link                                               |
+| `button`            | optional button label. Without a button, the title is the link. Not shown with `card_link="card"` on the grid |
 | `button_emphasis`   | `primary`, `secondary` or `tertiary`: this card's button. Default: the grid's `button_emphasis`. See [Emphasis](#emphasis) |
-| `open`              | `same` (default), `new-tab`, or `modal` (Church Center pop-up, Church Center links only)                      |
+| `open`              | `same` (default), `new-tab`, or `modal` (Church Center pop-up, Church Center links only). Also applies to a whole-card link |
 | `icon`              | optional icon above the title: any name in the Icons list below. An unknown name shows no icon               |
 | `icon_size`         | `md` (default, 36px) or `sm` (30px, for a 4-across grid)                                                      |
 
@@ -338,7 +339,7 @@ shown without the link. In WPBakery use **AGM Cards** and put **AGM Card** eleme
 [agm_cards source="ministries" type="ministry" audience="women,youth" limit="6" filter="audience"]
 [agm_cards source="ministries" type="team" limit="3"]
 [agm_cards source="people" group="pastor,staff"]
-[agm_cards source="people" filter="category" button="Meet them"]
+[agm_cards source="people" filter="category" card_link="button" button="Meet them"]
 [agm_cards source="sermons" series="series-slug" limit="6" order="desc"]
 [agm_cards source="series" limit="4"]
 ```
@@ -352,16 +353,17 @@ People cards show the role under the name, or the Subtitle for someone with no r
 | `sermons`    | `series`: a series slug. `limit`. `order`: `desc` (default, newest first) or `asc`.                                      |
 | `series`     | `limit`. Series that have published sermons, newest first.                                                               |
 
-`style`, `size`, `rounded`, `button_emphasis` and `class` work with every source and replace the source's defaults.
+`style`, `size`, `rounded`, `card_link`, `button_emphasis` and `class` work with every source and replace the source's defaults.
 Cards for ministries, people and other registered types show the image, title, Subtitle and Summary,
-and link to their own page with a **Learn More** button.
+and link to their own page. People cards link with the whole card; the other types have a **Learn More**
+button.
 
 These options work for every record source (`ministries`, `people` and added types):
 
 | Option     | Values                                                                                                                       |
 |------------|------------------------------------------------------------------------------------------------------------------------------|
 | `category` | One or more category slugs, separated by commas. Keeps records in at least one of them (types that use categories). A parent includes all its children. |
-| `button`   | The button label on every card (default: Learn More).                                                                         |
+| `button`   | The button label on every card (default: Learn More). Not shown when the whole card is the link.                             |
 | `filter`   | `category` (any type with categories), `audience` (ministries) or `group` (people). More facets can be added with the `agm_card_facets` filter. |
 
 `filter` adds a row of buttons (All, then each value in use) above the grid. A button shows only the
@@ -373,6 +375,14 @@ plural. The buttons and the status line appear only when JavaScript runs, so wit
 stays visible. Records that are not shown on the website are not in the grid or the counts.
 When `category` names a parent (see [Parent categories](#parent-categories)), the buttons are that
 parent's children.
+
+#### Whole-card link
+
+With `card_link="card"` (the default for people) a card has no button. Its title is the one link, followed by
+a small arrow, and a click or tap anywhere on the card opens it; Command or Ctrl click and middle click open
+a new tab. There is one Tab stop per card, and its name is the title (or the card's `label`). Links inside
+the card, for example in its text, keep working on their own. Text on such a card is harder to select with
+the mouse. A card without a link does not change.
 
 #### Records without a photo
 
@@ -477,6 +487,7 @@ secondary button has white text there.
 |---------------------------------|-----------------------------------------------------------------------------|
 | `key`                           | the record's slug (required)                                                |
 | `style`, `size`, `rounded`, `class` | the same as `[agm_cards]` (default: media style; ministries wide)       |
+| `card_link`                     | `button` or `card`, as on `[agm_cards]` (default: the type's own; people `card`) |
 
 Nothing shows when the record is not published, or when the person is not set to show on the website.
 
@@ -975,7 +986,7 @@ Filters for changing how the plugin behaves. Put the code in a child theme or a 
 | `agm_light_surface_selectors`       | `( array $selectors )`: CSS selectors of light surfaces that reset the dark remap (default `.agm-on-light`, `.agm-card`). |
 | `agm_components_dark_tokens`        | `( array $dark, array $tokens )`: the tokens remapped on dark surfaces, name (without `--agm-`) => CSS value. |
 | `agm_cards_source`                  | `( null $cards, string $source, array $atts )`: return an array of cards for `source="<name>"`, an empty array for "nothing to show", or leave `null` for an unknown source. `$atts` are the shortcode's own attributes. |
-| `agm_cards_defaults`                | `( array $defaults, string $source, array $atts )`: return `style`, `size` or `rounded` defaults for a source. They apply only to attributes the shortcode leaves out. |
+| `agm_cards_defaults`                | `( array $defaults, string $source, array $atts )`: return `style`, `size`, `rounded` or `card_link` defaults for a source. They apply only to attributes the shortcode leaves out. |
 | `agm_cards_output`                  | `( string $html, array $cards, array $atts )`: the finished grid; wrap or extend it (the card filter does).     |
 | `agm_record_types`                  | `( array $types )`: the record type registry, post type => entry (see below).                                    |
 | `agm_title_initials_words`          | `( array $lists )`: the words the initials skip, `titles` and `suffixes`, and the `joiners` between two names; case and trailing periods are ignored. |
@@ -1031,7 +1042,7 @@ content is a Pods type plus one entry here; nothing else is needed. Add it befor
 | `kicker_field`       | Meta key shown on the page's header line; the type's label when it is empty (none)                          |
 | `fields`             | Vocabulary name => meta key, where they differ (for example `array( 'body' => 'description' )`; `post_content` allowed for the body) |
 | `visibility_default` | `true` shown unless switched off, `false` hidden until switched on, `null` no visibility rule (`true`)      |
-| `card`               | `style` (`media`), `size` (`default`), `image_style` (`photo`), `subtitle` (meta keys tried in order), `button` (`Learn More`) |
+| `card`               | `style` (`media`), `size` (`default`), `image_style` (`photo`), `subtitle` (meta keys tried in order), `button` (`Learn More`), `link` (`button`; people use `card`) |
 | `image_shape`        | `wide` or `square`, the picture on the page (`wide`)                                                        |
 | `layout`             | `stacked` or `sidebar`, the page layout (`stacked`)                                                         |
 | `gallery_display`    | `grid` or `preview`; used by the sidebar layout (`grid` for stacked, `preview` for sidebar)                 |
