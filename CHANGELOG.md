@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.16.0
+
+### What changes on the live site on install
+
+- **People cards lose their button.** The whole card is now the link, with a small arrow after the name. This applies to every grid of people and to `[agm_person]`. To keep the button on one of them, set `card_link="button"`. ([#25](https://github.com/CondemnedNet/agm-components/issues/25))
+- Cards of every other type, and hand-written cards, have the same output as in 0.15.0. ([#25](https://github.com/CondemnedNet/agm-components/issues/25), [#26](https://github.com/CondemnedNet/agm-components/issues/26))
+
+### New
+
+- **Whole-card link:** `card_link="button|card"` on `[agm_cards]`, and a "Card link" choice in WPBakery. ([#25](https://github.com/CondemnedNet/agm-components/issues/25))
+  - The grid's setting wins over the record type's default, which is the `link` key inside the registry's `card` entry.
+  - Each card has one link, named after the title (or the card's `label`). Links inside a card keep working on their own.
+  - `open` (new tab, or the Church Center pop-up) works on the title link.
+  - A `button` label set on the grid is not shown when the whole card is the link.
+- **Timeline layout:** `[agm_cards layout="timeline"]`, with an optional `marker` on each `[agm_card]`, for example years. Both are in WPBakery as "Layout" and "Marker". ([#26](https://github.com/CondemnedNet/agm-components/issues/26))
+  - From 760px wide, cards alternate left and right of a center line. Narrower screens show one column with the line on the left.
+  - Each card's photo is repeated behind its text, lightened, and stays still while the card scrolls. With reduced motion on, it moves with the card.
+  - It is for hand-written cards. With `source` set, the cards show as a grid.
+  - It needs a full-width column. Outside Osmosis, an entrance animation on the row or column can stop the background from staying still.
+  - It prints as one column, without the background photos.
+
 ## 0.15.0
 
 ### What changes on the live site on install
