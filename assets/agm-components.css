@@ -638,3 +638,81 @@
 .agm-card__body .agm-card__title {
 	margin: 0 0 clamp(4px, 1vw, 8px);
 }
+
+
+/* ---------- Whole-card link (card_link="card") ----------
+ * One link per card, the title. Its ::before covers the card, so a click anywhere follows it. It is ::before, not
+ * ::after: with ::after Chromium may put the arrow on a line of its own. z-index: the click area sits above
+ * the picture (which gets its own layer while it zooms), the other links in the card sit above the click area.
+ */
+.agm-card--link {
+	position: relative;
+	isolation: isolate;
+}
+
+/* -2px also covers the border of a bordered card. */
+.agm-card--link .agm-card__link::before {
+	content: "";
+	position: absolute;
+	inset: -2px;
+	z-index: 1;
+}
+
+.agm-cards--media .agm-card__link::before {
+	inset: 0;
+}
+
+.agm-card--link :is(a, button):not(.agm-card__link) {
+	position: relative;
+	z-index: 2;
+}
+
+/* WPBakery front-end editor: no click area, so each card can be edited. */
+.agm-cards--editing .agm-card__link::before {
+	content: none;
+}
+
+.agm-card__arrow {
+	font-weight: 400;
+}
+
+.agm-card--link .agm-card__img {
+	transition: transform 0.3s ease;
+}
+
+@media (hover: hover) {
+	.agm-card--link:hover .agm-card__img {
+		transform: scale(1.04);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.agm-card--link .agm-card__img {
+		transition: none;
+	}
+
+	.agm-card--link:hover .agm-card__img {
+		transform: none;
+	}
+}
+
+/* Keyboard focus: a ring around the whole card, drawn inside its edge so no wrapper with overflow: hidden can cut
+ * it off. Bordered: a second line inside the border. Media: navy on the edge, then white, so it shows on any photo. */
+.agm-cards--square-corners {
+	--agm-radius-card: 0;
+}
+
+.agm-card--link .agm-card__link:focus-visible {
+	outline: none;
+}
+
+.agm-card--link .agm-card__link:focus-visible::before {
+	outline: 3px solid var(--agm-color-brand-navy);
+	outline-offset: -9px;
+	border-radius: var(--agm-radius-card);
+}
+
+.agm-cards--media .agm-card__link:focus-visible::before {
+	outline-offset: -3px;
+	box-shadow: inset 0 0 0 6px var(--agm-color-white);
+}
