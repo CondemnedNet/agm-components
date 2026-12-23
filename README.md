@@ -360,7 +360,8 @@ a white background.
 
 **Animation limit.** A WPBakery entrance animation (CSS Animation), or any CSS `transform`, `filter`,
 `perspective`, `will-change` or `contain`, on the row, the column or another wrapper around the timeline stops
-the photo from being pinned: it then scrolls with the card and may be scaled wrongly.
+the photo from being pinned: it is then placed at the top of that wrapper and scrolls away with the page, so
+most cards lose their background photo and the others show it wrongly sized.
 
 In the WPBakery front-end editor the cards are shown as a plain grid, so that each one can be edited.
 
