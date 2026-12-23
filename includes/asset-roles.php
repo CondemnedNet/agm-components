@@ -77,6 +77,7 @@ function agm_asset_targets() {
 		if ( ! empty( $type['generic'] ) ) {
 			$targets[] = array( 'post_type' => $type['post_type'], 'pods_field' => agm_record_meta_key( $type, 'gallery' ), 'slot' => 'gallery_photo' );
 			$targets[] = array( 'post_type' => $type['post_type'], 'pods_field' => agm_record_meta_key( $type, 'hero_image' ), 'slot' => 'hero' );
+			$targets[] = array( 'post_type' => $type['post_type'], 'pods_field' => agm_record_meta_key( $type, 'media_cover' ), 'slot' => 'record_photo' );
 		}
 	}
 	return (array) apply_filters( 'agm_asset_targets', $targets );

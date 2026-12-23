@@ -299,15 +299,42 @@ function agm_schema_subtitle() {
 
 function agm_schema_media_url() {
 	return array_merge( agm_schema_website( 'media_url', 'Video URL' ), array(
-		'description' => 'A YouTube or Vimeo address, or a YouTube playlist address (youtube.com/playlist?list=…). Nothing loads from YouTube or Vimeo until a visitor presses play.',
+		'description' => 'A YouTube video or playlist address (unlisted ones work too), or a Vimeo address. Video files cannot be uploaded here. Nothing loads from YouTube or Vimeo until a visitor presses play.',
 	) );
 }
 
 function agm_schema_media_title() {
 	return agm_schema_text( 'media_title', 'Video title', false, array(
 		'text_max_length' => 80,
-		'description'     => 'Optional. The text on the video card. Empty: "Watch the video" (or "Watch the playlist").',
+		'description'     => 'Optional. The text on the video card, or on the cover of a video that opens the story. Empty: "Watch the video" (or "Watch the playlist").',
 	) );
+}
+
+function agm_schema_media_placement() {
+	return agm_schema_choice( 'media_placement', 'Video placement', array(
+		'card' => 'Small card',
+		'lead' => 'Opens the story',
+	), false, array(
+		'default_value'         => 'card',
+		'pick_format_single'    => 'radio',
+		'pick_show_select_text' => 0,
+		'description'           => 'Small card: a play button beside the text. Opens the story: a large player at the top of the page, above the text. Used only when Video URL has a value.',
+	) );
+}
+
+function agm_schema_media_cover() {
+	return agm_schema_image( 'media_cover', 'Video cover', array(
+		'description' => 'Optional. The picture on a video that opens the story: 16:9, 1280 × 720 or larger. Empty: the first gallery photo, else the featured image, else a plain panel. Nothing is loaded from YouTube or Vimeo for it.',
+	) );
+}
+
+/** The four video fields of a record type with the sidebar layout, as their own "Video" box on the edit screen. */
+function agm_schema_video_group() {
+	return array(
+		'name'   => 'agm_video',
+		'label'  => 'Video',
+		'fields' => array( agm_schema_media_url(), agm_schema_media_title(), agm_schema_media_placement(), agm_schema_media_cover() ),
+	);
 }
 
 function agm_schema_highlights() {
@@ -539,8 +566,6 @@ function agm_schema() {
 							'description' => 'The text of the person\'s own page.',
 						) ),
 						agm_schema_highlights(),
-						agm_schema_media_url(),
-						agm_schema_media_title(),
 						agm_schema_gallery(),
 						agm_schema_hero_image(),
 						agm_schema_hero_focus(),
@@ -557,6 +582,7 @@ function agm_schema() {
 						) ),
 					),
 				),
+				agm_schema_video_group(),
 				array(
 					'name'        => 'agm_consent',
 					'label'       => 'Consent (admin only, never shown on the site)',

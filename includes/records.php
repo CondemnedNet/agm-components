@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * the 'agm_record_types' filter), with no other code.
  *
  * Also here, because they apply to every registered type alike:
- *   - the shared field vocabulary (subtitle, summary, body, highlights, media_url, media_title, social_links, gallery, hero_image, hero_focus, visibility, sort_order)
+ *   - the shared field vocabulary (subtitle, summary, body, highlights, media_url, media_title, media_placement, media_cover, social_links, gallery, hero_image, hero_focus, visibility, sort_order)
  *   - the visibility rule and the privacy layer (hidden records are 404, and left out of lists,
  *     search, REST and sitemaps)
  *   - the shared Categories taxonomy (agm_category)
