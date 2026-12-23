@@ -329,7 +329,7 @@ add_action( 'vc_before_init', function () {
 					'heading'     => 'Layout',
 					'param_name'  => 'layout',
 					'value'       => array( 'Grid' => '', 'Timeline' => 'timeline' ),
-					'description' => 'Timeline: the cards sit along a line, in the order they are entered, with the photo pinned behind each card. Style and Card size are not used. Put it in a full-width column, and do not set an entrance animation (CSS Animation) on that row or column: it can stop the photo from staying in place.',
+					'description' => 'Timeline: the cards sit along a line, in the order they are entered, with the photo pinned behind each card. Style and Card size are not used. Put it in a full-width column. If your theme offers an entrance animation (CSS Animation) for the row or column, leave it at None: it stops the photo from staying in place.',
 					'dependency'  => array( 'element' => 'source', 'is_empty' => true ),
 					'admin_label' => true,
 				),

@@ -355,13 +355,16 @@ a white background.
 - Buttons are `tertiary` unless `button_emphasis` says otherwise, and their accessible name includes the title
   (for example "Continue reading: First things").
 - `card_link="card"` works, and the marker bar is part of the click area.
-- With reduced motion, the background photo scrolls with its card. In print, it is left out.
+- With reduced motion, the background photo scrolls with its card. In print, it is left out and the cards
+  are in one column.
 - Use a full-width column. In a narrow column the cards become very thin.
 
-**Animation limit.** A WPBakery entrance animation (CSS Animation), or any CSS `transform`, `filter`,
-`perspective`, `will-change` or `contain`, on the row, the column or another wrapper around the timeline stops
-the photo from being pinned: it is then placed at the top of that wrapper and scrolls away with the page, so
-most cards lose their background photo and the others show it wrongly sized.
+**Animation limit.** Anything that puts a CSS `transform`, `filter`, `perspective`, `will-change` or `contain` on
+the row, the column or another wrapper around the timeline stops the photo from being pinned: it is then placed
+at the top of that wrapper and scrolls away with the page, so most cards lose their background photo and the
+others show it wrongly sized. A WPBakery entrance animation (**CSS Animation**) does this. Osmosis removes that
+setting from rows and columns and ignores a saved value, so there it cannot happen; with another theme, leave it
+at None.
 
 In the WPBakery front-end editor the cards are shown as a plain grid, so that each one can be edited.
 
