@@ -129,7 +129,7 @@ Make a top-level category for each list and put the list's categories under it a
 - `filter="category"` on such a grid shows only that parent's children, in Sort order.
 - A grid with `category="<parent slug>"` lists its cards in the Previous / Next order: the records on the
   parent itself, then each child in Sort order; within each, Sort order then title. A record in several
-  children counts under the first. A record in two collections is placed by its category within the parent the
+  children counts under the first. A record filed under two parents is placed by its child within the parent the
   grid names. `limit` counts after this ordering. A grid naming several categories does the same, in the
   categories' Sort order. Grids without `category`, or naming only categories without children, keep Sort
   order then title.
