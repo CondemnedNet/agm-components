@@ -26,7 +26,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *   page and navigation, as sermons do), category (uses agm_category), kicker_field (meta key shown as
  *   the page's header line; the type's label when empty), fields (vocabulary name => meta key where they
  *   differ), visibility_default (true shown unless switched off, false hidden until switched on,
- *   null no visibility rule), card (style, size, image_style, subtitle keys, button), image_shape
+ *   null no visibility rule), card (style, size, image_style, subtitle keys, button, link: button | card), image_shape
  *   (wide | square), placeholder (true: a setting for cards of records without a photo), layout (stacked | sidebar: the page layout), details (callable returning the type's own page slot), subtypes, back_setting
  *   and back_fallback (the Back link setting and the page path used when it is empty).
  *
@@ -93,6 +93,7 @@ function agm_record_types_builtin() {
 				'image_style' => 'square',
 				'subtitle'    => array( 'role', 'subtitle' ),
 				'button'      => 'Learn More',
+				'link'        => 'card',
 			),
 			'image_shape'        => 'square',
 			'image_slot'         => 'person_photo',
@@ -139,6 +140,7 @@ function agm_record_type_defaults( $post_type ) {
 			'image_style' => 'photo',
 			'subtitle'    => array( 'subtitle' ),
 			'button'      => 'Learn More',
+			'link'        => 'button',
 		),
 		'image_shape'        => 'wide',
 		'image_slot'         => 'record_photo', // Asset slot of the featured image picker (includes/asset-roles.php).
@@ -174,6 +176,7 @@ function agm_record_types() {
 		$merged   = array_merge( $defaults, $entry );
 		$merged['card']      = wp_parse_args( $card, $defaults['card'] );
 		$merged['card']['subtitle'] = (array) $merged['card']['subtitle'];
+		$merged['card']['link']     = agm_allowed( $merged['card']['link'], array( 'button', 'card' ), 'button' );
 		$merged['fields']    = (array) $merged['fields'];
 		$merged['placeholder'] = ! empty( $merged['placeholder'] );
 		$merged['post_type'] = $post_type;

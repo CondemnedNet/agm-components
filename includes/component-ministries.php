@@ -16,7 +16,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * category  one or more category slugs, separated by commas; keeps records in at least one of them
  *           (any type that uses categories; default: all). A parent category includes all its children.
  * limit     most cards to show (default: all)
- * button    the button label on every card (default: the type's own, "Learn More")
+ * button    the button label on every card (default: the type's own, "Learn More"); not shown with card_link card
+ * card_link button | card   how each card links (default: the type's own, people card, others button)
  * filter    category | audience | group   adds a row of buttons above the grid that shows only the cards for
  *           one value. category works for every type that uses categories, audience for ministries, group
  *           for people. The buttons appear only when JavaScript runs; without it every card stays visible.
@@ -37,6 +38,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * key       the slug of the record. Shows one card; nothing when the record is not published
  *           (or is not set to show on the website).
  * style, size, rounded, class   same as [agm_cards]
+ * card_link   button | card   (default: the type's own, ministries button, people card; see [agm_cards])
  */
 
 /* ---------- Card sources ---------- */
@@ -44,7 +46,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 add_filter( 'agm_cards_defaults', function ( $defaults, $source ) {
 	$type = agm_record_type_by_source( $source );
 	if ( $type && $type['generic'] ) {
-		return array( 'style' => $type['card']['style'], 'size' => $type['card']['size'] );
+		return array( 'style' => $type['card']['style'], 'size' => $type['card']['size'], 'card_link' => $type['card']['link'] );
 	}
 	return $defaults;
 }, 10, 2 );
@@ -225,6 +227,7 @@ function agm_single_record_card( $tag, $kind, $atts ) {
 		'size'    => $type ? $type['card']['size'] : 'default',
 		'rounded' => '',
 		'class'   => '',
+		'card_link' => '',
 	), $atts, $tag );
 
 	if ( '' === trim( (string) $a['key'] ) ) {
@@ -240,7 +243,8 @@ function agm_single_record_card( $tag, $kind, $atts ) {
 	}
 	$a['style'] = agm_allowed( $a['style'], array( 'bordered', 'media' ), 'media' );
 	$a['size']  = agm_allowed( $a['size'], array( 'default', 'wide' ), 'default' );
-	return agm_render_cards_grid( array( agm_render_card( $card, array( 'style' => $a['style'], 'size' => $a['size'] ) ) ), $a );
+	$link       = agm_allowed( $a['card_link'], array( 'button', 'card' ), $type ? $type['card']['link'] : 'button' );
+	return agm_render_cards_grid( array( agm_render_card( $card, array( 'style' => $a['style'], 'size' => $a['size'], 'card_link' => $link ) ) ), $a );
 }
 
 add_shortcode( 'agm_ministry', function ( $atts ) {
