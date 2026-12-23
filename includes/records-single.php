@@ -431,16 +431,18 @@ function agm_render_record_sidebar( $post, $type, $content_body, $classes ) {
 
 	$main  = agm_record_header_enabled( $post ) ? '' : agm_record_slot_subtitle( $post, $type );
 	if ( $lead ) {
-		$main .= agm_record_video_lead( $post, $type, $cover );
+		$bottom = agm_record_details( $post, $type ); // No video card with a lead video.
+		// One column (nothing for the narrow one): the player takes the full content width.
+		$sizes = ( '' === $top && '' === $bottom ) ? '(max-width: 1220px) 100vw, 1170px' : '(max-width: 959px) 100vw, 860px';
+		$main .= agm_record_video_lead( $post, $type, $cover, $sizes );
 		$main .= agm_record_slot_body( $post, $type, $content_body );
 		$main .= agm_record_gallery_html( $post, $type, $type['gallery_display'] );
 	} else {
 		$main .= agm_record_gallery_html( $post, $type, $type['gallery_display'] );
 		$main .= $video;
 		$main .= agm_record_slot_body( $post, $type, $content_body );
+		$bottom = ( $card ? agm_record_video_card( $post, $type ) : '' ) . agm_record_details( $post, $type );
 	}
-
-	$bottom = ( $card ? agm_record_video_card( $post, $type ) : '' ) . agm_record_details( $post, $type );
 
 	$band   = 'band' === $type['nav_style'];
 	$single = '' === $top && '' === $bottom;
@@ -581,8 +583,8 @@ function agm_record_video_cover_id( $post, $type ) {
 	return ( $thumb && ! agm_record_hero_shown( $post, $type ) && agm_gallery_is_image( $thumb ) ) ? $thumb : 0;
 }
 
-/** The video that opens the story: a full-width player at the top of the main column, or ''. */
-function agm_record_video_lead( $post, $type, $cover_id ) {
+/** The video that opens the story: a full-width player at the top of the main column, or ''. $sizes: of the cover. */
+function agm_record_video_lead( $post, $type, $cover_id, $sizes = '(max-width: 959px) 100vw, 860px' ) {
 	$url   = agm_record_field( $post->ID, $type, 'media_url' );
 	$video = agm_parse_media_url( $url );
 	if ( ! $video ) {
@@ -597,7 +599,7 @@ function agm_record_video_lead( $post, $type, $cover_id ) {
 		'label'     => $label,
 		'name'      => '' !== $title ? 'Play: ' . $title : $label . ': ' . $record,
 		'class'     => 'agm-player--lead',
-		'sizes'     => '(max-width: 900px) 100vw, 860px',
+		'sizes'     => $sizes,
 		'loading'   => 'eager', // Above the fold.
 	) );
 	return '' === $player ? '' : '<div class="agm-record__lead">' . $player . '</div>';
