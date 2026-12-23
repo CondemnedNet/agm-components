@@ -148,3 +148,59 @@ add_action( 'admin_enqueue_scripts', function () {
 	wp_enqueue_script( 'agm-admin-placeholder', AGM_COMPONENTS_URL . 'assets/agm-admin-placeholder.js', array(), AGM_COMPONENTS_VERSION, true );
 	wp_add_inline_script( 'agm-admin-placeholder', 'window.AGM_PLACEHOLDER_FIELDS = ' . wp_json_encode( $fields ) . ';', 'before' );
 } );
+
+/* ---------- Admin list: the "No photo" view ---------- */
+
+/** The meta query of records without a featured image. */
+function agm_no_photo_meta_query() {
+	return array(
+		'relation' => 'OR',
+		array( 'key' => '_thumbnail_id', 'compare' => 'NOT EXISTS' ),
+		array( 'key' => '_thumbnail_id', 'value' => array( '', '0' ), 'compare' => 'IN' ),
+	);
+}
+
+/**
+ * The "No photo" link above the admin list of a type, after WordPress's own views. Left out when every
+ * record has a photo, unless it is the current view.
+ */
+function agm_no_photo_view( $views, $post_type ) {
+	$current = ! empty( $_GET['agm_no_photo'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	$query   = new WP_Query( array(
+		'post_type'      => $post_type,
+		'post_status'    => array_values( get_post_stati( array( 'show_in_admin_all_list' => true ) ) ),
+		'perm'           => 'readable',
+		'posts_per_page' => 1,
+		'fields'         => 'ids',
+		'meta_query'     => agm_no_photo_meta_query(), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+	) );
+	$count   = (int) $query->found_posts;
+	if ( ! $count && ! $current ) {
+		return $views;
+	}
+	$url                    = add_query_arg( array( 'post_type' => $post_type, 'agm_no_photo' => 1 ), admin_url( 'edit.php' ) );
+	$views['agm_no_photo'] = '<a href="' . esc_url( $url ) . '"' . ( $current ? ' class="current" aria-current="page"' : '' ) . '>No photo <span class="count">(' . number_format_i18n( $count ) . ')</span></a>';
+	return $views;
+}
+
+add_action( 'admin_init', function () {
+	foreach ( array_keys( agm_placeholder_types() ) as $post_type ) {
+		add_filter( 'views_edit-' . $post_type, function ( $views ) use ( $post_type ) {
+			return agm_no_photo_view( $views, $post_type );
+		} );
+	}
+} );
+
+/** Narrows WordPress's own list to the records without a photo. */
+add_action( 'pre_get_posts', function ( $query ) {
+	global $pagenow;
+	if ( ! is_admin() || 'edit.php' !== $pagenow || ! $query->is_main_query() || empty( $_GET['agm_no_photo'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		return;
+	}
+	$post_type = $query->get( 'post_type' );
+	if ( ! is_string( $post_type ) || ! array_key_exists( $post_type, agm_placeholder_types() ) ) {
+		return;
+	}
+	$existing = $query->get( 'meta_query' );
+	$query->set( 'meta_query', $existing ? array( 'relation' => 'AND', $existing, agm_no_photo_meta_query() ) : agm_no_photo_meta_query() );
+} );
