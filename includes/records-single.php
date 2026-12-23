@@ -38,6 +38,15 @@ if ( ! defined( 'ABSPATH' ) ) {
  * (includes/records.php). The consent date of a person is never output.
  */
 
+// Edit screen: Video placement and Video cover show only once Video URL has a value.
+add_action( 'admin_enqueue_scripts', function ( $hook ) {
+	$screen = get_current_screen();
+	$type   = ( $screen && in_array( $hook, array( 'post.php', 'post-new.php' ), true ) ) ? agm_record_type( $screen->post_type ) : null;
+	if ( $type && $type['generic'] && 'sidebar' === $type['layout'] ) {
+		wp_enqueue_script( 'agm-admin-video', AGM_COMPONENTS_URL . 'assets/agm-admin-video.js', array(), AGM_COMPONENTS_VERSION, true );
+	}
+} );
+
 add_action( 'wp_enqueue_scripts', function () {
 	wp_enqueue_style( 'agm-records', AGM_COMPONENTS_URL . 'assets/agm-records.css', array( 'agm-components' ), AGM_COMPONENTS_VERSION );
 } );
