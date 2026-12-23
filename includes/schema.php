@@ -409,13 +409,11 @@ function agm_schema() {
 	foreach ( agm_placeholder_types() as $type ) {
 		$names          = agm_placeholder_fields( $type );
 		$placeholders[] = agm_schema_choice( $names['mode'], $type['label'] . ': placeholder for records without a photo', array(
-			'none'     => 'None',
 			'image'    => 'Image',
 			'initials' => 'Initials',
 		), false, array(
-			'default_value'         => 'none',
-			'pick_show_select_text' => 0,
-			'description'           => 'Shown on cards and on Previous / Next cards. A real photo always replaces the placeholder.',
+			'pick_select_text' => 'None', // Pods always lists an empty choice first: it is the "none" of this field.
+			'description'      => 'Shown on cards and on Previous / Next cards. A real photo always replaces the placeholder.',
 		) );
 		$placeholders[] = agm_schema_image( $names['image'], $type['label'] . ': placeholder image', array(
 			'description' => 'Square, 600 x 600 or larger. A real photo always replaces the placeholder.',
