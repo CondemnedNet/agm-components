@@ -69,6 +69,8 @@ function agm_list_attr( $value ) {
 
 /**
  * Cards for a registered type. Returns an array of cards (empty when nothing matches).
+ * Cards follow agm_records_query() order; a grid naming a parent category is grouped as Previous / Next
+ * (agm_category_group_ranks()), with `limit` after ordering.
  */
 function agm_record_cards( $type, $raw ) {
 	$limit   = isset( $raw['limit'] ) ? absint( $raw['limit'] ) : 0;
@@ -83,19 +85,27 @@ function agm_record_cards( $type, $raw ) {
 	// Facets the shortcode narrows by (audience="women", group="staff", category="slug"). A record with only
 	// the "all" audience does not match audience="women": narrowing has no wildcard.
 	$facets = agm_card_facets_for( $type );
-	$narrow = array();
+	$narrow   = array();
+	$ranks    = array();
+	$rank_key = '';
 	foreach ( $facets as $key => $facet ) {
 		if ( isset( $raw[ $key ] ) && agm_list_attr( $raw[ $key ] ) ) {
-			$list = agm_list_attr( $raw[ $key ] );
+			$named = agm_list_attr( $raw[ $key ] );
+			$list  = $named;
 			if ( ! empty( $facet['expand'] ) && is_callable( $facet['expand'] ) ) {
 				// Sanitised like the records' values they are compared with.
 				$list = array_map( 'sanitize_key', (array) call_user_func( $facet['expand'], $list, $type ) );
 			}
 			$narrow[ $key ] = $list;
+			if ( ! $ranks && ! empty( $facet['rank'] ) && is_callable( $facet['rank'] ) ) {
+				$ranks    = array_map( 'intval', (array) call_user_func( $facet['rank'], $named, $type ) );
+				$rank_key = $ranks ? $key : '';
+			}
 		}
 	}
 
 	$cards = array();
+	$sort  = array(); // With $ranks: array( group rank, index in $cards ) per card.
 	foreach ( agm_records_query( $type['post_type'] ) as $id ) {
 		if ( ! agm_record_visible( $id ) ) {
 			continue;
@@ -120,11 +130,30 @@ function agm_record_cards( $type, $raw ) {
 					$card['data'][ $key ] = implode( ' ', $list );
 				}
 			}
+			if ( $ranks ) {
+				$rank = PHP_INT_MAX;
+				foreach ( $values[ $rank_key ] as $value ) {
+					if ( isset( $ranks[ $value ] ) ) {
+						$rank = min( $rank, $ranks[ $value ] );
+					}
+				}
+				$sort[] = array( $rank, count( $cards ) );
+			}
 			$cards[] = $card;
 		}
-		if ( $limit && count( $cards ) >= $limit ) {
+		if ( ! $ranks && $limit && count( $cards ) >= $limit ) {
 			break;
 		}
+	}
+	if ( $ranks ) {
+		usort( $sort, function ( $a, $b ) {
+			return $a[0] !== $b[0] ? $a[0] <=> $b[0] : $a[1] <=> $b[1];
+		} );
+		$ordered = array();
+		foreach ( $sort as $one ) {
+			$ordered[] = $cards[ $one[1] ];
+		}
+		$cards = $limit ? array_slice( $ordered, 0, $limit ) : $ordered;
 	}
 	return $cards;
 }

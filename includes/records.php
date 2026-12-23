@@ -582,6 +582,41 @@ function agm_category_expand_slugs( $slugs ) {
 	return array_values( array_unique( $out ) );
 }
 
+/**
+ * Group rank of the categories a grid names, for ordering its cards as Previous / Next does: slug => rank
+ * (0 first). Named categories are taken in category order (agm_category_compare()); each is followed by its
+ * children in order. A slug keeps its first rank. Empty when no named category has children: the grid then
+ * keeps the order of agm_records_query().
+ */
+function agm_category_group_ranks( $slugs ) {
+	$taxonomy = agm_pod_name( 'category' );
+	if ( ! taxonomy_exists( $taxonomy ) ) {
+		return array();
+	}
+	$terms  = array();
+	$parent = false;
+	foreach ( (array) $slugs as $slug ) {
+		$term = get_term_by( 'slug', $slug, $taxonomy );
+		if ( $term instanceof WP_Term ) {
+			$terms[ $term->term_id ] = $term;
+			$parent = $parent || (bool) agm_category_children( $term );
+		}
+	}
+	if ( ! $parent ) {
+		return array();
+	}
+	$ranks = array();
+	foreach ( agm_category_terms_ordered( array_values( $terms ) ) as $term ) {
+		foreach ( array_merge( array( $term ), agm_category_children( $term ) ) as $one ) {
+			$key = sanitize_key( $one->slug ); // Compared with the cards' sanitised values.
+			if ( ! isset( $ranks[ $key ] ) ) {
+				$ranks[ $key ] = count( $ranks );
+			}
+		}
+	}
+	return $ranks;
+}
+
 /* ---------- Back pages ---------- */
 
 function agm_record_back_page_id( $type, $subtype = '' ) {

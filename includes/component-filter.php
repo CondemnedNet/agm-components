@@ -27,6 +27,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  *   grid narrows by (a parent category includes its children), and 'scope' =>
  *   callable( array $choices, array $atts, array $type ): array returns the choices the buttons may use
  *   for this grid
+ *   optional, for any facet: 'rank' => callable( array $named_slugs, array $type ): array gives value =>
+ *   group rank for a grid that names these values; when non-empty, cards are ordered by the lowest rank among
+ *   their values, then in their usual order, and `limit` counts after that ordering. Empty: the usual order.
  * ).
  */
 function agm_card_facets() {
@@ -54,6 +57,7 @@ function agm_card_facets() {
 			},
 			'wildcard' => '',
 			'expand'   => 'agm_category_expand_slugs',
+			'rank'     => 'agm_category_group_ranks',
 			'scope'    => function ( $choices, $raw, $type ) {
 				$named    = isset( $raw['category'] ) ? agm_list_attr( $raw['category'] ) : array();
 				$taxonomy = agm_pod_name( 'category' );
