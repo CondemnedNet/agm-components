@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.15.0
+
+### What changes on the live site on install
+
+- Nothing on the site changes until an editor picks a placeholder in the settings. ([#24](https://github.com/CondemnedNet/agm-components/issues/24))
+- wp-admin: the People list has a "No photo" view with a count. ([#24](https://github.com/CondemnedNet/agm-components/issues/24))
+
+### New
+
+- **Placeholder for records without a photo:** a new setting for people, with the choices None (default), Image and Initials. ([#24](https://github.com/CondemnedNet/agm-components/issues/24))
+  - It shows on grid cards, in the grid's own image shape, and on the Previous / Next cards.
+  - It never shows on the record's own page, and it is never saved to the record. A real photo always replaces it.
+  - Image uses one picture from the Media Library. With no image chosen, or a deleted one, no placeholder shows.
+  - Initials are white letters on the brand navy, taken from the title. Leading titles ("Rev.", "Dr."), suffixes ("Jr.") and anything after a comma are skipped. Two people joined by "and" or "&" get the first letter of each first name.
+  - Both are decoration and are hidden from screen readers.
+- **For developers:** the `placeholder` key turns the setting on for another record type, and the `agm_title_initials_words` filter changes the lists of skipped words. ([#24](https://github.com/CondemnedNet/agm-components/issues/24))
+
 ## 0.14.0
 
 ### What changes on the live site on install
