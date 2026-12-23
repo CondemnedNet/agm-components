@@ -146,35 +146,46 @@ function agm_parse_media_url( $url ) {
 
 /**
  * The click-to-play player for a video address, or '' when it is empty or not YouTube / Vimeo.
- * $args: title (accessible name and text on the panel), poster_id (attachment ID of the picture).
+ * $args: title (accessible name, iframe title and text on the panel), poster_id (attachment ID of the picture),
+ * label (text on a caption over the picture or panel, in place of the panel title), name (accessible name,
+ * default "Play: <title>"), class (extra classes), sizes and loading (of the picture).
  */
 function agm_render_media_player( $url, $args = array() ) {
 	$video = agm_parse_media_url( $url );
 	if ( ! $video ) {
 		return '';
 	}
-	$args  = wp_parse_args( $args, array( 'title' => '', 'poster_id' => 0 ) );
+	$args  = wp_parse_args( $args, array( 'title' => '', 'poster_id' => 0, 'label' => '', 'name' => '', 'class' => '', 'sizes' => '(max-width: 760px) 100vw, 720px', 'loading' => 'lazy' ) );
+	$label = wp_strip_all_tags( (string) $args['label'] );
+	$name  = wp_strip_all_tags( (string) $args['name'] );
 	$title = wp_strip_all_tags( (string) $args['title'] );
 	wp_enqueue_script( 'agm-player', AGM_COMPONENTS_URL . 'assets/agm-player.js', array(), AGM_COMPONENTS_VERSION, true );
 
 	$picture = '';
 	if ( absint( $args['poster_id'] ) ) {
-		$picture = wp_get_attachment_image( absint( $args['poster_id'] ), function_exists( 'agm_asset_image_size' ) ? agm_asset_image_size( absint( $args['poster_id'] ), 'record_photo', 'large' ) : 'large', false, array( 'alt' => '', 'class' => 'agm-player__img', 'loading' => 'lazy', 'decoding' => 'async', 'sizes' => '(max-width: 760px) 100vw, 720px' ) );
+		$picture = wp_get_attachment_image( absint( $args['poster_id'] ), function_exists( 'agm_asset_image_size' ) ? agm_asset_image_size( absint( $args['poster_id'] ), 'record_photo', 'large' ) : 'large', false, array( 'alt' => '', 'class' => 'agm-player__img', 'loading' => $args['loading'], 'decoding' => 'async', 'sizes' => $args['sizes'] ) );
 	}
 
-	$html  = '<div class="agm-player' . ( '' === $picture ? ' agm-player--text' : '' ) . '" data-provider="' . esc_attr( $video['provider'] ) . '" data-video="' . esc_attr( $video['id'] ) . '"';
+	$class = 'agm-player' . ( '' === $picture ? ' agm-player--text' : '' ) . ( '' !== $args['class'] ? ' ' . $args['class'] : '' );
+	$html  = '<div class="' . esc_attr( $class ) . '" data-provider="' . esc_attr( $video['provider'] ) . '" data-video="' . esc_attr( $video['id'] ) . '"';
 	$html .= '' !== $video['list'] ? ' data-list="' . esc_attr( $video['list'] ) . '"' : '';
 	$html .= '' !== $video['hash'] ? ' data-hash="' . esc_attr( $video['hash'] ) . '"' : '';
 	$html .= $video['start'] > 0 ? ' data-start="' . (int) $video['start'] . '"' : '';
 	$html .= ' data-title="' . esc_attr( $title ) . '">';
 	// A real link to the video on its own site, so it works without JavaScript; agm-player.js turns it into a button.
-	$html .= '<a class="agm-player__button" href="' . esc_url( $video['watch'] ) . '" aria-label="' . esc_attr( 'Play: ' . $title ) . '">';
-	if ( '' !== $picture ) {
-		$html .= $picture;
+	$html .= '<a class="agm-player__button" href="' . esc_url( $video['watch'] ) . '" aria-label="' . esc_attr( '' !== $name ? $name : 'Play: ' . $title ) . '">';
+	$icon  = '<svg viewBox="0 0 24 24" focusable="false"><path d="M8 5v14l11-7z"/></svg></span>';
+	if ( '' !== $label ) {
+		$html .= $picture . '<span class="agm-player__caption" aria-hidden="true"><span class="agm-player__icon">' . $icon
+			. '<span class="agm-player__label">' . esc_html( $label ) . '</span></span>';
 	} else {
-		$html .= '<span class="agm-player__title" aria-hidden="true">' . esc_html( $title ) . '</span>';
+		if ( '' !== $picture ) {
+			$html .= $picture;
+		} else {
+			$html .= '<span class="agm-player__title" aria-hidden="true">' . esc_html( $title ) . '</span>';
+		}
+		$html .= '<span class="agm-player__icon" aria-hidden="true">' . $icon;
 	}
-	$html .= '<span class="agm-player__icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M8 5v14l11-7z"/></svg></span>';
 	$html .= '</a></div>';
 	return $html;
 }
