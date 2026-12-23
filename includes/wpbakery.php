@@ -325,6 +325,15 @@ add_action( 'vc_before_init', function () {
 					'admin_label' => true,
 				),
 				array(
+					'type'        => 'dropdown',
+					'heading'     => 'Layout',
+					'param_name'  => 'layout',
+					'value'       => array( 'Grid' => '', 'Timeline' => 'timeline' ),
+					'description' => 'Timeline: the cards sit along a line, in the order they are entered, with the photo pinned behind each card. Style and Card size are not used. Put it in a full-width column, and do not set an entrance animation (CSS Animation) on that row or column: it can stop the photo from staying in place.',
+					'dependency'  => array( 'element' => 'source', 'is_empty' => true ),
+					'admin_label' => true,
+				),
+				array(
 					'type'       => 'dropdown',
 					'heading'    => 'Show',
 					'param_name' => 'type',
@@ -415,7 +424,7 @@ add_action( 'vc_before_init', function () {
 					'heading'     => 'Button emphasis',
 					'param_name'  => 'button_emphasis',
 					'value'       => array(
-						'Default (secondary: outline)' => '',
+						'Default (secondary: outline; tertiary in a timeline)' => '',
 						'Primary: filled'              => 'primary',
 						'Secondary: outline'           => 'secondary',
 						'Tertiary: text link'          => 'tertiary',
@@ -459,6 +468,13 @@ add_action( 'vc_before_init', function () {
 					'description' => 'Optional. Read by screen readers instead of the title, e.g. "Grace Multiplies" for the title "…Multiplies".',
 				),
 				array(
+					'type'        => 'textfield',
+					'heading'     => 'Marker',
+					'param_name'  => 'marker',
+					'description' => 'Optional short text above the card, for example years. Only shown in the Timeline layout.',
+					'admin_label' => true,
+				),
+				array(
 					'type'       => 'attach_image',
 					'heading'    => 'Image',
 					'param_name' => 'image',
@@ -468,6 +484,7 @@ add_action( 'vc_before_init', function () {
 					'heading'    => 'Image style',
 					'param_name' => 'image_style',
 					'value'      => array( 'Icon (small, framed)' => 'icon', 'Photo (16:9)' => 'photo', 'Square (1:1)' => 'square' ),
+					'description' => 'Not used in the Timeline layout.',
 					'dependency' => array( 'element' => 'image', 'not_empty' => true ),
 				),
 				array(
