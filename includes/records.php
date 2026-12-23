@@ -27,7 +27,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *   the page's header line; the type's label when empty), fields (vocabulary name => meta key where they
  *   differ), visibility_default (true shown unless switched off, false hidden until switched on,
  *   null no visibility rule), card (style, size, image_style, subtitle keys, button), image_shape
- *   (wide | square), layout (stacked | sidebar: the page layout), details (callable returning the type's own page slot), subtypes, back_setting
+ *   (wide | square), placeholder (true: a setting for cards of records without a photo), layout (stacked | sidebar: the page layout), details (callable returning the type's own page slot), subtypes, back_setting
  *   and back_fallback (the Back link setting and the page path used when it is empty).
  *
  *   Used by the sidebar layout only; null takes the default of the type's layout (stacked / sidebar):
@@ -96,6 +96,7 @@ function agm_record_types_builtin() {
 			),
 			'image_shape'        => 'square',
 			'image_slot'         => 'person_photo',
+			'placeholder'        => true,
 			'layout'             => 'sidebar',
 			'details'            => 'agm_person_details',
 			'back_setting'       => 'people',
@@ -141,6 +142,7 @@ function agm_record_type_defaults( $post_type ) {
 		),
 		'image_shape'        => 'wide',
 		'image_slot'         => 'record_photo', // Asset slot of the featured image picker (includes/asset-roles.php).
+		'placeholder'        => false, // true: AGM Settings offers a placeholder for records without a photo (includes/record-placeholder.php).
 		'layout'             => 'stacked',
 		'gallery_display'    => null,
 		'highlights_display' => null,
@@ -173,6 +175,7 @@ function agm_record_types() {
 		$merged['card']      = wp_parse_args( $card, $defaults['card'] );
 		$merged['card']['subtitle'] = (array) $merged['card']['subtitle'];
 		$merged['fields']    = (array) $merged['fields'];
+		$merged['placeholder'] = ! empty( $merged['placeholder'] );
 		$merged['post_type'] = $post_type;
 		$merged['source']    = sanitize_key( $merged['source'] );
 		$merged['layout']    = in_array( $merged['layout'], array( 'stacked', 'sidebar' ), true ) ? $merged['layout'] : 'stacked';
