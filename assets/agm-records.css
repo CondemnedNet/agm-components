@@ -573,6 +573,7 @@ html:has(.agm-record-more) { overflow-x: clip; }  /* 100vw includes a classic sc
 .agm-record-more__card:focus-visible { outline: 3px solid var(--agm-color-brand-navy, #262262); outline-offset: 2px; }
 .agm-record-more__media { flex: none; width: 72px; height: 72px; overflow: hidden; border-radius: var(--agm-radius-card, 6px); }
 .agm-record-more__img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.agm-record-more__media--placeholder { position: relative; }
 .agm-record-more__text { min-width: 0; }
 .agm-record-more__dir { display: block; font-size: 0.8125rem; text-transform: uppercase; color: var(--agm-color-muted, #808080); }
 .agm-record-more__name { display: block; font-size: 1.0625rem; font-weight: 700; color: var(--agm-color-heading, #454545); overflow-wrap: anywhere; }

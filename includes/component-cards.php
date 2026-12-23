@@ -312,7 +312,8 @@ function agm_render_cards_grid( array $cards_html, array $atts ) {
  *        subtitle, text (plain), body_html (ready-made, from agm_cards_body_html), icon, icon_size (md|sm),
  *        open (same|new-tab|modal), meta (array of ready-made inline HTML strings, each shown on its own line),
  *        url, button, button_emphasis (primary|secondary|tertiary, default from $ctx), classes (array),
- *        data (array of data-* name => value).
+ *        data (array of data-* name => value), placeholder (null | array( 'image_id' => ID ) |
+ *        array( 'initials' => 'AB' )): shown when the card has no picture.
  * $ctx:  style (bordered|media), size (default|wide), button_emphasis (primary|secondary|tertiary, default secondary).
  * Returns '' when the card has no title.
  */
@@ -336,6 +337,7 @@ function agm_render_card( array $card, array $ctx ) {
 		'button_emphasis' => '',
 		'classes'     => array(),
 		'data'        => array(),
+		'placeholder' => null,
 	) );
 	$media = isset( $ctx['style'] ) && 'media' === $ctx['style'];
 
@@ -349,9 +351,19 @@ function agm_render_card( array $card, array $ctx ) {
 	// Image. Always decoration: the title and the button carry the meaning, and the picture is never a link.
 	$image_style = agm_allowed( $card['image_style'], array( 'icon', 'photo', 'square' ), 'icon' );
 	$image       = agm_cards_image_html( $card, $image_style );
-	$has_image   = '' !== $image;
+	$placeholder = '';
+	if ( '' === $image && is_array( $card['placeholder'] ) ) {
+		$placeholder = isset( $card['placeholder']['image_id'] )
+			? agm_cards_image_html( array( 'image_id' => $card['placeholder']['image_id'], 'image_url' => '', 'image_alt' => '' ), $image_style )
+			: agm_initials_html( isset( $card['placeholder']['initials'] ) ? (string) $card['placeholder']['initials'] : '' );
+		$image = $placeholder;
+	}
+	$has_image = '' !== $image;
 
 	$classes = array( 'agm-card', $has_image ? 'agm-card--' . $image_style : 'agm-card--noimage' );
+	if ( '' !== $placeholder ) {
+		$classes[] = 'agm-card--placeholder';
+	}
 	foreach ( (array) $card['classes'] as $class ) {
 		if ( '' !== sanitize_html_class( $class ) ) {
 			$classes[] = sanitize_html_class( $class );

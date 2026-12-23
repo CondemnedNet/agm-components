@@ -489,10 +489,19 @@ function agm_record_back_link( $post, $type ) {
  */
 function agm_record_more_card( $id, $dir ) {
 	$thumb = (int) get_post_thumbnail_id( $id );
-	$img   = $thumb ? wp_get_attachment_image( $thumb, 'thumbnail', false, array( 'alt' => '', 'class' => 'agm-record-more__img', 'loading' => 'lazy', 'decoding' => 'async', 'sizes' => '96px' ) ) : '';
+	$attr  = array( 'alt' => '', 'class' => 'agm-record-more__img', 'loading' => 'lazy', 'decoding' => 'async', 'sizes' => '96px' );
+	$img   = $thumb ? wp_get_attachment_image( $thumb, 'thumbnail', false, $attr ) : '';
+	$class = 'agm-record-more__media';
+	if ( '' === $img ) {
+		$placeholder = agm_record_placeholder( $id, agm_record_type( get_post_type( $id ) ) );
+		if ( $placeholder ) {
+			$img    = isset( $placeholder['image_id'] ) ? wp_get_attachment_image( $placeholder['image_id'], 'thumbnail', false, $attr ) : agm_initials_html( $placeholder['initials'] );
+			$class .= ' agm-record-more__media--placeholder';
+		}
+	}
 	return '<li class="agm-record-more__item agm-record-more__item--' . $dir . '">'
 		. '<a class="agm-record-more__card' . ( '' === $img ? ' agm-record-more__card--noimage' : '' ) . '" href="' . esc_url( agm_relative_permalink( $id ) ) . '" rel="' . $dir . '">'
-		. ( '' === $img ? '' : '<span class="agm-record-more__media">' . $img . '</span>' )
+		. ( '' === $img ? '' : '<span class="' . $class . '">' . $img . '</span>' )
 		. '<span class="agm-record-more__text"><span class="agm-record-more__dir">' . ( 'prev' === $dir ? 'Previous' : 'Next' ) . '</span>'
 		. '<span class="agm-record-more__name">' . esc_html( wp_strip_all_tags( get_the_title( $id ) ) ) . '</span></span></a></li>';
 }

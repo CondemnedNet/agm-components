@@ -178,7 +178,7 @@ function agm_record_card( $id, $type, $raw = array() ) {
 	}
 	$url    = agm_relative_permalink( $id );
 	$button = isset( $raw['button'] ) ? agm_cards_text( $raw['button'] ) : '';
-	return array(
+	$card = array(
 		'title'       => $title,
 		'image_id'    => (int) get_post_thumbnail_id( $id ),
 		'image_style' => $type['card']['image_style'],
@@ -187,6 +187,11 @@ function agm_record_card( $id, $type, $raw = array() ) {
 		'url'         => $url,
 		'button'      => '' !== $url ? ( '' !== $button ? $button : $type['card']['button'] ) : '',
 	);
+	$placeholder = agm_record_placeholder( $id, $type );
+	if ( $placeholder ) {
+		$card['placeholder'] = $placeholder; // Used by agm_render_card() only when there is no picture.
+	}
+	return $card;
 }
 
 /* ---------- One record ---------- */

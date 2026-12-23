@@ -497,6 +497,37 @@
 	object-fit: cover;
 }
 
+/* Placeholder initials: a navy panel that fills the picture box, whatever its shape. The letters scale with the
+   shorter side (cqmin), so two wide capitals always fit. */
+.agm-card--placeholder .agm-card__media {
+	position: relative;
+}
+
+.agm-initials {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	container-type: size;
+	background: var(--agm-color-brand-navy, #262262);
+	color: var(--agm-color-white, #ffffff);
+	-webkit-print-color-adjust: exact;
+	print-color-adjust: exact;
+	user-select: none;
+}
+
+.agm-initials__text {
+	font-family: var(--agm-font-family, "Open Sans", Arial, sans-serif);
+	font-size: 1.75rem; /* Browsers without container units. */
+	font-size: 40cqmin;
+	font-weight: 600;
+	line-height: 1;
+	letter-spacing: normal;
+	text-transform: none;
+	white-space: nowrap;
+}
+
 .agm-card__subtitle,
 .agm-card__meta,
 .agm-card__text {
