@@ -127,6 +127,12 @@ Make a top-level category for each list and put the list's categories under it a
 - `category="<parent slug>"` shows the records in the parent and all its children. A new child shows up
   without editing the page.
 - `filter="category"` on such a grid shows only that parent's children, in Sort order.
+- A grid with `category="<parent slug>"` lists its cards in the Previous / Next order: the records on the
+  parent itself, then each child in Sort order; within each, Sort order then title. A record in several
+  children counts under the first. A record in two collections is placed by its category within the parent the
+  grid names. `limit` counts after this ordering. A grid naming several categories does the same, in the
+  categories' Sort order. Grids without `category`, or naming only categories without children, keep Sort
+  order then title.
 - Previous / Next run through the whole parent: the records filed on the parent itself, then each child
   in Sort order; within each, Sort order then title. Records not shown on the website are skipped.
 - Back goes to the **Back page** of the record's first category, else that of its parent, else to the
@@ -713,8 +719,9 @@ one column in the order picture, highlights, gallery, body, video, details, and:
 
 The video from Video URL is a small card with a play button, labelled with **Video title** (else "Watch the video",
 or "Watch the playlist"). Nothing is shown when Video URL is empty. It plays in a dialog; without JavaScript the card
-links to the video. The featured image is shown when there is no hero. With nothing for the narrow column, the wide
-one takes the full width. The Subtitle is in the header (at the top of the wide column under themes that show their
+links to the video. The featured image is shown when there is no hero and the photo gallery does not hold the
+same image (the same Media Library item; a cropped copy uploaded separately counts as a different photo). With
+nothing for the narrow column, the wide one takes the full width. The Subtitle is in the header (at the top of the wide column under themes that show their
 own title).
 
 **Video addresses.** YouTube and Vimeo videos, and YouTube playlists (`youtube.com/playlist?list=...` or
@@ -1012,6 +1019,8 @@ on cards that have no value. The audience facet uses both, so it renders exactly
 Two more: `expand` (a callable `( array $slugs, array $type ): array`) widens the values the shortcode's
 attribute keeps, and `scope` (a callable `( array $choices, array $atts, array $type ): array`) returns the
 choices the buttons of this grid may use. The category facet uses both for parent categories.
+And `rank` (a callable `( array $named, array $type ): array` giving value => group rank) orders a grid's cards
+by group, with `limit` after ordering; the category facet uses it for parent categories.
 
 ```php
 add_filter( 'agm_card_facets', function ( $facets ) {
