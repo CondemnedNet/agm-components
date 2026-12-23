@@ -19,8 +19,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * 'stacked' (default): video (Video URL, plays on click), else the featured image; subtitle, highlights,
  * body; photo gallery; details.
- * 'sidebar': a narrow column (featured image and highlights, then video and details) beside a wide one
- * (gallery, body). One column on narrow screens, in the order image, highlights, gallery, body, video,
+ * 'sidebar': a narrow column (featured image (left out when it is also in the gallery) and highlights, then
+ * video and details) beside a wide one (gallery, body). One column on narrow screens, in the order image, highlights, gallery, body, video,
  * details. The registry's display keys (by default, for sidebar) give a preview gallery, Highlights closed
  * behind a bar on narrow screens, and the video as a small card that plays in a dialog. The subtitle sits in
  * the header, or at the top of the wide column when there is no header.
@@ -31,6 +31,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * The hero image and the featured image are separate: with a hero, the page shows no featured image
  * (nor as a player's poster); the featured image stays the card picture. A video card has no picture.
+ * On sidebar pages the featured image is also left out when the gallery holds the same photo.
  *
  * A record that is not set to show on the website does not exist for visitors: the page is a 404 and
  * the record is left out of search, lists, REST (for people who cannot edit) and the sitemaps
@@ -338,6 +339,15 @@ function agm_record_image( $post_id, $shape ) {
 }
 
 /**
+ * Whether the record's featured image is one of its gallery photos (the same Media Library item; a cropped copy
+ * uploaded as its own item is a different photo).
+ */
+function agm_record_image_in_gallery( $post_id, $type ) {
+	$thumb = (int) get_post_thumbnail_id( $post_id );
+	return $thumb > 0 && in_array( $thumb, array_map( 'intval', agm_record_gallery_ids( $post_id, $type ) ), true );
+}
+
+/**
  * Contact text as a mailto or tel link when it looks like an email or a phone number, else plain text.
  */
 function agm_record_contact( $value ) {
@@ -400,8 +410,9 @@ function agm_render_record_sidebar( $post, $type, $content_body, $classes ) {
 	$card  = 'card' === $type['video_display'];
 	$video = $card ? '' : agm_record_slot_media( $post, $type, false );
 
-	// The featured image is shown once: not with a hero, and not when it is already the video's poster.
-	$top  = ( $hero || '' !== $video ) ? '' : agm_record_image( $post->ID, $type['image_shape'] );
+	// The featured image is shown once: not with a hero, not when it is already the video's poster, and not when
+	// the gallery shows the same photo.
+	$top  = ( $hero || '' !== $video || agm_record_image_in_gallery( $post->ID, $type ) ) ? '' : agm_record_image( $post->ID, $type['image_shape'] );
 	$top .= 'collapsible' === $type['highlights_display'] ? agm_record_slot_highlights_collapsible( $post, $type ) : agm_record_slot_highlights( $post, $type );
 
 	$main  = agm_record_header_enabled( $post ) ? '' : agm_record_slot_subtitle( $post, $type );
