@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.14.0
+
+### What changes on the live site on install
+
+- A grid that names a parent category (`category="<parent>"`) orders its cards the way Previous / Next walks them. Records on the parent itself come first, then each child in sort order, then by sort order and title within each child. A record filed under two parents is placed by its child within the parent the grid names. `limit` applies after ordering. Grids without a parent category keep their order. ([#22](https://github.com/CondemnedNet/agm-components/issues/22))
+- People pages (`sidebar` layout): the featured image is no longer shown in the side column when the same image is in the record's gallery. ([#22](https://github.com/CondemnedNet/agm-components/issues/22))
+- No record's video changes until an editor sets its placement to "Opens the story". ([#23](https://github.com/CondemnedNet/agm-components/issues/23))
+
+### New
+
+- **Video placement:** a new field with two choices.
+  - "Small card": the default, as in 0.13.0.
+  - "Opens the story": a large 16:9 player at the top of the main column, above the body. The order becomes video, body, gallery, and the small card is not shown.
+  - The player plays in place, including YouTube playlists, and nothing is requested from YouTube or Vimeo before play.
+  - Its title stays readable over any cover, and its focus ring shows on any cover. ([#23](https://github.com/CondemnedNet/agm-components/issues/23))
+- **Video cover:** an optional image for the large player.
+  - When it is empty, the player uses the first gallery photo, else the featured image, else a plain panel.
+  - When the cover is the featured image, the side column does not repeat it. ([#23](https://github.com/CondemnedNet/agm-components/issues/23))
+- **Edit screen:** on people, Video URL, Video title, Video placement and Video cover sit together in a Video box.
+  - Placement and cover appear once a Video URL is entered.
+  - Hiding them never clears saved values.
+  - Existing field names and values are unchanged. ([#23](https://github.com/CondemnedNet/agm-components/issues/23))
+
 ## 0.13.0
 
 ### What changes on the live site on install
