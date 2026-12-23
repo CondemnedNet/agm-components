@@ -19,7 +19,8 @@ number, address or service time once and it updates everywhere it appears.
 - **Pages for records:** every ministry, team, person and sermon has its own page, and every sermon
   series has a page of its own. A page for any other type registered in the type registry
   (see Developer hooks) comes with it, with shared categories, a filter and previous / next links.
-  They work with any theme.
+  They work with any theme. Cards can show a placeholder (one image, or the initials) for records
+  without a photo.
 - **Sermon import:** creates sermon records from a YouTube playlist (optional, off until you turn it on).
 - **Editor pickers:** components can be added without typing shortcodes:
   - **WPBakery:** Add Element > AGM Components, including **AGM Group** and **AGM Cards** containers,
@@ -98,7 +99,7 @@ underscores still finds its record. Fields marked * are required.
 | `agm_sermons`    | Service date, YouTube video ID (11 characters), Sermon start (`h:mm:ss`, `mm:ss` or seconds), Preacher (an AGM Person), Preacher (name), Scripture, Audio URL, Notes, and Thumbnail URL (filled by the import). The featured image is the poster. |
 | `agm_series`     | The sermon series, a taxonomy of sermons. Artwork, Start date and End date, plus the standard name and description. |
 | `agm_category`   | Categories: the shared taxonomy of the record types (attached to ministries and people; more types can use it). Sort order, Back page (optional), plus the standard name, parent and description. Two levels: a parent and its children. No public pages. |
-| `agm_settings`   | Legal Name, Main Phone, Fax, Public Email, Mailing Address Line 1 and 2, Mailing City, Mailing State, Mailing Postal Code, Back links (one page per record type: ministries, serving teams, people, sermons, and any type added to the registry), YouTube playlist ID, Check the playlist automatically, Status of imported sermons |
+| `agm_settings`   | Legal Name, Main Phone, Fax, Public Email, Mailing Address Line 1 and 2, Mailing City, Mailing State, Mailing Postal Code, Back links (one page per record type: ministries, serving teams, people, sermons, and any type added to the registry), YouTube playlist ID, Check the playlist automatically, Status of imported sermons, Placeholders (one choice and one image per record type that offers it: people) |
 
 Notes on the newer types:
 
@@ -372,6 +373,43 @@ plural. The buttons and the status line appear only when JavaScript runs, so wit
 stays visible. Records that are not shown on the website are not in the grid or the counts.
 When `category` names a parent (see [Parent categories](#parent-categories)), the buttons are that
 parent's children.
+
+#### Records without a photo
+
+A record without a featured image gets a card with no picture. Under **AGM Components > Settings**,
+**People: placeholder for records without a photo** changes that for the whole type:
+
+| Value            | What the card shows                                                                  |
+|------------------|--------------------------------------------------------------------------------------|
+| `None` (default) | No picture                                                                           |
+| `Image`          | The one image chosen in **People: placeholder image** (square, 600 x 600 or larger)  |
+| `Initials`       | White letters from the title on the brand navy, built with CSS (no image is loaded)  |
+
+`Image` with no image chosen, or with one that was deleted, is the same as `None`.
+
+The placeholder shows on the type's grid cards, in the grid's own image shape, and on the Previous / Next
+cards at the end of a record page. It never shows on the record's own page, in its hero, gallery or video
+cover, or in the picture used for sharing, and it is never saved to the record. Adding a featured image
+replaces it with no other step; removing the image brings it back. It is decoration: the image has empty
+alternative text and screen readers skip the initials, since the card's title carries the name.
+
+The initials are the first letter of the first word and of the last word of the title, uppercase, accents
+kept. Leading titles (Pastor, Rev, Reverend, Dr, Mr, Mrs, Ms, Miss, Min, Minister, Elder, Deacon,
+Deaconess) and trailing suffixes (Jr, Sr, II, III, IV, and anything after a comma) are skipped, with or
+without a period. Two people joined by "and" or "&" give the first letter of each first name. Words
+without a letter are ignored. One word gives one letter; no letter gives a plain panel. The lists can be
+changed with the `agm_title_initials_words` filter.
+
+| Title pattern         | Initials |
+|-----------------------|----------|
+| Rev. First M. Last    | FL       |
+| Dr. First Last, MD    | FL       |
+| First de la Last      | FL       |
+| First and Second Last | FS       |
+| First Last Jr.        | FL       |
+
+So that a placeholder does not hide a missing photo, the type's admin list has a **No photo** view of the
+records without a featured image.
 
 ### `[agm_hero]`: a band with an image or video background
 
@@ -940,6 +978,7 @@ Filters for changing how the plugin behaves. Put the code in a child theme or a 
 | `agm_cards_defaults`                | `( array $defaults, string $source, array $atts )`: return `style`, `size` or `rounded` defaults for a source. They apply only to attributes the shortcode leaves out. |
 | `agm_cards_output`                  | `( string $html, array $cards, array $atts )`: the finished grid; wrap or extend it (the card filter does).     |
 | `agm_record_types`                  | `( array $types )`: the record type registry, post type => entry (see below).                                    |
+| `agm_title_initials_words`          | `( array $lists )`: the words the initials skip, `titles` and `suffixes`, and the `joiners` between two names; case and trailing periods are ignored. |
 | `agm_record_details_parts`          | `( array $parts, WP_Post $post, array $type, array $context )`: the parts of a record page's details slot, name => HTML, in order (`field`, `category`, then the type's own `type`). |
 | `agm_card_facets`                   | `( array $facets )`: the ways a grid can be filtered, key => facet (see below).                                  |
 | `agm_nav_context`                   | `( null $args, WP_Post $post )`: return the arguments of `agm_render_nav()` (`label`, `prev`, `next`, `back`, each a link as `array( 'url' => '/path/', 'title' => 'Name' )`) for a post, or `null`. |
@@ -962,8 +1001,9 @@ Filters for changing how the plugin behaves. Put the code in a child theme or a 
 
 A card for `agm_cards_source` is an array with `title`, `label`, `image_id` (or `image_url` and
 `image_alt`), `image_style` (`icon`, `photo` or `square`), `subtitle`, `text` (plain text), `meta`
-(HTML strings, such as a `<time>`), `url` (relative), `button` (label), `classes` and `data`
-(`data-*` attributes). Set `image_style` explicitly. For example:
+(HTML strings, such as a `<time>`), `url` (relative), `button` (label), `classes`, `data`
+(`data-*` attributes) and `placeholder` (`array( 'image_id' => ID )` or `array( 'initials' => 'AB' )`,
+shown when the card has no picture). Set `image_style` explicitly. For example:
 
 ```php
 add_filter( 'agm_cards_source', function ( $cards, $source, $atts ) {
@@ -1003,6 +1043,7 @@ content is a Pods type plus one entry here; nothing else is needed. Add it befor
 | `back_setting`, `back_fallback` | The AGM Settings field `nav_back_<name>` and the page path used when it is empty                    |
 | `generic`            | `false` for a type that has its own cards, page and navigation (sermons) (`true`)                           |
 | `image_slot`         | The asset slot of the featured image picker (`record_photo`; people use `person_photo`)                     |
+| `placeholder`        | `true` to offer a placeholder setting for the type, for records without a photo (`false`; people use `true`) |
 
 ```php
 add_filter( 'agm_record_types', function ( $types ) {
