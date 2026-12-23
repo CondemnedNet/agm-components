@@ -880,7 +880,8 @@
 	margin-bottom: 16px;
 }
 
-.agm-cards--timeline .agm-button.agm-button--sm {
+/* Not .agm-button--sm: a tertiary button, the default here, does not have that class. */
+.agm-cards--timeline .agm-card__action .agm-button {
 	font-size: 16px;
 	font-weight: 600;
 	white-space: normal;
