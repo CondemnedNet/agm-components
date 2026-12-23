@@ -23,7 +23,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  * video and details) beside a wide one (gallery, body). One column on narrow screens, in the order image, highlights, gallery, body, video,
  * details. The registry's display keys (by default, for sidebar) give a preview gallery, Highlights closed
  * behind a bar on narrow screens, and the video as a small card that plays in a dialog. The subtitle sits in
- * the header, or at the top of the wide column when there is no header.
+ * the header, or at the top of the wide column when there is no header. A record whose Video placement is 'lead'
+ * opens the wide column with a large player (cover: Video cover, first gallery photo, featured image or a plain
+ * panel), then body, then gallery, and has no video card; the featured image is not repeated when it is the cover.
  *
  * Details: kicker field when the header does not show it, category, then what is specific to the type
  * (ministry: meeting time, leaders, contact, sign-up button; person: ministries they lead), from the
@@ -416,18 +418,27 @@ function agm_render_record_single( $post, $type, $content_body = '' ) {
  */
 function agm_render_record_sidebar( $post, $type, $content_body, $classes ) {
 	$hero  = agm_record_hero_shown( $post, $type );
-	$card  = 'card' === $type['video_display'];
-	$video = $card ? '' : agm_record_slot_media( $post, $type, false );
+	$lead  = agm_record_video_leads( $post, $type );
+	$card  = ! $lead && 'card' === $type['video_display'];
+	$video = ( $lead || $card ) ? '' : agm_record_slot_media( $post, $type, false );
+	$cover = $lead ? agm_record_video_cover_id( $post, $type ) : 0;
 
-	// The featured image is shown once: not with a hero, not when it is already the video's poster, and not when
-	// the gallery shows the same photo.
-	$top  = ( $hero || '' !== $video || agm_record_image_in_gallery( $post->ID, $type ) ) ? '' : agm_record_image( $post->ID, $type['image_shape'] );
+	// The featured image is shown once: not with a hero, not when it is already the video's poster or cover, and
+	// not when the gallery shows the same photo.
+	$top  = ( $hero || '' !== $video || agm_record_image_in_gallery( $post->ID, $type )
+		|| ( $cover && $cover === (int) get_post_thumbnail_id( $post ) ) ) ? '' : agm_record_image( $post->ID, $type['image_shape'] );
 	$top .= 'collapsible' === $type['highlights_display'] ? agm_record_slot_highlights_collapsible( $post, $type ) : agm_record_slot_highlights( $post, $type );
 
 	$main  = agm_record_header_enabled( $post ) ? '' : agm_record_slot_subtitle( $post, $type );
-	$main .= agm_record_gallery_html( $post, $type, $type['gallery_display'] );
-	$main .= $video;
-	$main .= agm_record_slot_body( $post, $type, $content_body );
+	if ( $lead ) {
+		$main .= agm_record_video_lead( $post, $type, $cover );
+		$main .= agm_record_slot_body( $post, $type, $content_body );
+		$main .= agm_record_gallery_html( $post, $type, $type['gallery_display'] );
+	} else {
+		$main .= agm_record_gallery_html( $post, $type, $type['gallery_display'] );
+		$main .= $video;
+		$main .= agm_record_slot_body( $post, $type, $content_body );
+	}
 
 	$bottom = ( $card ? agm_record_video_card( $post, $type ) : '' ) . agm_record_details( $post, $type );
 
@@ -533,11 +544,63 @@ function agm_record_video_card( $post, $type ) {
 	if ( ! $video ) {
 		return '';
 	}
+	$label = agm_record_video_label( $post, $type, $video );
+	return '<div class="agm-record__video">' . agm_render_media_card( $url, array( 'label' => $label, 'title' => get_the_title( $post ) ) ) . '</div>';
+}
+
+/** The card's text: Video title, else "Watch the playlist" / "Watch the video". */
+function agm_record_video_label( $post, $type, $video ) {
 	$label = agm_record_field( $post->ID, $type, 'media_title' );
 	if ( '' === $label ) {
 		$label = '' !== $video['list'] ? 'Watch the playlist' : 'Watch the video';
 	}
-	return '<div class="agm-record__video">' . agm_render_media_card( $url, array( 'label' => $label, 'title' => get_the_title( $post ) ) ) . '</div>';
+	return $label;
+}
+
+/** Whether the record's video opens the story: sidebar layout, Video placement "lead", usable Video URL. */
+function agm_record_video_leads( $post, $type ) {
+	return 'sidebar' === $type['layout']
+		&& 'lead' === strtolower( agm_record_field( $post->ID, $type, 'media_placement' ) )
+		&& null !== agm_parse_media_url( agm_record_field( $post->ID, $type, 'media_url' ) );
+}
+
+/**
+ * Attachment ID of the lead video's cover: Video cover, else the first gallery photo, else the featured image (not
+ * with a hero), else 0 (plain panel). Only usable images (agm_gallery_is_image()).
+ */
+function agm_record_video_cover_id( $post, $type ) {
+	$ids = agm_asset_field_ids( $post->ID, agm_record_meta_key( $type, 'media_cover' ) );
+	if ( $ids && agm_gallery_is_image( $ids[0] ) ) {
+		return (int) $ids[0];
+	}
+	$gallery = agm_record_gallery_ids( $post->ID, $type );
+	if ( $gallery ) {
+		return (int) $gallery[0];
+	}
+	$thumb = (int) get_post_thumbnail_id( $post );
+	return ( $thumb && ! agm_record_hero_shown( $post, $type ) && agm_gallery_is_image( $thumb ) ) ? $thumb : 0;
+}
+
+/** The video that opens the story: a full-width player at the top of the main column, or ''. */
+function agm_record_video_lead( $post, $type, $cover_id ) {
+	$url   = agm_record_field( $post->ID, $type, 'media_url' );
+	$video = agm_parse_media_url( $url );
+	if ( ! $video ) {
+		return '';
+	}
+	$title  = agm_record_field( $post->ID, $type, 'media_title' );
+	$label  = agm_record_video_label( $post, $type, $video );
+	$record = wp_strip_all_tags( get_the_title( $post ) );
+	$player = agm_render_media_player( $url, array(
+		'title'     => '' !== $title ? $title : $record,
+		'poster_id' => $cover_id,
+		'label'     => $label,
+		'name'      => '' !== $title ? 'Play: ' . $title : $label . ': ' . $record,
+		'class'     => 'agm-player--lead',
+		'sizes'     => '(max-width: 900px) 100vw, 860px',
+		'loading'   => 'eager', // Above the fold.
+	) );
+	return '' === $player ? '' : '<div class="agm-record__lead">' . $player . '</div>';
 }
 
 function agm_record_slot_subtitle( $post, $type ) {
