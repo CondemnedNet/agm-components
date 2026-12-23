@@ -94,7 +94,7 @@ underscores still finds its record. Fields marked * are required.
 | `agm_locations`  | Street Address\*, Address Line 2, City\*, State\*, Postal Code\*, Country\* (default US), Directions URL, Parking Information, Accessibility Information |
 | `agm_gatherings` | Day\*, Start Time\*, End Time, Location (an AGM Location), Online Link (an AGM Link), Summary, Attendance Mode\* (online, hybrid, in person) |
 | `agm_ministries` | Type\* (ministry or serving team, default ministry), Audience (any of all, women, men, youth, kids, families), Subtitle, Summary (160 characters at most), Description, Highlights, Video URL, Gathering (an AGM Gathering), Contact (an email address or phone number), Sign-up link (an AGM Link), Sign-up button label, Leaders (AGM People, several), Show on the website (on by default), Sort order. The featured image is the card and page picture. |
-| `agm_people`     | Role, Subtitle, Summary (160 characters at most), Body, Highlights (one per line, plain text), Video URL (a YouTube or Vimeo address, or a YouTube playlist), Video title (the text on the video card), Photo gallery (images, in order), Hero image, Hero focus, Group (any of pastor, staff, leader, member), Social links (one profile address per line), Show on the website (off by default), Sort order, and Consent recorded on (administrators only). The featured image is the photo. |
+| `agm_people`     | Role, Subtitle, Summary (160 characters at most), Body, Highlights (one per line, plain text), a **Video** box: Video URL (a YouTube or Vimeo address, or a YouTube playlist), Video title (the text on the video card or cover), Video placement (Small card or Opens the story), Video cover (image), Photo gallery (images, in order), Hero image, Hero focus, Group (any of pastor, staff, leader, member), Social links (one profile address per line), Show on the website (off by default), Sort order, and Consent recorded on (administrators only). The featured image is the photo. |
 | `agm_sermons`    | Service date, YouTube video ID (11 characters), Sermon start (`h:mm:ss`, `mm:ss` or seconds), Preacher (an AGM Person), Preacher (name), Scripture, Audio URL, Notes, and Thumbnail URL (filled by the import). The featured image is the poster. |
 | `agm_series`     | The sermon series, a taxonomy of sermons. Artwork, Start date and End date, plus the standard name and description. |
 | `agm_category`   | Categories: the shared taxonomy of the record types (attached to ministries and people; more types can use it). Sort order, Back page (optional), plus the standard name, parent and description. Two levels: a parent and its children. No public pages. |
@@ -158,6 +158,9 @@ Every record type that opts in uses the same field names for the same meaning:
 | `body`       | rich text                      | The text of the record's own page                                    |
 | featured image | core                         | The card and page picture                                            |
 | `media_url`  | URL                            | A YouTube or Vimeo address, or a YouTube playlist address (shown as a video on the page) |
+| `media_title` | text, 80 characters at most | The video's label |
+| `media_placement` | `card` or `lead`          | Sidebar pages: a small card, or a video that opens the story; empty = `card` |
+| `media_cover` | image                         | Cover of a video that opens the story |
 | `highlights` | text, one item per line        | Shown as a list                                                      |
 | `visibility` | yes / no                       | "Show on the website". Off: no page (not found), and left out of lists, search, REST and the sitemap |
 | `sort_order` | number                         | Manual order; ties by title                                          |
@@ -724,8 +727,17 @@ same image (the same Media Library item; a cropped copy uploaded separately coun
 nothing for the narrow column, the wide one takes the full width. The Subtitle is in the header (at the top of the wide column under themes that show their
 own title).
 
+**Video placement.** Set on a record, `lead` ("Opens the story") puts a large 16:9 player at the top of the wide
+column, followed by the Body and then the photo gallery, with no video card. The Highlights bar stays above it in
+one column. The cover is the **Video cover**, else the first gallery photo, else the featured image (not with a
+hero), else a plain panel. The Video title (or "Watch the video") is on the cover over a dark band (contrast at least
+4.5:1). It plays in place; nothing is requested from YouTube or Vimeo before play; without JavaScript the cover links
+to the video. When the cover is the featured image, the narrow column does not repeat it. Empty or any other value
+means `card`, and without a usable Video URL the field does nothing. On the edit screen, Video placement and Video
+cover appear once Video URL has a value; hiding them keeps their values.
+
 **Video addresses.** YouTube and Vimeo videos, and YouTube playlists (`youtube.com/playlist?list=...` or
-`/embed/videoseries?list=...`). A `watch?v=...&list=...` address plays that one video. Each record takes one video or
+`/embed/videoseries?list=...`), unlisted ones too. Video files cannot be uploaded. A `watch?v=...&list=...` address plays that one video. Each record takes one video or
 playlist; others can be links in the Body.
 
 The details are the type's own field when the header does not show it (a person's role under other
@@ -857,6 +869,8 @@ saying why. Add Media, other Pods file fields and other pickers are not filtered
 
 Gallery photos use the **Gallery photo** slot (size `large`, uncropped). No role covers it at first: tick
 it on a role (for example a new Gallery role) to filter its picker.
+
+A record's **Video cover** uses the **Record page photo** slot (Detail role, 16:9).
 
 **Guidance.** An image with a role shows the role's recommended size, ratio and file size on its edit screen
 and in the media modal, with a notice when the image is smaller than recommended, more than 5% off the
