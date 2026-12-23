@@ -24,6 +24,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  *          it. Works with sources and with [agm_card] items. An unknown value counts as not set.
  * source   optional name of a data source (see the agm_cards_source filter). With a source there are no
  *          [agm_card] children; any other attributes are passed to the source.
+ * layout   grid | timeline   (default grid). timeline: the cards sit along a line, in the order they are entered,
+ *          with the photo pinned behind each card. style and size are ignored. With a source it counts as grid.
  *
  * [agm_card]
  * title        required, shown as a heading (level 3). A leading or trailing "…" is kept together with its word.
@@ -39,6 +41,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * icon         optional icon name from agm_icons(), shown above the title (unknown name: no icon)
  * icon_size    md (36px, default) | sm (30px)
  * open         same | new-tab | modal (modal: Church Center pop-up, Church Center links only)
+ * marker       optional short plain text above the card, such as a number. Shown only in the timeline layout.
  * content      optional text. Line breaks are kept, other markup is removed. These components may sit
  *              in the text and render in place: [agm_contact], [agm_address], [agm_gathering], [agm_link].
  *
@@ -56,6 +59,7 @@ add_shortcode( 'agm_cards', function ( $atts, $content = '' ) {
 		'source'  => '',
 		'button_emphasis' => '',
 		'card_link' => '',
+		'layout' => '',
 	), $raw, 'agm_cards' );
 
 	$source = sanitize_key( $a['source'] );
@@ -73,14 +77,22 @@ add_shortcode( 'agm_cards', function ( $atts, $content = '' ) {
 			}
 		}
 	}
+	// The timeline is for hand-written cards; with a source it counts as grid.
+	$a['layout'] = '' === $source ? agm_allowed( $a['layout'], array( 'grid', 'timeline' ), 'grid' ) : 'grid';
+	$timeline    = 'timeline' === $a['layout'];
+	if ( $timeline ) {
+		$a['style'] = 'media';
+		$a['size']  = 'default';
+	}
 	$a['style']   = agm_allowed( $a['style'], array( 'bordered', 'media' ), 'bordered' );
 	$a['size']    = agm_allowed( $a['size'], array( 'default', 'wide' ), 'default' );
 	$a['rounded'] = agm_allowed( $a['rounded'], array( 'yes', 'no' ), 'yes' );
 	$ctx          = array(
 		'style'           => $a['style'],
 		'size'            => $a['size'],
-		'button_emphasis' => agm_allowed( $a['button_emphasis'], agm_emphasis_levels(), 'secondary' ),
+		'button_emphasis' => agm_allowed( $a['button_emphasis'], agm_emphasis_levels(), $timeline ? 'tertiary' : 'secondary' ),
 		'card_link'       => agm_allowed( $a['card_link'], array( 'button', 'card' ), 'button' ),
+		'layout'          => $a['layout'],
 	);
 
 	// A data source supplies the cards.
@@ -103,6 +115,8 @@ add_shortcode( 'agm_cards', function ( $atts, $content = '' ) {
 	// (so each one can be edited) and an anchor for new ones. Keep it all as it is.
 	$content = (string) $content;
 	if ( false !== strpos( $content, 'vc_container_anchor' ) || ( function_exists( 'vc_is_page_editable' ) && vc_is_page_editable() ) ) {
+		// A plain media grid: a timeline item is an <li>, which cannot sit in the editor's <div>.
+		$a['layout'] = $ctx['layout'] = 'grid';
 		agm_cards_context( $ctx );
 		$inner = do_shortcode( $content );
 		agm_cards_context( null );
@@ -146,6 +160,7 @@ add_shortcode( 'agm_card', function ( $atts, $content = '' ) {
 		'icon_size'   => '',
 		'open'        => '',
 		'button_emphasis' => '',
+		'marker'      => '',
 	), $atts, 'agm_card' );
 
 	$title = agm_cards_text( $a['title'] );
@@ -189,6 +204,9 @@ add_shortcode( 'agm_card', function ( $atts, $content = '' ) {
 
 	$ctx = agm_cards_context();
 	if ( $ctx ) {
+		if ( isset( $ctx['layout'] ) && 'timeline' === $ctx['layout'] ) {
+			return agm_render_timeline_item( $card, $ctx, agm_cards_text( $a['marker'] ), $note );
+		}
 		return agm_render_card( $card, $ctx ) . $note;
 	}
 	$ctx = array(
@@ -198,6 +216,45 @@ add_shortcode( 'agm_card', function ( $atts, $content = '' ) {
 	);
 	return agm_render_cards_grid( array( agm_render_card( $card, $ctx ) . $note ), array() );
 } );
+
+/**
+ * One entry of the timeline layout: the pinned backdrop, the marker and the card are siblings in the <li>.
+ */
+function agm_render_timeline_item( array $card, array $ctx, $marker = '', $note = '' ) {
+	$card['image_style']     = 'photo';
+	$card['image_uncropped'] = true;
+	$html = agm_render_card( $card, $ctx );
+	if ( '' === $html ) {
+		return $note;
+	}
+	return '<li class="agm-timeline__item">' . agm_timeline_backdrop_html( isset( $card['image_id'] ) ? $card['image_id'] : 0 )
+		. ( '' !== $marker ? '<div class="agm-timeline__marker">' . esc_html( $marker ) . '</div>' : '' ) . $html . $note . '</li>';
+}
+
+/**
+ * The same photo again, behind the card. One small file, no srcset: the browser would pick a screen-wide one.
+ * loading="lazy" is written out so that WordPress does not give a backdrop fetchpriority="high".
+ */
+function agm_timeline_backdrop_html( $image_id ) {
+	$src = $image_id ? wp_get_attachment_image_src( $image_id, agm_cards_uncropped_size( $image_id ) ) : false;
+	if ( ! $src ) {
+		return '';
+	}
+	return '<div class="agm-timeline__backdrop" aria-hidden="true"><img alt="" src="' . esc_url( $src[0] ) . '" loading="lazy" decoding="async" /></div>';
+}
+
+/**
+ * The smallest uncropped size an image has, about 768px wide or more.
+ */
+function agm_cards_uncropped_size( $image_id ) {
+	$meta = wp_get_attachment_metadata( $image_id );
+	foreach ( array( 'medium_large', 'large' ) as $size ) {
+		if ( ! empty( $meta['sizes'][ $size ] ) ) {
+			return $size;
+		}
+	}
+	return 'full';
+}
 
 /**
  * The style and size of the [agm_cards] being rendered, so its [agm_card] children know them.
@@ -281,6 +338,9 @@ function agm_cards_modifier_classes( $a ) {
 	if ( isset( $a['style'] ) && 'media' === $a['style'] ) {
 		$classes .= ' agm-cards--media';
 	}
+	if ( isset( $a['layout'] ) && 'timeline' === $a['layout'] ) {
+		$classes .= ' agm-cards--timeline';
+	}
 	if ( isset( $a['size'] ) && 'wide' === $a['size'] ) {
 		$classes .= ' agm-cards--wide';
 	}
@@ -300,7 +360,8 @@ function agm_cards_modifier_classes( $a ) {
 /**
  * The grid around finished cards.
  *
- * $cards_html: array of card HTML strings. $atts: style, size, rounded, class (normalised or not).
+ * $cards_html: array of card HTML strings. $atts: style, size, rounded, class, layout (normalised or not).
+ * layout=timeline: the grid is an <ol> and each entry of $cards_html is an <li> (agm_render_timeline_item()).
  */
 function agm_render_cards_grid( array $cards_html, array $atts ) {
 	$atts = array(
@@ -308,8 +369,13 @@ function agm_render_cards_grid( array $cards_html, array $atts ) {
 		'size'    => agm_allowed( isset( $atts['size'] ) ? $atts['size'] : '', array( 'default', 'wide' ), 'default' ),
 		'rounded' => agm_allowed( isset( $atts['rounded'] ) ? $atts['rounded'] : '', array( 'yes', 'no' ), 'yes' ),
 		'class'   => isset( $atts['class'] ) ? $atts['class'] : '',
+		'layout'  => agm_allowed( isset( $atts['layout'] ) ? $atts['layout'] : '', array( 'grid', 'timeline' ), 'grid' ),
 	);
-	$html = '<div class="agm-cards' . agm_cards_modifier_classes( $atts ) . '">' . implode( '', $cards_html ) . '</div>';
+	$classes = 'agm-cards' . agm_cards_modifier_classes( $atts );
+	// role="list": Safari with VoiceOver drops list semantics when list-style is none.
+	$html = 'timeline' === $atts['layout']
+		? '<ol class="' . $classes . '" role="list">' . implode( '', $cards_html ) . '</ol>'
+		: '<div class="' . $classes . '">' . implode( '', $cards_html ) . '</div>';
 	return str_replace( array( "\r", "\n" ), '', $html );
 }
 
@@ -336,10 +402,12 @@ function agm_cards_open( $open, $url ) {
  *        open (same|new-tab|modal), meta (array of ready-made inline HTML strings, each shown on its own line),
  *        url, button, button_emphasis (primary|secondary|tertiary, default from $ctx), classes (array),
  *        data (array of data-* name => value), placeholder (null | array( 'image_id' => ID ) |
- *        array( 'initials' => 'AB' )): shown when the card has no picture.
+ *        array( 'initials' => 'AB' )): shown when the card has no picture. image_uncropped (bool, default false):
+ *        a photo picture uses an uncropped size instead of the card crop.
  * $ctx:  style (bordered|media), size (default|wide), button_emphasis (primary|secondary|tertiary, default secondary),
  *        card_link (button|card, default button). card: no button; the title is the link and covers the whole card
- *        (CSS). Without a url the card does not change.
+ *        (CSS). Without a url the card does not change. layout (grid|timeline, default grid): timeline puts the card's
+ *        title into the button's accessible name.
  * Returns '' when the card has no title.
  */
 function agm_render_card( array $card, array $ctx ) {
@@ -363,6 +431,7 @@ function agm_render_card( array $card, array $ctx ) {
 		'classes'     => array(),
 		'data'        => array(),
 		'placeholder' => null,
+		'image_uncropped' => false,
 	) );
 	$media = isset( $ctx['style'] ) && 'media' === $ctx['style'];
 
@@ -435,7 +504,14 @@ function agm_render_card( array $card, array $ctx ) {
 	if ( '' !== $url && '' !== $button ) {
 		$open   = agm_cards_open( $card['open'], $url );
 		$suffix = '' !== $open['note'] ? '<span class="agm-sr-only">' . $open['note'] . '</span>' : '';
-		$rest  .= '<div class="agm-card__action"><a class="' . esc_attr( agm_button_classes( $emphasis, 'sm' ) ) . '" href="' . $url . '"' . $open['attrs'] . '>' . esc_html( $button ) . $suffix . '</a></div>';
+		$attrs  = $open['attrs'];
+		// Timeline buttons usually share one label, so the name includes the title. aria-label and not hidden
+		// text: Chromium reads hidden text in a flex button as "Label : Title".
+		if ( isset( $ctx['layout'] ) && 'timeline' === $ctx['layout'] ) {
+			$attrs .= ' aria-label="' . esc_attr( $button . ': ' . ( '' !== $label ? $label : $title ) . $open['note'] ) . '"';
+			$suffix = '';
+		}
+		$rest .= '<div class="agm-card__action"><a class="' . esc_attr( agm_button_classes( $emphasis, 'sm' ) ) . '" href="' . $url . '"' . $attrs . '>' . esc_html( $button ) . $suffix . '</a></div>';
 	}
 
 	$icon = agm_icon( $card['icon'] );
@@ -476,7 +552,10 @@ function agm_cards_image_html( $card, $image_style ) {
 			'decoding' => 'async',
 		);
 		$has_sizes = function_exists( 'agm_asset_image_size' );
-		if ( 'photo' === $image_style ) {
+		if ( 'photo' === $image_style && ! empty( $card['image_uncropped'] ) ) {
+			$size          = agm_cards_uncropped_size( $id );
+			$attr['sizes'] = '(max-width: 759px) 88vw, 500px';
+		} elseif ( 'photo' === $image_style ) {
 			$sizes = wp_get_registered_image_subsizes();
 			$size  = isset( $sizes['grve-image-small-rect-horizontal'] ) ? 'grve-image-small-rect-horizontal' : 'medium_large';
 			if ( $has_sizes ) {
