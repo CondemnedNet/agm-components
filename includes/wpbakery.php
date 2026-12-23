@@ -358,7 +358,7 @@ add_action( 'vc_before_init', function () {
 					'type'        => 'textfield',
 					'heading'     => 'Button label',
 					'param_name'  => 'button',
-					'description' => 'Default: Learn More',
+					'description' => 'Default: Learn More. Not shown when the whole card is the link.',
 					'dependency'  => array( 'element' => 'source', 'value' => agm_vc_generic_sources() ),
 				),
 				array(
@@ -423,6 +423,13 @@ add_action( 'vc_before_init', function () {
 					'description' => 'For the cards\' buttons. A card can override it.',
 				),
 				array(
+					'type'        => 'dropdown',
+					'heading'     => 'Card link',
+					'param_name'  => 'card_link',
+					'value'       => agm_vc_card_link_options(),
+					'description' => 'Button: a button at the bottom of each card. Whole card: no button; the title is the link and a click anywhere on the card opens it. ' . agm_vc_card_link_default() . ' A button label is not shown with Whole card.',
+				),
+				array(
 					'type'       => 'textfield',
 					'heading'    => 'Extra class name',
 					'param_name' => 'class',
@@ -485,7 +492,7 @@ add_action( 'vc_before_init', function () {
 					'type'        => 'textfield',
 					'heading'     => 'Button label',
 					'param_name'  => 'button',
-					'description' => 'Optional. Without a button the title becomes the link.',
+					'description' => 'Optional. Without a button the title becomes the link. Not shown when Card link on AGM Cards is Whole card.',
 				),
 				array(
 					'type'        => 'dropdown',
@@ -663,11 +670,43 @@ function agm_vc_card_look_params( $wide_default ) {
 			'value'      => array( 'Yes' => 'yes', 'No' => 'no' ),
 		),
 		array(
+			'type'        => 'dropdown',
+			'heading'     => 'Card link',
+			'param_name'  => 'card_link',
+			'value'       => agm_vc_card_link_options(),
+			'description' => 'Whole card: no button; a click anywhere on the card opens it. ' . agm_vc_card_link_default(),
+		),
+		array(
 			'type'       => 'textfield',
 			'heading'    => 'Extra class name',
 			'param_name' => 'class',
 		),
 	);
+}
+
+/**
+ * Dropdown values of the Card link parameter.
+ */
+function agm_vc_card_link_options() {
+	return array( 'Default for this type' => '', 'Button' => 'button', 'Whole card' => 'card' );
+}
+
+/**
+ * What "Default for this type" means, naming the types that link with the whole card (from the registry).
+ */
+function agm_vc_card_link_default() {
+	$names = array();
+	foreach ( agm_record_types() as $type ) {
+		if ( $type['generic'] && 'card' === $type['card']['link'] ) {
+			$names[] = strtolower( $type['label'] );
+		}
+	}
+	if ( ! $names ) {
+		return 'Default: button.';
+	}
+	$last = array_pop( $names );
+	$list = $names ? implode( ', ', $names ) . ' and ' . $last : $last;
+	return 'Default: whole card for ' . $list . ', button for everything else.';
 }
 
 /**
