@@ -233,14 +233,15 @@ function agm_render_timeline_item( array $card, array $ctx, $marker = '', $note 
 
 /**
  * The same photo again, behind the card. One small file, no srcset: the browser would pick a screen-wide one.
- * loading="lazy" is written out so that WordPress does not give a backdrop fetchpriority="high".
+ * Loaded at once, at low priority: Chromium counts only the clipped part, so a lazy backdrop would start loading
+ * when its card is already on the screen. Both attributes are written out so that WordPress adds none of its own.
  */
 function agm_timeline_backdrop_html( $image_id ) {
 	$src = $image_id ? wp_get_attachment_image_src( $image_id, agm_cards_uncropped_size( $image_id ) ) : false;
 	if ( ! $src ) {
 		return '';
 	}
-	return '<div class="agm-timeline__backdrop" aria-hidden="true"><img alt="" src="' . esc_url( $src[0] ) . '" loading="lazy" decoding="async" /></div>';
+	return '<div class="agm-timeline__backdrop" aria-hidden="true"><img alt="" src="' . esc_url( $src[0] ) . '" loading="eager" fetchpriority="low" decoding="async" /></div>';
 }
 
 /**
