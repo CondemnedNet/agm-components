@@ -297,8 +297,9 @@ Equal-height cards in a responsive grid. Only `[agm_card]` shortcodes inside the
 | `style`              | `bordered` (default), or `media`: borderless white cards with the picture edge to edge, for a light band |
 | `size`               | `default` (narrow cards), or `wide` (for directory pages)                                                |
 | `rounded`            | `yes` (default) or `no`                                                                                  |
-| `button_emphasis`    | `primary`, `secondary` (default) or `tertiary`: the emphasis of the buttons of all its cards, including cards from records. See [Emphasis](#emphasis) |
+| `button_emphasis`    | `primary`, `secondary` (default; `tertiary` in a timeline) or `tertiary`: the emphasis of the buttons of all its cards, including cards from records. See [Emphasis](#emphasis) |
 | `card_link`          | `button` (default): a button at the bottom of each card. `card`: no button; the whole card is the link (see [Whole-card link](#whole-card-link)). The grid's value wins over the record type's (people use `card`); any other value counts as not set |
+| `layout`             | `grid` (default) or `timeline` (see [Timeline layout](#timeline-layout)). Any other value counts as `grid`, and so does `timeline` with a `source` |
 | `class`              | optional extra CSS class                                                                                 |
 | `source`             | optional: fill the grid from records instead of `[agm_card]` items (see the next sections)               |
 
@@ -316,6 +317,7 @@ Equal-height cards in a responsive grid. Only `[agm_card]` shortcodes inside the
 | `open`              | `same` (default), `new-tab`, or `modal` (Church Center pop-up, Church Center links only). Also applies to a whole-card link |
 | `icon`              | optional icon above the title: any name in the Icons list below. An unknown name shows no icon               |
 | `icon_size`         | `md` (default, 36px) or `sm` (30px, for a 4-across grid)                                                      |
+| `marker`            | optional short plain text above the card, such as a number. Shown only in the timeline layout                  |
 
 The text between the tags may run over several lines; line breaks are kept and other markup is
 removed. These components may sit in the text and render in place: `[agm_contact]`, `[agm_address]`,
@@ -329,6 +331,38 @@ Abounding Grace Ministries
 
 A card whose link cannot be shown is
 shown without the link. In WPBakery use **AGM Cards** and put **AGM Card** elements inside it.
+
+#### Timeline layout
+
+`layout="timeline"` puts hand-written cards along a line, in the order they are entered. Nothing is sorted or
+read from the marker text.
+
+```
+[agm_cards layout="timeline"]
+[agm_card marker="Step one" title="First things" image="123" link="/some-page/" button="Continue reading"]Text[/agm_card]
+[agm_card marker="Step two" title="What came next" image="124"]More text[/agm_card]
+[/agm_cards]
+```
+
+Each card shows, from top to bottom, a marker bar (only when the card has a `marker`), the photo (3:2, not
+cropped on the server, anchored to the top), the title, the text and the button. Behind it all, the same photo
+is shown again, lightened and pinned to the screen while the card scrolls over it. A card without a photo has
+a white background.
+
+- From 760px wide, the line runs down the middle and the cards alternate left and right, starting on the left.
+  Narrower, there is one column with the line on the left.
+- `style`, `size` and the cards' `image_style` are ignored. `layout="timeline"` with a `source` is a normal grid.
+- Buttons are `tertiary` unless `button_emphasis` says otherwise, and their accessible name includes the title
+  (for example "Continue reading: First things").
+- `card_link="card"` works, and the marker bar is part of the click area.
+- With reduced motion, the background photo scrolls with its card. In print, it is left out.
+- Use a full-width column. In a narrow column the cards become very thin.
+
+**Animation limit.** A WPBakery entrance animation (CSS Animation), or any CSS `transform`, `filter`,
+`perspective`, `will-change` or `contain`, on the row, the column or another wrapper around the timeline stops
+the photo from being pinned: it then scrolls with the card and may be scaled wrongly.
+
+In the WPBakery front-end editor the cards are shown as a plain grid, so that each one can be edited.
 
 #### Cards from records
 
@@ -1014,7 +1048,8 @@ A card for `agm_cards_source` is an array with `title`, `label`, `image_id` (or 
 `image_alt`), `image_style` (`icon`, `photo` or `square`), `subtitle`, `text` (plain text), `meta`
 (HTML strings, such as a `<time>`), `url` (relative), `button` (label), `classes`, `data`
 (`data-*` attributes) and `placeholder` (`array( 'image_id' => ID )` or `array( 'initials' => 'AB' )`,
-shown when the card has no picture). Set `image_style` explicitly. For example:
+shown when the card has no picture). `image_uncropped` (true) makes a `photo` picture use an uncropped image
+size. Set `image_style` explicitly. For example:
 
 ```php
 add_filter( 'agm_cards_source', function ( $cards, $source, $atts ) {
