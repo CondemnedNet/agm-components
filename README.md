@@ -929,7 +929,8 @@ sermon start). The import remembers what it wrote, and:
 - A field emptied in WordPress is filled again on the next run. That is also how to hand a field back
   to YouTube.
 - The slug follows the title and date while a sermon is a draft that was never published, unless it
-  was typed by hand. After that the address never changes.
+  was typed by hand. After that the address never changes. A draft restored from the trash also keeps
+  its slug (WordPress gives it a publish date when it is trashed).
 - Sermons in the trash and discarded videos are not touched. A sermon that is open in the editor waits
   for the next run.
 - The feed holds only the newest 15 videos, so edits to older ones are not picked up.
