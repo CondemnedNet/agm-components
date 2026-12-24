@@ -451,8 +451,9 @@
 	color: var(--agm-color-heading);
 }
 
-/* A light surface in a row with a white Font Color. */
-.agm-on-light {
+/* Text on a light surface: not the pale color of the footer, or of a row with a white Font Color. */
+.agm-on-light,
+.agm-card {
 	color: var(--agm-color-text);
 }
 
