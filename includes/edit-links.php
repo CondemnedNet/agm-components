@@ -126,3 +126,85 @@ add_action( 'template_redirect', function () {
 		nocache_headers();
 	}
 }, 0 );
+
+/* ---------- The switch ---------- */
+
+// The stylesheet, early, for people who may edit records. It also hides the toolbar item until it is wanted.
+add_action( 'wp_enqueue_scripts', function () {
+	if ( agm_edit_links_context() && agm_can_edit_some_records( wp_get_current_user() ) ) {
+		agm_edit_links_enqueue_style();
+	}
+}, 20 );
+
+/*
+ * The toolbar may be printed before the content, when nobody knows yet whether the page has a record. So the
+ * item is always added, hidden by agm-edit.css, and shown by a rule in the footer.
+ */
+add_action( 'admin_bar_menu', function ( $bar ) {
+	if ( ! agm_edit_links_context() || ! agm_can_edit_some_records( wp_get_current_user() ) ) {
+		return;
+	}
+	$hidden = agm_edit_links_hidden();
+	$here   = isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '/';
+	// Not wp_nonce_url(): it escapes, and the toolbar escapes again.
+	$bar->add_node( array(
+		'id'    => 'agm-edit-links',
+		'title' => $hidden ? 'Show edit links' : 'Hide edit links',
+		'href'  => add_query_arg( array(
+			'action'      => 'agm_edit_links',
+			'show'        => $hidden ? '1' : '0',
+			'redirect_to' => rawurlencode( $here ),
+			'_wpnonce'    => wp_create_nonce( 'agm_edit_links' ),
+		), admin_url( 'admin-post.php' ) ),
+	) );
+}, 81 );
+
+// Below 783px WordPress hides plugin items in the toolbar; the profile setting works there.
+add_action( 'wp_footer', function () {
+	if ( agm_edit_links_found() && is_admin_bar_showing() ) {
+		echo '<style id="agm-edit-links-switch">@media (min-width: 783px){#wpadminbar #wp-admin-bar-agm-edit-links{display:list-item}}</style>';
+	}
+}, 5 );
+
+// Signed-in only (no nopriv hook), and only ever the current user's own setting.
+add_action( 'admin_post_agm_edit_links', function () {
+	check_admin_referer( 'agm_edit_links' );
+	if ( ! agm_can_edit_some_records( wp_get_current_user() ) ) {
+		wp_die( 'You are not allowed to change this setting.', '', array( 'response' => 403 ) );
+	}
+	$show = isset( $_GET['show'] ) && is_string( $_GET['show'] ) ? $_GET['show'] : '';
+	if ( '1' === $show ) {
+		delete_user_meta( get_current_user_id(), 'agm_hide_edit_links' );
+	} elseif ( '0' === $show ) {
+		update_user_meta( get_current_user_id(), 'agm_hide_edit_links', '1' );
+	}
+	$to = isset( $_GET['redirect_to'] ) && is_string( $_GET['redirect_to'] ) ? wp_unslash( $_GET['redirect_to'] ) : '';
+	wp_safe_redirect( wp_validate_redirect( $to, home_url( '/' ) ) );
+	exit;
+} );
+
+/* The same setting on the profile screen, for people without the toolbar. */
+add_action( 'personal_options', function ( $user ) {
+	if ( ! agm_can_edit_some_records( $user ) ) {
+		return;
+	}
+	echo '<tr><th scope="row">Edit links</th><td>'
+		. '<input type="hidden" name="agm_edit_links_field" value="1" />'
+		. '<label for="agm_show_edit_links"><input type="checkbox" name="agm_show_edit_links" id="agm_show_edit_links" value="1"'
+		. checked( agm_edit_links_hidden( $user->ID ), false, false ) . ' /> Show an Edit link on records when viewing the site</label>'
+		. '</td></tr>';
+} );
+
+// WordPress has checked the form's nonce before these two actions.
+function agm_edit_links_save_profile( $user_id ) {
+	if ( ! isset( $_POST['agm_edit_links_field'] ) || ! current_user_can( 'edit_user', $user_id ) ) {
+		return; // A form without the row changes nothing.
+	}
+	if ( isset( $_POST['agm_show_edit_links'] ) ) {
+		delete_user_meta( $user_id, 'agm_hide_edit_links' );
+	} else {
+		update_user_meta( $user_id, 'agm_hide_edit_links', '1' );
+	}
+}
+add_action( 'personal_options_update', 'agm_edit_links_save_profile' );
+add_action( 'edit_user_profile_update', 'agm_edit_links_save_profile' );
