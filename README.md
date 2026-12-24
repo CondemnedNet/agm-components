@@ -1096,6 +1096,7 @@ Filters for changing how the plugin behaves. Put the code in a child theme or a 
 | `agm_social_network_hosts`          | `( array $hosts )`: network => host names that addresses on records are matched against.                        |
 | `agm_load_church_center_modal`      | `( bool $load )`: return `false` to leave out the Church Center pop-up script.                                  |
 | `agm_asset_slots`                   | `( array $slots )`: the image slots, key => label (see Site images).                                             |
+| `agm_sermons_chapter_names`         | `( array $names )`: the chapter names that mark the sermon start in a video description (default `Message`, `Sermon`; see Sermon import). |
 | `agm_asset_slot_sizes`              | `( array $sizes )`: the generated size a slot requests when no role names one, slot => size name.                |
 | `agm_asset_targets`                 | `( array $targets )`: where an image is picked, so the picker filters by slot and Where Used checks it (see Site images). |
 | `agm_asset_uses`                    | `( array $uses )`: the images components use, each `array( 'id', 'slots', 'label', 'url' )`, for the Site images report. |
