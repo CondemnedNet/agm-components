@@ -99,7 +99,7 @@ underscores still finds its record. Fields marked * are required.
 | `agm_sermons`    | Service date, YouTube video ID (11 characters), Sermon start (`h:mm:ss`, `mm:ss` or seconds), Preacher (an AGM Person), Preacher (name), Scripture, Audio URL, Notes, and Thumbnail URL (filled by the import). The featured image is the poster. |
 | `agm_series`     | The sermon series, a taxonomy of sermons. Artwork, Start date and End date, plus the standard name and description. |
 | `agm_category`   | Categories: the shared taxonomy of the record types (attached to ministries and people; more types can use it). Sort order, Back page (optional), plus the standard name, parent and description. Two levels: a parent and its children. No public pages. |
-| `agm_settings`   | Legal Name, Main Phone, Fax, Public Email, Mailing Address Line 1 and 2, Mailing City, Mailing State, Mailing Postal Code, Back links (one page per record type: ministries, serving teams, people, sermons, and any type added to the registry), YouTube playlist ID, Check the playlist automatically, Status of imported sermons, Placeholders (one choice and one image per record type that offers it: people) |
+| `agm_settings`   | Legal Name, Main Phone, Fax, Public Email, Mailing Address Line 1 and 2, Mailing City, Mailing State, Mailing Postal Code, Back links (one page per record type: ministries, serving teams, people, sermons, and any type added to the registry), YouTube playlist ID, Check the playlist automatically, How often to check, Status of imported sermons, Placeholders (one choice and one image per record type that offers it: people) |
 
 Notes on the newer types:
 
@@ -877,25 +877,78 @@ public feed (`https://www.youtube.com/feeds/videos.xml?playlist_id=<ID>`, no API
 **YouTube playlist ID** in AGM Settings; empty means the channel's automatic Live streams playlist.
 
 - **Off by default.** Nothing is read from YouTube until an administrator turns on **Check the
-  playlist automatically** in AGM Settings. Then WordPress checks every three hours (WP-Cron).
+  playlist automatically** in AGM Settings. Then WordPress checks twice a day, or once a day (**How
+  often to check**). WP-Cron runs when someone visits the site, so a check can be late on a quiet day.
 - **Check now** runs the import at once, and works either way. Only administrators can run it.
 - Each new video becomes a sermon with the status set in AGM Settings (**Status of imported
-  sermons**, default draft). The import only creates records: a video that already has a sermon (in any
-  status, including the trash) is never created again, and for an existing sermon only empty fields
-  are filled in. Videos that have not started yet are picked up later.
-- The service date is the published time in New York, moved back to the Sunday when it falls on a
-  Sunday or on a Monday before noon, because streams are often published after midnight.
-- A title written as `Title | Preacher | Date` fills the title, Preacher (name) and service date.
+  sermons**, default draft). A video that already has a sermon (in any status, including the trash) is
+  never created again, and the import never changes a record's status. Videos that have not started
+  yet are picked up later.
 - A copy of each video's thumbnail is saved in `wp-content/uploads/agm-sermons/` (not in the Media
   Library), so visitors' browsers never request an image from YouTube. A failed download is logged
   and the poster is text only.
-- The feed holds only the newest 15 videos. For older ones upload a **CSV file** with the columns
-  `youtube_id,title,date` (header row optional, date as `2026-12-14`). They are created as drafts.
 - **Discard** (a row action in the Sermons list) moves a sermon to the trash and remembers its video ID,
   so it is never imported again (for a duplicate stream or a non-service video). **Restore** on the
   Sermon import page takes the video off the list.
-- The page shows the settings, the discard list and a log of the last 20 runs (seen, created, skipped,
-  errors). A missing feed or one with no entries is logged as an error.
+- The page shows the settings, the discard list and a log of the last 20 runs (seen, created, updated,
+  skipped, errors, and which fields changed). A missing feed or one with no entries is logged as an
+  error.
+
+### What to write on YouTube
+
+The video title may be written as `Title | Preacher | Date`, which fills the title, Preacher (name) and
+service date. Without a date, the service date is the published time in New York, moved back to the
+Sunday when it falls on a Sunday or on a Monday before noon, because streams are often published after
+midnight.
+
+The description may hold three labeled lines, anywhere in it. All other text is ignored:
+
+```
+Scripture: Romans 5:20
+Series: Rooted in Grace
+Sermon start: 1:05:20
+```
+
+- Labels are not case sensitive. Each starts its own line, and the first line with a value counts.
+- **Sermon start** is `h:mm:ss`, `mm:ss` or seconds. Without this line, the first chapter whose name
+  starts with "Message" or "Sermon" gives the start (`1:05:20 Message: Grace`; the names can be
+  changed with the `agm_sermons_chapter_names` filter).
+- **Series** is matched by name, ignoring case, or by slug, so a series renamed in WordPress is still
+  found. A series that does not exist is created and noted in the log, so a typo is easy to spot. The
+  import never renames or deletes a series.
+- A Scripture line over 255 characters, a Series line over 200, a line with a web address in it, or a
+  start that is not a time is ignored and noted in the log.
+
+### Later edits on YouTube
+
+Each run also brings existing sermons up to date (title, preacher, service date, scripture, series and
+sermon start). The import remembers what it wrote, and:
+
+- A field that someone edited in WordPress is left alone.
+- A value removed on YouTube stays on the site.
+- A field emptied in WordPress is filled again on the next run. That is also how to hand a field back
+  to YouTube.
+- The slug follows the title and date while a sermon is a draft that was never published, unless it
+  was typed by hand. After that the address never changes.
+- Sermons in the trash and discarded videos are not touched. A sermon that is open in the editor waits
+  for the next run.
+- The feed holds only the newest 15 videos, so edits to older ones are not picked up.
+
+Sermons that existed before 0.17.0 have nothing remembered. On their first run, a field that equals
+what YouTube says now counts as written by the import and follows later edits; a different one stays.
+**After updating, click Check now once before changing titles on YouTube**, so that existing sermons
+are recognised as the import's own.
+
+### Older videos (CSV)
+
+For videos older than the newest 15, upload a **CSV file** with the columns
+`youtube_id,title,date,preacher,scripture,series,sermon_start`. Only `youtube_id` is required. The header
+row is optional; with it the columns may be in any order, without it they are read in the order above.
+Write the date as `2026-12-14` and the sermon start as `1:05:20`, and save the file as **CSV UTF-8**.
+
+New sermons are drafts. For a video that already has a sermon, an upload only fills empty fields: a
+corrected cell does not replace a value (edit the record instead). CSV values count as typed by hand,
+except that one which equals what YouTube says follows later edits there.
 
 ## Where Used
 
