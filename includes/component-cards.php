@@ -24,6 +24,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  *          it. Works with sources and with [agm_card] items. An unknown value counts as not set.
  * source   optional name of a data source (see the agm_cards_source filter). With a source there are no
  *          [agm_card] children; any other attributes are passed to the source.
+ * skip     with a source: leaves out the first N cards of the grid's own order (default 0). Order of work: filter,
+ *          sort, skip, then limit (the most cards in the grid after skipping).
  * layout   grid | timeline   (default grid). timeline: the cards sit along a line, in the order they are entered,
  *          with the photo pinned behind each card. style and size are ignored. With a source it counts as grid.
  *
@@ -60,6 +62,7 @@ add_shortcode( 'agm_cards', function ( $atts, $content = '' ) {
 		'button_emphasis' => '',
 		'card_link' => '',
 		'layout' => '',
+		'skip' => '',
 	), $raw, 'agm_cards' );
 
 	$source = sanitize_key( $a['source'] );
@@ -97,9 +100,20 @@ add_shortcode( 'agm_cards', function ( $atts, $content = '' ) {
 
 	// A data source supplies the cards.
 	if ( '' !== $source ) {
-		$cards = apply_filters( 'agm_cards_source', null, $source, $raw );
+		$skip = max( 0, (int) $a['skip'] );
+		$ask  = $raw;
+		if ( $skip ) {
+			$ask['skip'] = $skip; // For a source with a default or highest number of cards of its own.
+			if ( isset( $raw['limit'] ) && absint( $raw['limit'] ) ) {
+				$ask['limit'] = (string) ( absint( $raw['limit'] ) + $skip ); // The first $skip are dropped below.
+			}
+		}
+		$cards = apply_filters( 'agm_cards_source', null, $source, $ask );
 		if ( null === $cards ) {
 			return agm_missing( 'agm_cards', 'unknown source "' . $source . '"' );
+		}
+		if ( $skip && is_array( $cards ) ) {
+			$cards = array_slice( $cards, $skip );
 		}
 		if ( ! is_array( $cards ) || ! $cards ) {
 			return agm_missing( 'agm_cards', 'source "' . $source . '" has nothing to show' );

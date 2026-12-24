@@ -325,8 +325,15 @@ add_filter( 'agm_cards_source', function ( $cards, $source, $raw ) {
 		return $cards;
 	}
 	$raw   = is_array( $raw ) ? $raw : array();
+	$skip  = isset( $raw['skip'] ) ? max( 0, (int) $raw['skip'] ) : 0; // $raw['limit'] already includes it.
 	$limit = isset( $raw['limit'] ) ? absint( $raw['limit'] ) : 0;
-	$limit = $limit ? min( $limit, 100 ) : ( 'sermons' === $source ? 12 : 24 );
+	if ( $limit ) {
+		$limit = min( $limit, 100 + $skip );
+	} elseif ( isset( $raw['show_more'] ) && (int) $raw['show_more'] > 0 ) {
+		$limit = 100 + $skip; // Show More without a limit: all of them, up to the cap.
+	} else {
+		$limit = ( 'sermons' === $source ? 12 : 24 ) + $skip;
+	}
 
 	if ( 'series' === $source ) {
 		return agm_series_cards( $limit );
