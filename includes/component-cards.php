@@ -24,6 +24,13 @@ if ( ! defined( 'ABSPATH' ) ) {
  *          it. Works with sources and with [agm_card] items. An unknown value counts as not set.
  * source   optional name of a data source (see the agm_cards_source filter). With a source there are no
  *          [agm_card] children; any other attributes are passed to the source.
+ * skip     with a source: leaves out the first N cards of the grid's own order (default 0). Order of work: filter,
+ *          sort, skip, then limit (the most cards in the grid after skipping).
+ * show_more  with a source: N cards at first, and a Show More button that reveals N more each time (default: off).
+ *          All cards are in the page, so without JavaScript all of them show.
+ * text_picture        with a source: yes | no (default no). Cards with no featured image show a picture made from
+ *          text (the card's picture_text), over text_picture_image, instead of a video thumbnail or placeholder.
+ * text_picture_image  attachment ID of the background picture (default, or not an image: plain navy).
  * layout   grid | timeline   (default grid). timeline: the cards sit along a line, in the order they are entered,
  *          with the photo pinned behind each card. style and size are ignored. With a source it counts as grid.
  *
@@ -49,6 +56,13 @@ if ( ! defined( 'ABSPATH' ) ) {
  * card_link per source) and agm_cards_output (change the finished grid). agm_render_card() and agm_render_cards_grid()
  * are the building blocks.
  */
+// The text picture's background in the media picker and in Where Used.
+add_filter( 'agm_asset_targets', function ( $targets ) {
+	$targets   = is_array( $targets ) ? $targets : array();
+	$targets[] = array( 'shortcode' => 'agm_cards', 'param' => 'text_picture_image', 'slot' => 'card_photo' );
+	return $targets;
+} );
+
 add_shortcode( 'agm_cards', function ( $atts, $content = '' ) {
 	$raw = is_array( $atts ) ? $atts : array();
 	$a   = shortcode_atts( array(
@@ -60,6 +74,10 @@ add_shortcode( 'agm_cards', function ( $atts, $content = '' ) {
 		'button_emphasis' => '',
 		'card_link' => '',
 		'layout' => '',
+		'skip' => '',
+		'show_more' => '',
+		'text_picture' => '',
+		'text_picture_image' => '',
 	), $raw, 'agm_cards' );
 
 	$source = sanitize_key( $a['source'] );
@@ -97,9 +115,24 @@ add_shortcode( 'agm_cards', function ( $atts, $content = '' ) {
 
 	// A data source supplies the cards.
 	if ( '' !== $source ) {
-		$cards = apply_filters( 'agm_cards_source', null, $source, $raw );
+		if ( 'yes' === agm_allowed( $a['text_picture'], array( 'yes', 'no' ), 'no' ) ) {
+			$background          = absint( $a['text_picture_image'] );
+			$ctx['text_picture'] = $background && agm_gallery_is_image( $background ) ? $background : 0;
+		}
+		$skip = max( 0, (int) $a['skip'] );
+		$ask  = $raw;
+		if ( $skip ) {
+			$ask['skip'] = $skip; // For a source with a default or highest number of cards of its own.
+			if ( isset( $raw['limit'] ) && absint( $raw['limit'] ) ) {
+				$ask['limit'] = (string) ( absint( $raw['limit'] ) + $skip ); // The first $skip are dropped below.
+			}
+		}
+		$cards = apply_filters( 'agm_cards_source', null, $source, $ask );
 		if ( null === $cards ) {
 			return agm_missing( 'agm_cards', 'unknown source "' . $source . '"' );
+		}
+		if ( $skip && is_array( $cards ) ) {
+			$cards = array_slice( $cards, $skip );
 		}
 		if ( ! is_array( $cards ) || ! $cards ) {
 			return agm_missing( 'agm_cards', 'source "' . $source . '" has nothing to show' );
@@ -404,11 +437,14 @@ function agm_cards_open( $open, $url ) {
  *        url, button, button_emphasis (primary|secondary|tertiary, default from $ctx), classes (array),
  *        data (array of data-* name => value), placeholder (null | array( 'image_id' => ID ) |
  *        array( 'initials' => 'AB' )): shown when the card has no picture. image_uncropped (bool, default false):
- *        a photo picture uses an uncropped size instead of the card crop.
+ *        a photo picture uses an uncropped size instead of the card crop. picture_text (plain): the words of the
+ *        text picture, used only when $ctx has text_picture.
  * $ctx:  style (bordered|media), size (default|wide), button_emphasis (primary|secondary|tertiary, default secondary),
  *        card_link (button|card, default button). card: no button; the title is the link and covers the whole card
  *        (CSS). Without a url the card does not change. layout (grid|timeline, default grid): timeline puts the card's
- *        title into the button's accessible name.
+ *        title into the button's accessible name. text_picture (int, absent = off): the background attachment ID (0 =
+ *        plain) of the text picture, which comes after the card's own image and before image_url and the placeholder.
+ * $card also takes record_id (default 0): the post ID of the record it stands for; people who may edit it get an Edit link.
  * Returns '' when the card has no title.
  */
 function agm_render_card( array $card, array $ctx ) {
@@ -418,6 +454,7 @@ function agm_render_card( array $card, array $ctx ) {
 		'image_id'    => 0,
 		'image_url'   => '',
 		'image_alt'   => '',
+		'picture_text' => '',
 		'image_style' => '',
 		'subtitle'    => '',
 		'text'        => '',
@@ -433,6 +470,7 @@ function agm_render_card( array $card, array $ctx ) {
 		'data'        => array(),
 		'placeholder' => null,
 		'image_uncropped' => false,
+		'record_id'   => 0,
 	) );
 	$media = isset( $ctx['style'] ) && 'media' === $ctx['style'];
 
@@ -445,7 +483,19 @@ function agm_render_card( array $card, array $ctx ) {
 
 	// Image. Always decoration: the title and the button carry the meaning, and the picture is never a link.
 	$image_style = agm_allowed( $card['image_style'], array( 'icon', 'photo', 'square' ), 'icon' );
-	$image       = agm_cards_image_html( $card, $image_style );
+	$image       = '';
+	$text        = isset( $ctx['text_picture'] ) ? trim( (string) $card['picture_text'] ) : '';
+	$with_text   = false;
+	if ( '' !== $text ) {
+		$image = agm_cards_image_html( array_merge( $card, array( 'image_url' => '' ) ), $image_style ); // The card's own image only.
+		if ( '' === $image ) {
+			$with_text   = true;
+			$image_style = 'icon' === $image_style ? 'photo' : $image_style; // The small icon frame cannot hold text.
+			$image       = agm_text_picture_html( $text, (int) $ctx['text_picture'], $image_style, agm_cards_text( $title ) === $text );
+		}
+	} else {
+		$image = agm_cards_image_html( $card, $image_style );
+	}
 	$placeholder = '';
 	if ( '' === $image && is_array( $card['placeholder'] ) ) {
 		$placeholder = isset( $card['placeholder']['image_id'] )
@@ -458,6 +508,9 @@ function agm_render_card( array $card, array $ctx ) {
 	$classes = array( 'agm-card', $has_image ? 'agm-card--' . $image_style : 'agm-card--noimage' );
 	if ( '' !== $placeholder ) {
 		$classes[] = 'agm-card--placeholder';
+	}
+	if ( $with_text ) {
+		$classes[] = 'agm-card--text-picture';
 	}
 	foreach ( (array) $card['classes'] as $class ) {
 		if ( '' !== sanitize_html_class( $class ) ) {
@@ -486,7 +539,8 @@ function agm_render_card( array $card, array $ctx ) {
 	$h3 = '<h3 class="agm-card__title"' . ( ! $whole && '' !== $label ? ' aria-label="' . esc_attr( $card['label'] ) . '"' : '' ) . '>' . $heading . '</h3>';
 
 	$rest = '';
-	if ( '' !== trim( (string) $card['subtitle'] ) ) {
+	// Not the words the text picture already shows: they would be read twice.
+	if ( '' !== trim( (string) $card['subtitle'] ) && ! ( $with_text && trim( (string) $card['subtitle'] ) === $text ) ) {
 		$rest .= '<div class="agm-card__subtitle">' . esc_html( $card['subtitle'] ) . '</div>';
 	}
 	foreach ( (array) $card['meta'] as $meta ) {
@@ -522,12 +576,20 @@ function agm_render_card( array $card, array $ctx ) {
 		$classes[] = 'agm-card--has-icon';
 	}
 
+	// For signed-in people who may edit the record; '' for everyone else (includes/edit-links.php).
+	$edit = $card['record_id'] ? agm_record_edit_link( (int) $card['record_id'] ) : '';
+	if ( '' !== $edit && $has_image && ( $media || ! in_array( 'agm-card--icon', $classes, true ) ) ) {
+		$image .= $edit; // In the corner of the picture.
+		$edit   = '';
+	}
+
 	if ( $media ) {
 		$inner = ( $has_image ? '<div class="agm-card__media">' . $image . '</div>' : '' )
 			. '<div class="agm-card__body">' . $h3 . $rest . '</div>';
 	} else {
 		$inner = $h3 . ( $has_image ? '<div class="agm-card__media">' . $image . '</div>' : '' ) . $rest;
 	}
+	$inner .= $edit; // No picture, or a small icon: in the corner of the card.
 
 	$data = '';
 	foreach ( (array) $card['data'] as $name => $value ) {
@@ -541,15 +603,25 @@ function agm_render_card( array $card, array $ctx ) {
 }
 
 /**
+ * A picture made from text: the words over the background attachment ($image_id, 0 = plain navy). The words are real
+ * text, read by screen readers, because the card shows them nowhere else; $hidden when they repeat the title.
+ */
+function agm_text_picture_html( $text, $image_id, $image_style, $hidden ) {
+	$img = $image_id ? agm_cards_image_html( array( 'image_id' => $image_id, 'image_url' => '', 'image_alt' => '' ), $image_style, 'agm-text-picture__img' ) : '';
+	return '<span class="agm-text-picture"' . ( $hidden ? ' aria-hidden="true"' : '' ) . '>' . $img
+		. '<span class="agm-text-picture__text">' . esc_html( $text ) . '</span></span>';
+}
+
+/**
  * The <img> of a card, or '' when there is no usable picture.
  */
-function agm_cards_image_html( $card, $image_style ) {
+function agm_cards_image_html( $card, $image_style, $class = 'agm-card__img' ) {
 	$id = absint( $card['image_id'] );
 	if ( $id ) {
 		$attr = array(
 			'alt'      => '',
 			'loading'  => 'lazy',
-			'class'    => 'agm-card__img',
+			'class'    => $class,
 			'decoding' => 'async',
 		);
 		$has_sizes = function_exists( 'agm_asset_image_size' );
@@ -573,7 +645,7 @@ function agm_cards_image_html( $card, $image_style ) {
 	}
 	$src = '' !== trim( (string) $card['image_url'] ) ? esc_url( $card['image_url'] ) : '';
 	if ( '' !== $src ) {
-		return '<img class="agm-card__img" src="' . $src . '" alt="' . esc_attr( $card['image_alt'] ) . '" loading="lazy" decoding="async" />';
+		return '<img class="' . esc_attr( $class ) . '" src="' . $src . '" alt="' . esc_attr( $card['image_alt'] ) . '" loading="lazy" decoding="async" />';
 	}
 	return '';
 }

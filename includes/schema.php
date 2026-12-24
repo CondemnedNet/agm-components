@@ -783,7 +783,15 @@ function agm_schema() {
 							'description' => 'The sermon import reads this playlist. Empty: the channel\'s automatic Live streams playlist (UULVcRnaPIADgVci0g9MGB98PA).',
 						) ),
 						agm_schema_boolean( 'sermons_auto_import', 'Check the playlist automatically', 0, array(
-							'description' => 'Every three hours, create a sermon for each new video in the playlist. Off: nothing is read from YouTube except when someone clicks Check now on the Sermon import page.',
+							'description' => 'Create a sermon for each new video in the playlist, and pick up later edits on YouTube. Off: nothing is read from YouTube except when someone clicks Check now on the Sermon import page.',
+						) ),
+						agm_schema_choice( 'sermons_check_frequency', 'How often to check', array(
+							'twicedaily' => 'Twice a day',
+							'daily'      => 'Once a day',
+						), false, array(
+							'default_value'         => 'twicedaily',
+							'pick_show_select_text' => 0,
+							'description'           => 'WordPress checks when someone visits the site, so a check can be late on a quiet day.',
 						) ),
 						agm_schema_choice( 'sermons_import_status', 'Status of imported sermons', array(
 							'draft'   => 'Draft (review first)',

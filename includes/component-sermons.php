@@ -266,6 +266,7 @@ function agm_render_sermon_details( $post_id, $with_title ) {
 	$html = '<div class="agm-sermon__details">';
 	if ( $with_title ) {
 		$html .= '<h3 class="agm-sermon__title">' . esc_html( get_the_title( $post_id ) ) . '</h3>';
+		$html .= agm_record_edit_line( $post_id );
 	}
 
 	$rows = array();
@@ -325,8 +326,15 @@ add_filter( 'agm_cards_source', function ( $cards, $source, $raw ) {
 		return $cards;
 	}
 	$raw   = is_array( $raw ) ? $raw : array();
+	$skip  = isset( $raw['skip'] ) ? max( 0, (int) $raw['skip'] ) : 0; // $raw['limit'] already includes it.
 	$limit = isset( $raw['limit'] ) ? absint( $raw['limit'] ) : 0;
-	$limit = $limit ? min( $limit, 100 ) : ( 'sermons' === $source ? 12 : 24 );
+	if ( $limit ) {
+		$limit = min( $limit, 100 + $skip );
+	} elseif ( isset( $raw['show_more'] ) && (int) $raw['show_more'] > 0 ) {
+		$limit = 100 + $skip; // Show More without a limit: all of them, up to the cap.
+	} else {
+		$limit = ( 'sermons' === $source ? 12 : 24 ) + $skip;
+	}
 
 	if ( 'series' === $source ) {
 		return agm_series_cards( $limit );
@@ -357,10 +365,12 @@ function agm_sermon_card( $post_id ) {
 		'title'       => get_the_title( $post_id ),
 		'image_id'    => $poster['id'],
 		'image_url'   => '' !== $poster['url'] ? wp_make_link_relative( $poster['url'] ) : '',
+		'picture_text' => agm_record_picture_text( $post_id, agm_record_type( get_post_type( $post_id ) ) ),
 		'image_style' => 'photo',
 		'meta'        => $meta,
 		'url'         => agm_relative_permalink( $post_id ),
 		'button'      => 'Watch',
+		'record_id'   => (int) $post_id,
 	);
 }
 
@@ -416,6 +426,7 @@ function agm_series_cards( $limit ) {
 		$cards[] = array(
 			'title'       => $term->name,
 			'image_id'    => agm_series_artwork_id( $term->term_id ),
+			'picture_text' => agm_cards_text( $term->name ),
 			'image_style' => 'photo',
 			'meta'        => '' !== $dates ? array( $dates ) : array(),
 			'text'        => wp_trim_words( agm_cards_text( $term->description ), 25 ),
@@ -452,7 +463,7 @@ add_filter( 'the_content', function ( $content ) {
 	}
 	$html .= '</div>';
 	$busy  = false;
-	return ( function_exists( 'agm_record_header' ) ? agm_record_header( $post ) : '' ) . $content . $html;
+	return ( function_exists( 'agm_record_header' ) ? agm_record_header( $post ) : '' ) . agm_record_edit_line( $post->ID ) . $content . $html;
 }, 20 );
 
 /**

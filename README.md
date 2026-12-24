@@ -99,7 +99,7 @@ underscores still finds its record. Fields marked * are required.
 | `agm_sermons`    | Service date, YouTube video ID (11 characters), Sermon start (`h:mm:ss`, `mm:ss` or seconds), Preacher (an AGM Person), Preacher (name), Scripture, Audio URL, Notes, and Thumbnail URL (filled by the import). The featured image is the poster. |
 | `agm_series`     | The sermon series, a taxonomy of sermons. Artwork, Start date and End date, plus the standard name and description. |
 | `agm_category`   | Categories: the shared taxonomy of the record types (attached to ministries and people; more types can use it). Sort order, Back page (optional), plus the standard name, parent and description. Two levels: a parent and its children. No public pages. |
-| `agm_settings`   | Legal Name, Main Phone, Fax, Public Email, Mailing Address Line 1 and 2, Mailing City, Mailing State, Mailing Postal Code, Back links (one page per record type: ministries, serving teams, people, sermons, and any type added to the registry), YouTube playlist ID, Check the playlist automatically, Status of imported sermons, Placeholders (one choice and one image per record type that offers it: people) |
+| `agm_settings`   | Legal Name, Main Phone, Fax, Public Email, Mailing Address Line 1 and 2, Mailing City, Mailing State, Mailing Postal Code, Back links (one page per record type: ministries, serving teams, people, sermons, and any type added to the registry), YouTube playlist ID, Check the playlist automatically, How often to check, Status of imported sermons, Placeholders (one choice and one image per record type that offers it: people) |
 
 Notes on the newer types:
 
@@ -388,13 +388,37 @@ People cards show the role under the name, or the Subtitle for someone with no r
 |--------------|--------------------------------------------------------------------------------------------------------------------------|
 | `ministries` | `type`: `ministry` or `team` (default: both together). `audience`: one or more of `all`, `women`, `men`, `youth`, `kids`, `families`, separated by commas. `limit`. `filter="audience"`. Wide cards by default. |
 | `people`     | `group`: one or more of `pastor`, `staff`, `leader`, `member`, separated by commas (default: everyone). `limit`. Only people set to show on the website. |
-| `sermons`    | `series`: a series slug. `limit`. `order`: `desc` (default, newest first) or `asc`.                                      |
-| `series`     | `limit`. Series that have published sermons, newest first.                                                               |
+| `sermons`    | `series`: a series slug. `limit` (12 when left out, 100 at most). `order`: `desc` (default, newest first) or `asc`.      |
+| `series`     | `limit` (24 when left out, 100 at most). Series that have published sermons, newest first.                               |
 
 `style`, `size`, `rounded`, `card_link`, `button_emphasis` and `class` work with every source and replace the source's defaults.
 Cards for ministries, people and other registered types show the image, title, Subtitle and Summary,
 and link to their own page. People cards link with the whole card; the other types have a **Learn More**
 button.
+
+Every source also takes `skip`, `show_more`, `text_picture` and `text_picture_image`. They are used only with a
+`source`; hand-written cards and timelines ignore them.
+
+| Option               | Values                                                                                                             |
+|----------------------|--------------------------------------------------------------------------------------------------------------------|
+| `skip`               | A number: leaves out the first N cards of the grid's own order (default 0).                                        |
+| `show_more`          | A number: N cards at first, and a **Show More** button for N more each time (default: off). See Show More.         |
+| `text_picture`       | `yes` or `no` (default): a picture made from text for cards with no featured image. See Text pictures.             |
+| `text_picture_image` | Attachment ID of the background of the text pictures (default: plain navy).                                        |
+
+The order of work is: the source's filters (category, audience, series and so on), its sort order, then `skip`,
+then `limit`, then Show More. `limit` is the most cards in the grid **after** skipping. With `show_more` and no
+`limit`, sermons and series show all of them, up to 100; without `show_more` they keep their defaults of 12 and 24.
+
+To show the newest sermon large and the next ones below it, without repeating it:
+
+```
+[agm_sermon latest="1"]
+[agm_cards source="sermons" skip="1" show_more="6"]
+```
+
+Both use the same order (service date, newest first). With `series` on one, put the same `series` on the other.
+`order="asc"` lists the oldest first, so `skip="1"` then drops the **oldest** sermon, not the newest.
 
 These options work for every record source (`ministries`, `people` and added types):
 
@@ -413,6 +437,39 @@ plural. The buttons and the status line appear only when JavaScript runs, so wit
 stays visible. Records that are not shown on the website are not in the grid or the counts.
 When `category` names a parent (see [Parent categories](#parent-categories)), the buttons are that
 parent's children.
+
+#### Show More
+
+`show_more="6"` shows six cards and a **Show More** button; each press shows six more, and the button goes away
+when all of them are on screen. Every card is in the page, so without JavaScript all of them show and there is no
+button, and no further request is made. Pictures of cards that are not shown yet are not loaded.
+
+After a press, keyboard focus moves to the title of the first new card, and a status line reads, for example,
+"12 of 20 people shown". With `filter`, a filter button starts again at the first six matches, and the filter's
+own status line gives the count. No button appears when the grid has no more cards than the number.
+
+#### Text pictures
+
+`text_picture="yes"` gives a card with no featured image a picture made from text, over `text_picture_image` or
+plain navy. The text is real text, not part of an image file.
+
+| Source                         | Text                  |
+|--------------------------------|-----------------------|
+| `sermons`                      | The scripture         |
+| `series`                       | The series name       |
+| `ministries`, `people`, others | The Subtitle          |
+
+The picture of a card is the first of these that exists:
+
+1. The record's featured image (for a series, its artwork).
+2. The text picture, when it is turned on and the text field is filled.
+3. The video thumbnail (sermons).
+4. The placeholder for records without a photo.
+5. No picture.
+
+The background is drawn at 25% opacity on the brand navy with white text, so the text keeps 6.4:1 or better even
+over a pure white picture. It is at least 15px (12px on pictures narrower than 140px); after three lines it
+is cut off with an ellipsis, and screen readers still get all of it. The text is not repeated in the card's subtitle line.
 
 #### Whole-card link
 
@@ -691,7 +748,10 @@ Put `class="agm-on-dark"` (in WPBakery: Extra class name) on a row or section wi
 background. Inside it the semantic action tokens are remapped (see Design tokens), so primary
 buttons turn gold with indigo text, secondary buttons get a gold border and text, and tertiary
 links get a gold underline, with no change to the markup. `color-primary`, `color-primary-hover` and
-`color-on-primary` follow, so icons and other parts that read them stay visible. `agm-band-dark` is
+`color-on-primary` follow, so icons and other parts that read them stay visible. Muted text (dates,
+captions, subtitles, status lines) turns light grey and headings turn white. The details of `[agm_sermon]`
+are light, with preacher and series links styled like tertiary links, and the card filter's buttons are white
+(filled white with navy text when pressed or hovered). `agm-band-dark` is
 recognized as an alias for content that already uses that class.
 With the Osmosis theme the footer (`#grve-footer`) counts as a dark surface automatically, as long as
 the accent color reaches 4.5:1 against the footer color (`color-surface-dark`).
@@ -736,6 +796,8 @@ The button typography tokens (`button-padding`, `button-font-weight`, `button-le
 | `color-action-tertiary-text`, `-text-hover`             | surrounding text color | same |
 | `color-action-tertiary-underline`                       | `#262262`     | `#e0b84f`    |
 | `color-action-tertiary-underline-hover`                 | `#3a4a9f`     | `#f0cf7a`    |
+| `color-heading`                                         | `#1e1e3f`     | `#ffffff`    |
+| `color-muted`                                           | `#6b6b6b`     | `#ddddea`    |
 
 Precedence, lowest first:
 
@@ -870,6 +932,34 @@ the title (a person's role, Ministries, Serving Teams, People, or the sermon's s
 
 Rewrite rules are rebuilt automatically once after the plugin is installed or updated.
 
+### Edit links
+
+Signed-in people see a small **Edit** link on the records they may edit; it opens the record's edit screen in a
+new tab. The permission is checked for each record (`edit_post`), not by role, so someone who may edit only their
+own records sees it only on those. Visitors get nothing: no hidden link, no style, no script.
+
+Where it shows:
+
+- on cards from a record source (ministries and serving teams, people, sermons and added types), in the top corner
+  of the picture, or on the card's top edge when it has no picture;
+- on a single record placed with a shortcode, such as `[agm_person]` or `[agm_sermon]`;
+- on the record's own page, near the title.
+
+Hand-written `[agm_card]` items, series cards, Previous / Next cards and shared settings (service times,
+addresses, contact details) have none. On a card that is one big link, the Edit link opens only the edit screen;
+the rest of the card opens the record.
+
+**Switch.** On pages with a record you may edit, the toolbar has **Hide edit links** / **Show edit links**. The
+choice is kept for your account until you change it. The same setting is on your profile screen ("Show an Edit
+link on records when viewing the site"), which is the way to use it on phones and narrow windows (WordPress shows
+no plugin items in the toolbar there) and with the toolbar turned off.
+
+**Caching.** Site pages for signed-in visitors are marked do-not-cache (no-cache headers and `DONOTCACHEPAGE`),
+so a page with edit links does not reach a shared cache. Signed-out requests are not affected.
+
+The links are left out of feeds, REST responses, excerpts, print, the page builder's front-end editor and the
+Customizer.
+
 ## Sermon import
 
 **AGM Components > Sermon import** creates sermon records from a YouTube playlist. It reads the
@@ -877,25 +967,79 @@ public feed (`https://www.youtube.com/feeds/videos.xml?playlist_id=<ID>`, no API
 **YouTube playlist ID** in AGM Settings; empty means the channel's automatic Live streams playlist.
 
 - **Off by default.** Nothing is read from YouTube until an administrator turns on **Check the
-  playlist automatically** in AGM Settings. Then WordPress checks every three hours (WP-Cron).
+  playlist automatically** in AGM Settings. Then WordPress checks twice a day, or once a day (**How
+  often to check**). WP-Cron runs when someone visits the site, so a check can be late on a quiet day.
 - **Check now** runs the import at once, and works either way. Only administrators can run it.
 - Each new video becomes a sermon with the status set in AGM Settings (**Status of imported
-  sermons**, default draft). The import only creates records: a video that already has a sermon (in any
-  status, including the trash) is never created again, and for an existing sermon only empty fields
-  are filled in. Videos that have not started yet are picked up later.
-- The service date is the published time in New York, moved back to the Sunday when it falls on a
-  Sunday or on a Monday before noon, because streams are often published after midnight.
-- A title written as `Title | Preacher | Date` fills the title, Preacher (name) and service date.
+  sermons**, default draft). A video that already has a sermon (in any status, including the trash) is
+  never created again, and the import never changes a record's status. Videos that have not started
+  yet are picked up later.
 - A copy of each video's thumbnail is saved in `wp-content/uploads/agm-sermons/` (not in the Media
   Library), so visitors' browsers never request an image from YouTube. A failed download is logged
   and the poster is text only.
-- The feed holds only the newest 15 videos. For older ones upload a **CSV file** with the columns
-  `youtube_id,title,date` (header row optional, date as `2026-12-14`). They are created as drafts.
 - **Discard** (a row action in the Sermons list) moves a sermon to the trash and remembers its video ID,
   so it is never imported again (for a duplicate stream or a non-service video). **Restore** on the
   Sermon import page takes the video off the list.
-- The page shows the settings, the discard list and a log of the last 20 runs (seen, created, skipped,
-  errors). A missing feed or one with no entries is logged as an error.
+- The page shows the settings, the discard list and a log of the last 20 runs (seen, created, updated,
+  skipped, errors, and which fields changed). A missing feed or one with no entries is logged as an
+  error.
+
+### What to write on YouTube
+
+The video title may be written as `Title | Preacher | Date`, which fills the title, Preacher (name) and
+service date. Without a date, the service date is the published time in New York, moved back to the
+Sunday when it falls on a Sunday or on a Monday before noon, because streams are often published after
+midnight.
+
+The description may hold three labeled lines, anywhere in it. All other text is ignored:
+
+```
+Scripture: Romans 5:20
+Series: Rooted in Grace
+Sermon start: 1:05:20
+```
+
+- Labels are not case sensitive. Each starts its own line, and the first line with a value counts.
+- **Sermon start** is `h:mm:ss`, `mm:ss` or seconds. Without this line, the first chapter whose name
+  starts with "Message" or "Sermon" gives the start (`1:05:20 Message: Grace`; the names can be
+  changed with the `agm_sermons_chapter_names` filter).
+- **Series** is matched by name, ignoring case, or by slug, so a series renamed in WordPress is still
+  found. A series that does not exist is created and noted in the log, so a typo is easy to spot. The
+  import never renames or deletes a series.
+- A Scripture line over 255 characters, a Series line over 200, a line with a web address in it, or a
+  start that is not a time is ignored and noted in the log.
+
+### Later edits on YouTube
+
+Each run also brings existing sermons up to date (title, preacher, service date, scripture, series and
+sermon start). The import remembers what it wrote, and:
+
+- A field that someone edited in WordPress is left alone.
+- A value removed on YouTube stays on the site.
+- A field emptied in WordPress is filled again on the next run. That is also how to hand a field back
+  to YouTube.
+- The slug follows the title and date while a sermon is a draft that was never published, unless it
+  was typed by hand. After that the address never changes. A draft restored from the trash also keeps
+  its slug (WordPress gives it a publish date when it is trashed).
+- Sermons in the trash and discarded videos are not touched. A sermon that is open in the editor waits
+  for the next run.
+- The feed holds only the newest 15 videos, so edits to older ones are not picked up.
+
+Sermons that existed before 0.17.0 have nothing remembered. On their first run, a field that equals
+what YouTube says now counts as written by the import and follows later edits; a different one stays.
+**After updating, click Check now once before changing titles on YouTube**, so that existing sermons
+are recognised as the import's own.
+
+### Older videos (CSV)
+
+For videos older than the newest 15, upload a **CSV file** with the columns
+`youtube_id,title,date,preacher,scripture,series,sermon_start`. Only `youtube_id` is required. The header
+row is optional; with it the columns may be in any order, without it they are read in the order above.
+Write the date as `2026-12-14` and the sermon start as `1:05:20`, and save the file as **CSV UTF-8**.
+
+New sermons are drafts. For a video that already has a sermon, an upload only fills empty fields: a
+corrected cell does not replace a value (edit the record instead). CSV values count as typed by hand,
+except that one which equals what YouTube says follows later edits there.
 
 ## Where Used
 
@@ -1023,7 +1167,7 @@ Filters for changing how the plugin behaves. Put the code in a child theme or a 
 | `agm_dark_surface_selectors`        | `( array $selectors )`: CSS selectors of dark surfaces (default `.agm-on-dark`, `.agm-band-dark`, and `#grve-footer` under Osmosis). |
 | `agm_light_surface_selectors`       | `( array $selectors )`: CSS selectors of light surfaces that reset the dark remap (default `.agm-on-light`, `.agm-card`). |
 | `agm_components_dark_tokens`        | `( array $dark, array $tokens )`: the tokens remapped on dark surfaces, name (without `--agm-`) => CSS value. |
-| `agm_cards_source`                  | `( null $cards, string $source, array $atts )`: return an array of cards for `source="<name>"`, an empty array for "nothing to show", or leave `null` for an unknown source. `$atts` are the shortcode's own attributes. |
+| `agm_cards_source`                  | `( null $cards, string $source, array $atts )`: return an array of cards for `source="<name>"`, an empty array for "nothing to show", or leave `null` for an unknown source. `$atts` are the shortcode's own attributes. With `skip`, `limit` already includes it and the first cards are dropped afterwards: do not skip them again. |
 | `agm_cards_defaults`                | `( array $defaults, string $source, array $atts )`: return `style`, `size`, `rounded` or `card_link` defaults for a source. They apply only to attributes the shortcode leaves out. |
 | `agm_cards_output`                  | `( string $html, array $cards, array $atts )`: the finished grid; wrap or extend it (the card filter does).     |
 | `agm_record_types`                  | `( array $types )`: the record type registry, post type => entry (see below).                                    |
@@ -1043,6 +1187,7 @@ Filters for changing how the plugin behaves. Put the code in a child theme or a 
 | `agm_social_network_hosts`          | `( array $hosts )`: network => host names that addresses on records are matched against.                        |
 | `agm_load_church_center_modal`      | `( bool $load )`: return `false` to leave out the Church Center pop-up script.                                  |
 | `agm_asset_slots`                   | `( array $slots )`: the image slots, key => label (see Site images).                                             |
+| `agm_sermons_chapter_names`         | `( array $names )`: the chapter names that mark the sermon start in a video description (default `Message`, `Sermon`; see Sermon import). |
 | `agm_asset_slot_sizes`              | `( array $sizes )`: the generated size a slot requests when no role names one, slot => size name.                |
 | `agm_asset_targets`                 | `( array $targets )`: where an image is picked, so the picker filters by slot and Where Used checks it (see Site images). |
 | `agm_asset_uses`                    | `( array $uses )`: the images components use, each `array( 'id', 'slots', 'label', 'url' )`, for the Site images report. |
@@ -1053,7 +1198,9 @@ A card for `agm_cards_source` is an array with `title`, `label`, `image_id` (or 
 (HTML strings, such as a `<time>`), `url` (relative), `button` (label), `classes`, `data`
 (`data-*` attributes) and `placeholder` (`array( 'image_id' => ID )` or `array( 'initials' => 'AB' )`,
 shown when the card has no picture). `image_uncropped` (true) makes a `photo` picture use an uncropped image
-size. Set `image_style` explicitly. For example:
+size. `picture_text` (plain text) is what the text picture shows when the grid turns it on. `record_id` (the
+post ID of a record of a registered type) gives people who may edit it an [Edit link](#edit-links). Set
+`image_style` explicitly. For example:
 
 ```php
 add_filter( 'agm_cards_source', function ( $cards, $source, $atts ) {
@@ -1081,7 +1228,7 @@ content is a Pods type plus one entry here; nothing else is needed. Add it befor
 | `kicker_field`       | Meta key shown on the page's header line; the type's label when it is empty (none)                          |
 | `fields`             | Vocabulary name => meta key, where they differ (for example `array( 'body' => 'description' )`; `post_content` allowed for the body) |
 | `visibility_default` | `true` shown unless switched off, `false` hidden until switched on, `null` no visibility rule (`true`)      |
-| `card`               | `style` (`media`), `size` (`default`), `image_style` (`photo`), `subtitle` (meta keys tried in order), `button` (`Learn More`), `link` (`button`; people use `card`) |
+| `card`               | `style` (`media`), `size` (`default`), `image_style` (`photo`), `subtitle` (meta keys tried in order), `button` (`Learn More`), `link` (`button`; people use `card`), `picture_text` (the field of the text picture: a vocabulary name or `title`; `''` for none; `subtitle`) |
 | `image_shape`        | `wide` or `square`, the picture on the page (`wide`)                                                        |
 | `layout`             | `stacked` or `sidebar`, the page layout (`stacked`)                                                         |
 | `gallery_display`    | `grid` or `preview`; used by the sidebar layout (`grid` for stacked, `preview` for sidebar)                 |

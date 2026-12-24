@@ -24,7 +24,7 @@
     "text":    { "$value": "{color.gray.700}", "$description": "Osmosis: body text color." },
     "heading": { "$value": "{color.navy.900}", "$description": "Osmosis: heading color." },
     "border":  { "$value": "{color.gray.200}", "$description": "Osmosis: border color." },
-    "muted":   { "$value": "{color.gray.500}" },
+    "muted":   { "$value": "{color.gray.600}" },
     "surface": {
       "dark": { "$value": "{color.navy.950}" }
     },

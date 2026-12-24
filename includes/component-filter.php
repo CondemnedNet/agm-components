@@ -191,15 +191,7 @@ add_filter( 'agm_cards_output', function ( $html, $cards, $raw ) {
 
 	wp_enqueue_script( 'agm-filter', AGM_COMPONENTS_URL . 'assets/agm-filter.js', array(), AGM_COMPONENTS_VERSION, true );
 
-	// "1 team shown" for type="team", "2 people shown" for people.
-	$subtype = '';
-	if ( ! empty( $type['subtypes']['attribute'] ) && ! empty( $raw[ $type['subtypes']['attribute'] ] ) ) {
-		$wanted = strtolower( trim( (string) $raw[ $type['subtypes']['attribute'] ] ) );
-		if ( isset( $type['subtypes']['values'][ $wanted ] ) ) {
-			$subtype = $wanted;
-		}
-	}
-	$labels = agm_record_labels( 0, $type, $subtype );
+	$labels = agm_cards_nouns( $raw );
 
 	$buttons = '<button type="button" class="agm-filter__button" data-filter="" aria-pressed="true">All</button>';
 	foreach ( $present as $value => $label ) {
@@ -213,3 +205,64 @@ add_filter( 'agm_cards_output', function ( $html, $cards, $raw ) {
 		. $html
 		. '</div>';
 }, 10, 3 );
+
+/**
+ * The words for the cards of a grid, as array( 'singular', 'plural' ): "1 team shown" for type="team",
+ * "2 people shown" for people.
+ */
+function agm_cards_nouns( $raw ) {
+	$source = isset( $raw['source'] ) ? sanitize_key( $raw['source'] ) : '';
+	if ( 'series' === $source ) {
+		return array( 'singular' => 'series', 'plural' => 'series' );
+	}
+	$type = agm_record_type_by_source( $source );
+	if ( ! $type ) {
+		return array( 'singular' => 'item', 'plural' => 'items' );
+	}
+	$subtype = '';
+	if ( ! empty( $type['subtypes']['attribute'] ) && ! empty( $raw[ $type['subtypes']['attribute'] ] ) ) {
+		$wanted = strtolower( trim( (string) $raw[ $type['subtypes']['attribute'] ] ) );
+		if ( isset( $type['subtypes']['values'][ $wanted ] ) ) {
+			$subtype = $wanted;
+		}
+	}
+	$labels = agm_record_labels( 0, $type, $subtype );
+	return array( 'singular' => $labels['singular'], 'plural' => $labels['plural'] );
+}
+
+/**
+ * show_more="N" on a grid with a source: a wrapper with the Show More button around the grid (and around its
+ * filter, which runs first). assets/agm-filter.js hides the cards after the first N and shows the button;
+ * without JavaScript every card is shown.
+ */
+add_filter( 'agm_cards_output', function ( $html, $cards, $raw ) {
+	if ( ! is_array( $raw ) || empty( $raw['source'] ) || '' === sanitize_key( $raw['source'] ) ) {
+		return $html;
+	}
+	$step = isset( $raw['show_more'] ) ? (int) $raw['show_more'] : 0;
+	if ( $step < 1 ) {
+		return $html;
+	}
+	$count = 0;
+	foreach ( (array) $cards as $card ) {
+		$card = (array) $card;
+		if ( isset( $card['title'] ) && '' !== trim( (string) $card['title'] ) ) {
+			$count++;
+		}
+	}
+	if ( $count <= $step ) {
+		return $html;
+	}
+
+	wp_enqueue_script( 'agm-filter', AGM_COMPONENTS_URL . 'assets/agm-filter.js', array(), AGM_COMPONENTS_VERSION, true );
+
+	$nouns = agm_cards_nouns( $raw );
+	// The filter's status line speaks for a filtered grid: never two live regions for one grid.
+	$status = false === strpos( $html, 'data-agm-filter' ) ? '<div class="agm-more__status agm-sr-only" role="status"></div>' : '';
+
+	return '<div class="agm-more" data-agm-more="' . $step . '" data-singular="' . esc_attr( $nouns['singular'] ) . '" data-plural="' . esc_attr( $nouns['plural'] ) . '">'
+		. $html
+		. '<div class="agm-more__bar" hidden><button type="button" class="' . esc_attr( agm_button_classes( 'secondary' ) ) . ' agm-more__button">Show More</button></div>'
+		. $status
+		. '</div>';
+}, 20, 3 );

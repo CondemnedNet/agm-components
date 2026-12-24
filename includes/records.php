@@ -26,7 +26,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  *   page and navigation, as sermons do), category (uses agm_category), kicker_field (meta key shown as
  *   the page's header line; the type's label when empty), fields (vocabulary name => meta key where they
  *   differ), visibility_default (true shown unless switched off, false hidden until switched on,
- *   null no visibility rule), card (style, size, image_style, subtitle keys, button, link: button | card), image_shape
+ *   null no visibility rule), card (style, size, image_style, subtitle keys, button, link: button | card,
+ *   picture_text: the field of the text picture, a vocabulary name or 'title'; '' none), image_shape
  *   (wide | square), placeholder (true: a setting for cards of records without a photo), layout (stacked | sidebar: the page layout), details (callable returning the type's own page slot), subtypes, back_setting
  *   and back_fallback (the Back link setting and the page path used when it is empty).
  *
@@ -110,6 +111,7 @@ function agm_record_types_builtin() {
 			'plural'             => 'sermons',
 			'generic'            => false, // Sermons keep their own cards, page and navigation (component-sermons.php).
 			'visibility_default' => null,
+			'card'               => array( 'picture_text' => 'scripture' ),
 			'back_setting'       => 'sermons',
 			'back_fallback'      => 'sermons',
 		),
@@ -141,6 +143,7 @@ function agm_record_type_defaults( $post_type ) {
 			'subtitle'    => array( 'subtitle' ),
 			'button'      => 'Learn More',
 			'link'        => 'button',
+			'picture_text' => 'subtitle',
 		),
 		'image_shape'        => 'wide',
 		'image_slot'         => 'record_photo', // Asset slot of the featured image picker (includes/asset-roles.php).
@@ -277,6 +280,17 @@ function agm_record_field( $post_id, $type, $name ) {
 	}
 	$value = get_post_meta( $post_id, $key, true );
 	return is_scalar( $value ) ? trim( (string) $value ) : '';
+}
+
+/**
+ * The words of a record's text picture, from the field the type names (card picture_text); '' when it has none.
+ */
+function agm_record_picture_text( $id, $type ) {
+	$name = $type && isset( $type['card']['picture_text'] ) ? (string) $type['card']['picture_text'] : '';
+	if ( '' === $name ) {
+		return '';
+	}
+	return agm_cards_text( 'title' === $name ? get_the_title( $id ) : agm_record_field( $id, $type, $name ) );
 }
 
 /**
