@@ -528,6 +528,56 @@
 	white-space: nowrap;
 }
 
+/* ---------- Text pictures (text_picture="yes" on [agm_cards]) ----------
+ * The text over the grid's background image, or over plain navy. The image is drawn at 25% on the navy panel, which is
+ * the same as a 75% navy layer on top of it: over a pure white image white text has 6.4:1. Do not go above 35%. */
+.agm-card--text-picture .agm-card__media {
+	position: relative;
+}
+
+.agm-text-picture {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	container-type: size;
+	background: var(--agm-color-brand-navy);
+	color: var(--agm-color-white);
+	-webkit-print-color-adjust: exact;
+	print-color-adjust: exact;
+}
+
+.agm-text-picture__img {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	max-width: none;
+	height: 100%;
+	object-fit: cover;
+	opacity: 0.25;
+}
+
+.agm-text-picture__text {
+	position: relative;
+	display: -webkit-box;
+	max-width: calc(100% - 16px);
+	margin: 8px;
+	overflow: hidden;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 3;
+	font-family: var(--agm-font-family);
+	font-size: 16px; /* Browsers without container units. */
+	font-size: clamp(15px, 9cqi, 30px);
+	font-weight: 700;
+	line-height: 1.25;
+	letter-spacing: normal;
+	text-align: center;
+	text-transform: none;
+	text-wrap: balance;
+	overflow-wrap: anywhere;
+}
+
 .agm-card__subtitle,
 .agm-card__meta,
 .agm-card__text {

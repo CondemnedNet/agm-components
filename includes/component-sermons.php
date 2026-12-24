@@ -364,6 +364,7 @@ function agm_sermon_card( $post_id ) {
 		'title'       => get_the_title( $post_id ),
 		'image_id'    => $poster['id'],
 		'image_url'   => '' !== $poster['url'] ? wp_make_link_relative( $poster['url'] ) : '',
+		'picture_text' => agm_record_picture_text( $post_id, agm_record_type( get_post_type( $post_id ) ) ),
 		'image_style' => 'photo',
 		'meta'        => $meta,
 		'url'         => agm_relative_permalink( $post_id ),
@@ -423,6 +424,7 @@ function agm_series_cards( $limit ) {
 		$cards[] = array(
 			'title'       => $term->name,
 			'image_id'    => agm_series_artwork_id( $term->term_id ),
+			'picture_text' => agm_cards_text( $term->name ),
 			'image_style' => 'photo',
 			'meta'        => '' !== $dates ? array( $dates ) : array(),
 			'text'        => wp_trim_words( agm_cards_text( $term->description ), 25 ),
