@@ -409,7 +409,7 @@ function agm_cards_open( $open, $url ) {
  *        card_link (button|card, default button). card: no button; the title is the link and covers the whole card
  *        (CSS). Without a url the card does not change. layout (grid|timeline, default grid): timeline puts the card's
  *        title into the button's accessible name.
- * record_id (default 0): the post ID of the record a card stands for; people who may edit it get an Edit link.
+ * $card also takes record_id (default 0): the post ID of the record it stands for; people who may edit it get an Edit link.
  * Returns '' when the card has no title.
  */
 function agm_render_card( array $card, array $ctx ) {
