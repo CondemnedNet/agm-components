@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.17.0
+
+### What to do after updating
+
+- **Click Check now on the Sermon import page once, before you change any titles on YouTube.** This lets sermons that were already imported pick up later YouTube edits. ([#27](https://github.com/CondemnedNet/agm-components/issues/27))
+
+### What changes on the live site on install
+
+- The automatic sermon check runs twice a day instead of every three hours. It stays off if it was off. ([#27](https://github.com/CondemnedNet/agm-components/issues/27))
+- People who are signed in and may edit a record see an Edit link on it. Visitors get the same HTML as before. ([#29](https://github.com/CondemnedNet/agm-components/issues/29))
+- Muted text (sermon labels, record subtitles) is a slightly darker grey, `#6b6b6b` instead of `#808080`, for 5.3:1 contrast on white.
+- Cards and `.agm-on-light` boxes keep dark titles and text in Osmosis rows with a light or accent Heading Color or a white Font Color, and in the footer. Before, titles or text could be white on white.
+- Sermon details, muted text and the card filter's buttons are readable inside dark bands. ([#28](https://github.com/CondemnedNet/agm-components/issues/28))
+
+### New
+
+- **Sermon import reads the YouTube description:** lines starting with `Scripture:`, `Series:` and `Sermon start:` fill those fields. Without a `Sermon start` line, a chapter whose name starts with "Message" or "Sermon" sets it. ([#27](https://github.com/CondemnedNet/agm-components/issues/27))
+  - Later edits on YouTube update the sermon. A field changed by hand in WordPress is left alone, and emptying it hands it back to YouTube.
+  - A published sermon keeps its address when its title changes.
+  - A series that does not exist yet is created and noted in the log.
+  - New setting "How often to check": once or twice a day. The log shows updated sermons and the fields that changed.
+  - The CSV upload also accepts preacher, scripture, series and sermon start columns. Uploading a file again only fills empty fields.
+  - The feed holds the newest 15 videos, so edits to older ones are not picked up.
+- **Grids can skip records and show more:** `skip="1"` leaves out the first records, and `show_more="6"` shows six cards and a Show More button. Both work with every `source` and with the category filter, and are in WPBakery. ([#28](https://github.com/CondemnedNet/agm-components/issues/28))
+- **Text pictures:** `text_picture="yes"` shows text over a dimmed image or plain navy on cards without a featured image. It uses the scripture for sermons, the name for series and the subtitle for other records. `text_picture_image` sets the image. ([#28](https://github.com/CondemnedNet/agm-components/issues/28))
+- **Edit links** on record cards, single records and the record's own page, for signed-in people who may edit that record. "Hide edit links" in the toolbar, or the setting on the profile page, turns them off per person. ([#29](https://github.com/CondemnedNet/agm-components/issues/29))
+
 ## 0.16.0
 
 ### What changes on the live site on install
