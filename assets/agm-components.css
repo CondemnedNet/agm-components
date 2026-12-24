@@ -445,6 +445,17 @@
 	color: var(--agm-color-heading);
 }
 
+/* The Osmosis footer colours headings and links the same way (#grve-footer-area h3, #grve-footer-area a:hover). */
+#grve-footer-area .agm-card .agm-card__title,
+#grve-footer-area .agm-card .agm-card__title a {
+	color: var(--agm-color-heading);
+}
+
+/* A light surface in a row with a white Font Color. */
+.agm-on-light {
+	color: var(--agm-color-text);
+}
+
 .agm-card__title a {
 	color: inherit;
 	text-decoration: none;
