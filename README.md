@@ -797,7 +797,7 @@ The button typography tokens (`button-padding`, `button-font-weight`, `button-le
 | `color-action-tertiary-underline`                       | `#262262`     | `#e0b84f`    |
 | `color-action-tertiary-underline-hover`                 | `#3a4a9f`     | `#f0cf7a`    |
 | `color-heading`                                         | `#1e1e3f`     | `#ffffff`    |
-| `color-muted`                                           | `#808080`     | `#ddddea`    |
+| `color-muted`                                           | `#6b6b6b`     | `#ddddea`    |
 
 Precedence, lowest first:
 

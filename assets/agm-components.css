@@ -438,6 +438,13 @@
 	font-size: clamp(16px, 2vw, 22px);
 }
 
+/* Osmosis colours every heading in a row that has a Heading Color (#grve-main-content .grve-light h3): white or
+ * gold titles on a white card. Light surfaces keep the heading color. Rows without that setting do not change. */
+#grve-main-content :is(.grve-light, .grve-primary-2, .grve-primary-3, .grve-primary-4, .grve-primary-5) .agm-card .agm-card__title,
+#grve-main-content :is(.grve-light, .grve-primary-2, .grve-primary-3, .grve-primary-4, .grve-primary-5) .agm-on-light :is(h1, h2, h3, h4, h5, h6) {
+	color: var(--agm-color-heading);
+}
+
 .agm-card__title a {
 	color: inherit;
 	text-decoration: none;

@@ -139,7 +139,7 @@
 
 .agm-sermon__row dt {
 	margin: 0;
-	color: var(--agm-color-muted, #808080);
+	color: var(--agm-color-muted, #6b6b6b);
 	font-weight: 600;
 }
 
@@ -193,7 +193,7 @@
 
 .agm-series__dates {
 	margin: 0 0 var(--agm-space-md, 1rem);
-	color: var(--agm-color-muted, #808080);
+	color: var(--agm-color-muted, #6b6b6b);
 	font-weight: 600;
 }
 

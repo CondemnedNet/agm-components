@@ -51,7 +51,7 @@
 .agm-gallery__caption {
 	margin-top: var(--agm-space-xs, 0.25rem);
 	font-size: 0.875em;
-	color: var(--agm-color-muted, #808080);
+	color: var(--agm-color-muted, #6b6b6b);
 	overflow-wrap: anywhere;
 }
 .agm-gallery--single .agm-gallery__item {

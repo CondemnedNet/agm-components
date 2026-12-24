@@ -17,6 +17,7 @@
     "gray": {
       "900": { "$value": "#222222" },
       "700": { "$value": "#4b4d57", "$description": "Body text." },
+      "600": { "$value": "#6b6b6b", "$description": "Muted text: 5.3:1 on white." },
       "500": { "$value": "#808080" },
       "200": { "$value": "#ddddea", "$description": "Borders." }
     },

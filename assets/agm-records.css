@@ -236,7 +236,7 @@
 
 .agm-record__type {
 	margin: 0 0 var(--agm-space-sm, 0.5rem);
-	color: var(--agm-color-muted, #808080);
+	color: var(--agm-color-muted, #6b6b6b);
 	font-size: 0.875em;
 	font-weight: 600;
 	letter-spacing: 0.05em;
@@ -245,7 +245,7 @@
 
 .agm-record__role {
 	margin: 0 0 var(--agm-space-md, 1rem);
-	color: var(--agm-color-muted, #808080);
+	color: var(--agm-color-muted, #6b6b6b);
 	font-weight: 600;
 }
 
@@ -335,7 +335,7 @@
 
 .agm-filter__status {
 	margin: 0 0 var(--agm-space-sm, 0.5rem);
-	color: var(--agm-color-muted, #808080);
+	color: var(--agm-color-muted, #6b6b6b);
 	font-size: 0.875em;
 }
 
@@ -372,7 +372,7 @@
 
 /* ---------- Generic record page slots (#12) ---------- */
 .agm-record__media--player { max-width: 720px; margin-left: auto; margin-right: auto; overflow: visible; }
-.agm-record__subtitle { margin: 0 0 var(--agm-space-md, 1rem); color: var(--agm-color-muted, #808080); font-size: 1.125em; font-weight: 600; }
+.agm-record__subtitle { margin: 0 0 var(--agm-space-md, 1rem); color: var(--agm-color-muted, #6b6b6b); font-size: 1.125em; font-weight: 600; }
 .agm-record__details > * { margin-bottom: var(--agm-space-md, 1rem); }
 
 /* ---------- Record hero and sidebar layout (#19) ---------- */
@@ -602,7 +602,7 @@ html:has(.agm-record-more) { overflow-x: clip; }  /* 100vw includes a classic sc
 .agm-record-more__img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .agm-record-more__media--placeholder { position: relative; }
 .agm-record-more__text { min-width: 0; }
-.agm-record-more__dir { display: block; font-size: 0.8125rem; text-transform: uppercase; color: var(--agm-color-muted, #808080); }
+.agm-record-more__dir { display: block; font-size: 0.8125rem; text-transform: uppercase; color: var(--agm-color-muted, #6b6b6b); }
 .agm-record-more__name { display: block; font-size: 1.0625rem; font-weight: 700; color: var(--agm-color-heading, #454545); overflow-wrap: anywhere; }
 .agm-record-more__all { margin: 1.25rem 0 0; text-align: center; }
 @container (min-width: 600px) {
