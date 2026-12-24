@@ -41,6 +41,7 @@ require_once AGM_COMPONENTS_DIR . 'includes/helpers.php';
 require_once AGM_COMPONENTS_DIR . 'includes/tokens.php';
 require_once AGM_COMPONENTS_DIR . 'includes/records.php';
 require_once AGM_COMPONENTS_DIR . 'includes/record-placeholder.php';
+require_once AGM_COMPONENTS_DIR . 'includes/edit-links.php';
 require_once AGM_COMPONENTS_DIR . 'includes/schema.php';
 require_once AGM_COMPONENTS_DIR . 'includes/component-link.php';
 require_once AGM_COMPONENTS_DIR . 'includes/component-address.php';
