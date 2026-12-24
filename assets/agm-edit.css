@@ -1,0 +1,84 @@
+/*
+ * AGM Components: Edit links on records (#29). Loaded only for signed-in people who may edit records.
+ * Fixed colors, not surface tokens: the link sits on photos, on navy panels and on dark bands. White on navy is 14.1:1,
+ * and the white border shows the pill on navy.
+ */
+.agm-edit {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	min-width: 44px;
+	height: 28px;
+	padding: 0 8px;
+	border: 2px solid #fff;
+	border-radius: 6px;
+	background: #262262;
+	color: #fff;
+	font: 600 13px/1 var(--agm-font-family, "Open Sans", Arial, sans-serif);
+	letter-spacing: normal;
+	text-decoration: none;
+	text-transform: none;
+}
+
+.agm-edit:hover,
+.agm-edit:focus {
+	background: #181838;
+	color: #fff;
+	text-decoration: underline;
+}
+
+/* A navy ring and a white one: one of them shows on any picture. 4px in all, inside the 6px gap to the picture's edge. */
+.agm-edit:focus-visible {
+	outline: 2px solid #262262;
+	outline-offset: 0;
+	box-shadow: 0 0 0 4px #fff;
+}
+
+/* On cards: out of the flow, so nothing moves. The selectors must beat ".agm-card--link :is(a, button):not(.agm-card__link)"
+ * (0,2,1), which sets position: relative. */
+.agm-cards:not(.agm-cards--timeline) .agm-card,
+.agm-cards:not(.agm-cards--timeline) .agm-card__media {
+	position: relative;
+}
+
+.agm-cards .agm-card .agm-card__media > .agm-edit,
+.agm-cards .agm-card.agm-card > .agm-edit {
+	position: absolute;
+	z-index: 3; /* Above the click area of a whole-card link (1). */
+	top: 6px;
+	right: 6px;
+}
+
+/* No picture: on the card's top edge, so it does not cover the title. */
+.agm-cards .agm-card.agm-card > .agm-edit {
+	top: -14px;
+	height: 24px;
+}
+
+.agm-cards--media .agm-card--noimage {
+	overflow: visible;
+}
+
+/* A text picture on a small card: the text moves below the link. */
+@media (max-width: 1023px) {
+	.agm-card__media:has(> .agm-edit) > .agm-text-picture {
+		align-items: flex-end;
+	}
+}
+
+.agm-edit-line {
+	margin: 0 0 var(--agm-space-md, 1rem);
+}
+
+/* Toolbar switch: shown by a rule in the footer of pages that have a record this person may edit. */
+#wpadminbar #wp-admin-bar-agm-edit-links {
+	display: none;
+}
+
+@media print {
+	.agm-edit,
+	.agm-edit-line {
+		display: none;
+	}
+}
