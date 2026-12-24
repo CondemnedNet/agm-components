@@ -60,6 +60,13 @@
 	overflow: visible;
 }
 
+/* Osmosis cuts off what leaves a section, and with it the upper half of that link when the cards start at the top of
+ * the section. flow-root keeps the section's layout. Sections with a background picture or video keep the theme's rule. */
+#grve-theme-wrapper .grve-section[data-image-type="none"]:not(:has(.grve-bg-video)):has(.agm-card--noimage > .agm-edit) {
+	display: flow-root;
+	overflow: visible;
+}
+
 /* A text picture on a small card: the text moves below the link. */
 @media (max-width: 1023px) {
 	.agm-card__media:has(> .agm-edit) > .agm-text-picture {
