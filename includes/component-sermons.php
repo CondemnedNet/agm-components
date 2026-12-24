@@ -266,6 +266,7 @@ function agm_render_sermon_details( $post_id, $with_title ) {
 	$html = '<div class="agm-sermon__details">';
 	if ( $with_title ) {
 		$html .= '<h3 class="agm-sermon__title">' . esc_html( get_the_title( $post_id ) ) . '</h3>';
+		$html .= agm_record_edit_line( $post_id );
 	}
 
 	$rows = array();
@@ -361,6 +362,7 @@ function agm_sermon_card( $post_id ) {
 		'meta'        => $meta,
 		'url'         => agm_relative_permalink( $post_id ),
 		'button'      => 'Watch',
+		'record_id'   => (int) $post_id,
 	);
 }
 
@@ -452,7 +454,7 @@ add_filter( 'the_content', function ( $content ) {
 	}
 	$html .= '</div>';
 	$busy  = false;
-	return ( function_exists( 'agm_record_header' ) ? agm_record_header( $post ) : '' ) . $content . $html;
+	return ( function_exists( 'agm_record_header' ) ? agm_record_header( $post ) : '' ) . agm_record_edit_line( $post->ID ) . $content . $html;
 }, 20 );
 
 /**
