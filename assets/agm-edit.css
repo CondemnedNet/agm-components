@@ -67,10 +67,10 @@
 	overflow: visible;
 }
 
-/* A text picture on a small card: the text moves below the link. */
-@media (max-width: 1023px) {
-	.agm-card__media:has(> .agm-edit) > .agm-text-picture {
-		align-items: flex-end;
+/* A small text picture (the picture's own width counts, not the window's): the text moves below the link. */
+@container (max-width: 299px) {
+	.agm-card__media:has(> .agm-edit) .agm-text-picture__text {
+		align-self: flex-end;
 	}
 }
 
