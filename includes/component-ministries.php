@@ -182,6 +182,7 @@ function agm_record_card( $id, $type, $raw = array() ) {
 	$button = isset( $raw['button'] ) ? agm_cards_text( $raw['button'] ) : '';
 	$card = array(
 		'title'       => $title,
+		'record_id'   => (int) $id,
 		'image_id'    => (int) get_post_thumbnail_id( $id ),
 		'image_style' => $type['card']['image_style'],
 		'subtitle'    => $subtitle,

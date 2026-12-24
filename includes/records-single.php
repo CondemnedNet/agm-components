@@ -76,7 +76,7 @@ add_filter( 'the_content', function ( $content ) {
 	$busy            = true;
 	$html            = agm_render_record_single( $post, $type, $body_is_content ? $content : '' );
 	$busy            = false;
-	return agm_record_header( $post ) . ( $body_is_content ? '' : $content ) . $html;
+	return agm_record_header( $post ) . agm_record_edit_line( $post->ID ) . ( $body_is_content ? '' : $content ) . $html;
 }, 20 );
 
 /**

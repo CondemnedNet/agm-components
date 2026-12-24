@@ -444,6 +444,7 @@ function agm_cards_open( $open, $url ) {
  *        (CSS). Without a url the card does not change. layout (grid|timeline, default grid): timeline puts the card's
  *        title into the button's accessible name. text_picture (int, absent = off): the background attachment ID (0 =
  *        plain) of the text picture, which comes after the card's own image and before image_url and the placeholder.
+ * $card also takes record_id (default 0): the post ID of the record it stands for; people who may edit it get an Edit link.
  * Returns '' when the card has no title.
  */
 function agm_render_card( array $card, array $ctx ) {
@@ -469,6 +470,7 @@ function agm_render_card( array $card, array $ctx ) {
 		'data'        => array(),
 		'placeholder' => null,
 		'image_uncropped' => false,
+		'record_id'   => 0,
 	) );
 	$media = isset( $ctx['style'] ) && 'media' === $ctx['style'];
 
@@ -574,12 +576,20 @@ function agm_render_card( array $card, array $ctx ) {
 		$classes[] = 'agm-card--has-icon';
 	}
 
+	// For signed-in people who may edit the record; '' for everyone else (includes/edit-links.php).
+	$edit = $card['record_id'] ? agm_record_edit_link( (int) $card['record_id'] ) : '';
+	if ( '' !== $edit && $has_image && ( $media || ! in_array( 'agm-card--icon', $classes, true ) ) ) {
+		$image .= $edit; // In the corner of the picture.
+		$edit   = '';
+	}
+
 	if ( $media ) {
 		$inner = ( $has_image ? '<div class="agm-card__media">' . $image . '</div>' : '' )
 			. '<div class="agm-card__body">' . $h3 . $rest . '</div>';
 	} else {
 		$inner = $h3 . ( $has_image ? '<div class="agm-card__media">' . $image . '</div>' : '' ) . $rest;
 	}
+	$inner .= $edit; // No picture, or a small icon: in the corner of the card.
 
 	$data = '';
 	foreach ( (array) $card['data'] as $name => $value ) {
