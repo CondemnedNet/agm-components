@@ -78,6 +78,8 @@
 	--agm-color-action-secondary-text-hover: var(--agm-color-indigo-900);
 	--agm-color-action-tertiary-underline: var(--agm-color-gold-400);
 	--agm-color-action-tertiary-underline-hover: var(--agm-color-gold-300);
+	--agm-color-heading: var(--agm-color-white);
+	--agm-color-muted: var(--agm-color-gray-200);
 	--agm-color-primary: var(--agm-color-action-primary-bg);
 	--agm-color-primary-hover: var(--agm-color-gold-300);
 	--agm-color-on-primary: var(--agm-color-action-primary-text);
@@ -94,6 +96,8 @@
 	--agm-color-action-secondary-text-hover: #ffffff;
 	--agm-color-action-tertiary-underline: #262262;
 	--agm-color-action-tertiary-underline-hover: #3a4a9f;
+	--agm-color-heading: #1e1e3f;
+	--agm-color-muted: #808080;
 	--agm-color-primary: #262262;
 	--agm-color-primary-hover: #3a4a9f;
 	--agm-color-on-primary: #ffffff;

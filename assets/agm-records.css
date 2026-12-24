@@ -343,6 +343,33 @@
 	display: none;
 }
 
+/* ---------- Show More (show_more="N" on [agm_cards]) ----------
+ * The button is rendered hidden and shown by assets/agm-filter.js, which also hides the cards after the first N.
+ */
+.agm-more .agm-card[hidden],
+.agm-more__bar[hidden] {
+	display: none;
+}
+
+.agm-more__bar {
+	margin: var(--agm-space-lg, 1.5rem) 0 0;
+	text-align: center;
+}
+
+.agm-button.agm-more__button {
+	font-size: 14px !important; /* Osmosis: button { font-size: 11px !important }. */
+}
+
+/* A title that Show More moved the focus to: a ring for keyboard users only. */
+.agm-card__title[tabindex="-1"]:focus {
+	outline: none;
+}
+
+.agm-card__title[tabindex="-1"]:focus-visible {
+	outline: 2px solid var(--agm-color-brand-navy, #262262);
+	outline-offset: 3px;
+}
+
 /* ---------- Generic record page slots (#12) ---------- */
 .agm-record__media--player { max-width: 720px; margin-left: auto; margin-right: auto; overflow: visible; }
 .agm-record__subtitle { margin: 0 0 var(--agm-space-md, 1rem); color: var(--agm-color-muted, #808080); font-size: 1.125em; font-weight: 600; }

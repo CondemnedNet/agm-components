@@ -1,5 +1,7 @@
 {
   "color": {
+    "muted":   { "$value": "{color.gray.200}" },
+    "heading": { "$value": "{color.white}" },
     "action": {
       "primary": {
         "bg":         { "$value": "{color.gold.400}" },

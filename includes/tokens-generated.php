@@ -113,6 +113,8 @@ return array(
 		'color-action-secondary-text-hover' => 'color-indigo-900',
 		'color-action-tertiary-underline' => 'color-gold-400',
 		'color-action-tertiary-underline-hover' => 'color-gold-300',
+		'color-heading' => 'color-white',
+		'color-muted' => 'color-gray-200',
 		'color-primary' => 'color-action-primary-bg',
 		'color-primary-hover' => 'color-gold-300',
 		'color-on-primary' => 'color-action-primary-text',

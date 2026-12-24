@@ -189,6 +189,7 @@ function agm_record_card( $id, $type, $raw = array() ) {
 		'url'         => $url,
 		'button'      => '' !== $url ? ( '' !== $button ? $button : $type['card']['button'] ) : '',
 	);
+	$card['picture_text'] = agm_record_picture_text( $id, $type ); // Shown only with text_picture="yes".
 	$placeholder = agm_record_placeholder( $id, $type );
 	if ( $placeholder ) {
 		$card['placeholder'] = $placeholder; // Used by agm_render_card() only when there is no picture.
