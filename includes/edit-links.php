@@ -179,7 +179,7 @@ add_action( 'admin_post_agm_edit_links', function () {
 		update_user_meta( get_current_user_id(), 'agm_hide_edit_links', '1' );
 	}
 	$to = isset( $_GET['redirect_to'] ) && is_string( $_GET['redirect_to'] ) ? wp_unslash( $_GET['redirect_to'] ) : '';
-	wp_safe_redirect( wp_validate_redirect( $to, home_url( '/' ) ) );
+	wp_safe_redirect( wp_validate_redirect( '' !== $to ? $to : home_url( '/' ), home_url( '/' ) ) );
 	exit;
 } );
 
