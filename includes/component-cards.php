@@ -26,6 +26,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  *          [agm_card] children; any other attributes are passed to the source.
  * skip     with a source: leaves out the first N cards of the grid's own order (default 0). Order of work: filter,
  *          sort, skip, then limit (the most cards in the grid after skipping).
+ * show_more  with a source: N cards at first, and a Show More button that reveals N more each time (default: off).
+ *          All cards are in the page, so without JavaScript all of them show.
  * layout   grid | timeline   (default grid). timeline: the cards sit along a line, in the order they are entered,
  *          with the photo pinned behind each card. style and size are ignored. With a source it counts as grid.
  *
@@ -63,6 +65,7 @@ add_shortcode( 'agm_cards', function ( $atts, $content = '' ) {
 		'card_link' => '',
 		'layout' => '',
 		'skip' => '',
+		'show_more' => '',
 	), $raw, 'agm_cards' );
 
 	$source = sanitize_key( $a['source'] );
