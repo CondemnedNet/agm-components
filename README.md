@@ -468,8 +468,8 @@ The picture of a card is the first of these that exists:
 5. No picture.
 
 The background is drawn at 25% opacity on the brand navy with white text, so the text keeps 6.4:1 or better even
-over a pure white picture. It is at least 15px; after three lines it is cut off with an ellipsis, and screen
-readers still get all of it. The text is not repeated in the card's subtitle line.
+over a pure white picture. It is at least 15px (12px on pictures narrower than 140px); after three lines it
+is cut off with an ellipsis, and screen readers still get all of it. The text is not repeated in the card's subtitle line.
 
 #### Whole-card link
 

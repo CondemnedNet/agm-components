@@ -578,6 +578,15 @@
 	overflow-wrap: anywhere;
 }
 
+/* Very small pictures (narrow bordered cards): smaller words, so a long one is not broken in the middle. */
+@container (max-width: 139px) {
+	.agm-text-picture__text {
+		max-width: calc(100% - 8px);
+		margin: 4px;
+		font-size: 12px;
+	}
+}
+
 .agm-card__subtitle,
 .agm-card__meta,
 .agm-card__text {
