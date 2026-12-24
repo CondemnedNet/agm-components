@@ -232,6 +232,7 @@ function agm_dark_tokens( $tokens = null ) {
 
 /**
  * CSS for dark surfaces: re-scope the action tokens, and reset them on light surfaces (cards, '.agm-on-light').
+ * Sermon details and the card filter's buttons, which have colors of their own, get rules for dark surfaces.
  * Osmosis forces footer link colors with '#grve-footer-area a' (and ':hover'), so the footer gets
  * rules with a higher specificity instead of !important.
  */
@@ -266,6 +267,19 @@ function agm_dark_surface_css() {
 			}
 		}
 		$css .= '}';
+	}
+
+	// Only outside a light surface inside the dark one.
+	$not = $light ? ':not(:is(' . implode( ',', $light ) . ') *)' : '';
+	foreach ( $selectors as $s ) {
+		$css .= $s . ' .agm-sermon__details' . $not . '{color:var(--agm-color-heading);}';
+		// The second selector beats Osmosis: #grve-main-content h3.
+		$css .= $s . ' .agm-sermon__title' . $not . ',#grve-main-content ' . $s . ' .agm-sermon__title' . $not . '{color:var(--agm-color-heading);}';
+		$css .= $s . ' .agm-sermon__row a' . $not . '{color:inherit;text-decoration:underline;text-decoration-color:var(--agm-color-action-tertiary-underline);text-decoration-thickness:2px;text-underline-offset:3px;}';
+		// The filter's buttons are navy: white on dark, inverted when hovered or pressed.
+		$css .= $s . ' .agm-filter__button' . $not . '{border-color:var(--agm-color-white);color:var(--agm-color-white);}';
+		$css .= $s . ' .agm-filter__button:hover' . $not . ',' . $s . ' .agm-filter__button[aria-pressed="true"]' . $not . '{background:var(--agm-color-white);color:var(--agm-color-brand-navy);}';
+		$css .= $s . ' .agm-filter__button:focus-visible' . $not . '{outline-color:var(--agm-color-white);}';
 	}
 
 	if ( in_array( '#grve-footer', $selectors, true ) ) {
