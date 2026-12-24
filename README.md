@@ -870,6 +870,34 @@ the title (a person's role, Ministries, Serving Teams, People, or the sermon's s
 
 Rewrite rules are rebuilt automatically once after the plugin is installed or updated.
 
+### Edit links
+
+Signed-in people see a small **Edit** link on the records they may edit; it opens the record's edit screen in a
+new tab. The permission is checked for each record (`edit_post`), not by role, so someone who may edit only their
+own records sees it only on those. Visitors get nothing: no hidden link, no style, no script.
+
+Where it shows:
+
+- on cards from a record source (ministries and serving teams, people, sermons and added types), in the top corner
+  of the picture, or on the card's top edge when it has no picture;
+- on a single record placed with a shortcode, such as `[agm_person]` or `[agm_sermon]`;
+- on the record's own page, near the title.
+
+Hand-written `[agm_card]` items, series cards, Previous / Next cards and shared settings (service times,
+addresses, contact details) have none. On a card that is one big link, the Edit link opens only the edit screen;
+the rest of the card opens the record.
+
+**Switch.** On pages with a record you may edit, the toolbar has **Hide edit links** / **Show edit links**. The
+choice is kept for your account until you change it. The same setting is on your profile screen ("Show an Edit
+link on records when viewing the site"), which is the way to use it on phones and narrow windows (WordPress shows
+no plugin items in the toolbar there) and with the toolbar turned off.
+
+**Caching.** Site pages for signed-in visitors are marked do-not-cache (no-cache headers and `DONOTCACHEPAGE`),
+so a page with edit links does not reach a shared cache. Signed-out requests are not affected.
+
+The links are left out of feeds, REST responses, excerpts, print, the page builder's front-end editor and the
+Customizer.
+
 ## Sermon import
 
 **AGM Components > Sermon import** creates sermon records from a YouTube playlist. It reads the
@@ -1053,7 +1081,8 @@ A card for `agm_cards_source` is an array with `title`, `label`, `image_id` (or 
 (HTML strings, such as a `<time>`), `url` (relative), `button` (label), `classes`, `data`
 (`data-*` attributes) and `placeholder` (`array( 'image_id' => ID )` or `array( 'initials' => 'AB' )`,
 shown when the card has no picture). `image_uncropped` (true) makes a `photo` picture use an uncropped image
-size. Set `image_style` explicitly. For example:
+size. `record_id` (the post ID of a record of a registered type) gives people who may edit it an
+[Edit link](#edit-links). Set `image_style` explicitly. For example:
 
 ```php
 add_filter( 'agm_cards_source', function ( $cards, $source, $atts ) {
