@@ -73,7 +73,7 @@ add_action( 'vc_before_init', function () {
 						'New tab'                   => 'new-tab',
 						'Church Center pop-up'      => 'modal',
 					),
-					'description' => 'Pop-up only works for Church Center links. On phones it opens a new window instead.',
+					'description' => 'Pop-up only works for Church Center links. On phones it opens a new window instead. Ignored for email, phone and text links.',
 				),
 				agm_vc_icon_param(),
 			),

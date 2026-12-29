@@ -92,7 +92,7 @@ underscores still finds its record. Fields marked * are required.
 
 | Pod              | Fields                                                                                  |
 |------------------|-----------------------------------------------------------------------------------------|
-| `agm_links`      | Destination URL\*, Default Label\*, Social network                                      |
+| `agm_links`      | Destination\* (web, email, phone or text, see [Link destinations](#link-destinations)), Default Label\*, Social network |
 | `agm_locations`  | Street Address\*, Address Line 2, City\*, State\*, Postal Code\*, Country\* (default US), Directions URL, Parking Information, Accessibility Information |
 | `agm_gatherings` | Day\*, Start Time\*, End Time, Location (an AGM Location), Online Link (an AGM Link), Summary, Attendance Mode\* (online, hybrid, in person) |
 | `agm_ministries` | Type\* (ministry or serving team, default ministry), Subtitle, Summary (160 characters at most), Description, Highlights, Video URL, Gathering (an AGM Gathering), Contact (an email address or phone number), Sign-up link (an AGM Link), Sign-up button label, Leaders (AGM People, several), Show on the website (on by default), Sort order. The featured image is the card and page picture. |
@@ -232,11 +232,41 @@ The full option lists are in the docblock at the top of each file in `includes/`
 | `size`    | `sm` for a smaller button (buttons only: primary and secondary)                                             |
 | `variant` | older names, still work: see [Emphasis](#emphasis). `emphasis` wins when both are given                     |
 | `label`   | text override (default: the record's Default Label, then its title)                                         |
-| `open`    | `same` (default), `new-tab`, `modal` (Church Center URLs only)                                              |
+| `open`    | `same` (default), `new-tab`, `modal` (Church Center URLs only). Ignored for email, phone and text links     |
 | `icon`    | optional icon name, shown inside the link                                                                   |
 
 Give one of `key`, `page` or `href`. If several are given, `key` wins, then `page`, then `href`.
 External addresses always go through a link record, so they can be changed in one place.
+
+#### Link destinations
+
+The **Destination** of a link record is a web address, an email address, a phone number to call or a
+number to text. To change one kind into another, edit the record: every place that uses it follows.
+
+| Type this | Stored as |
+|-----------|-----------|
+| `https://example.org`, `example.org` | a web address, saved as before |
+| `name@example.org` or `mailto:name@example.org` | `mailto:name@example.org` |
+| `name@example.org?subject=Hello there` | `mailto:name@example.org?subject=Hello%20there` |
+| `tel:(212) 555-0100`, `tel:+45 12 34 56 78` | `tel:+12125550100`, `tel:+4512345678` |
+| `tel:212-555-0100 x123` (also `ext. 123`, `#123`) | `tel:+12125550100,123` (a pause, then the extension) |
+| `sms:212-555-0100?body=HELLO` | `sms:+12125550100?body=HELLO` |
+| `sms:12345`, `tel:988` | short codes, kept as typed (3, 5 or 6 digits for `sms:`, 3 for `tel:`) |
+
+A number needs 10 digits (US), or `+` and the country code. A phone number without `tel:` or `sms:`
+is refused, because it could mean either. So are other schemes (`javascript:`, `data:`,
+`whatsapp:` and the like), more than one address or number, any email option other than `subject`,
+any text option other than `body`, and values over 255 characters. A refused value is not saved and
+the message says why.
+
+Calls and texts often do nothing on a computer, so put the number in the label, where it can be read
+and dialed by hand. A prefilled text message is not filled in on every phone. An email address is
+obfuscated against address harvesters, in the link and in a label that shows it (a card's subtitle
+and text are printed as typed). `[agm_social]` still takes web addresses only.
+
+Where the links pod is defined in the database, its field label and description stay as set in Pods
+Admin; saving and output follow the rules above. Pods' own magic tags show Pods' version of the
+value; the components do not use them.
 
 ### `[agm_address]`: an address from AGM Locations
 
@@ -292,7 +322,7 @@ External addresses always go through a link record, so they can be changed in on
 Supported networks: facebook, instagram, youtube, twitter (X), flickr.
 
 To set a network's URL, create an AGM Link and set **Social network** in its Social profile box.
-Its Destination URL is used, and its Default Label is the visible text. If there is no published
+Its Destination is used (web addresses only), and its Default Label is the visible text. If there is no published
 link for a network, the URL in the Osmosis Theme Options is used. A record's own profiles (the Social
 links field, for example on a person) are shown on its page and never in `[agm_social]`.
 
@@ -343,7 +373,7 @@ Equal-height cards in a responsive grid. Only `[agm_card]` shortcodes inside the
 | `page`              | optional: ID of a published page or post (wins over `link`)                                                  |
 | `button`            | optional button label. Without a button, the title is the link. Not shown with `card_link="card"` on the grid |
 | `button_emphasis`   | `primary`, `secondary` or `tertiary`: this card's button. Default: the grid's `button_emphasis`. See [Emphasis](#emphasis) |
-| `open`              | `same` (default), `new-tab`, or `modal` (Church Center pop-up, Church Center links only). Also applies to a whole-card link |
+| `open`              | `same` (default), `new-tab`, or `modal` (Church Center pop-up, Church Center links only). Also applies to a whole-card link. Ignored for email, phone and text links |
 | `icon`              | optional icon above the title: any name in the Icons list below. An unknown name shows no icon               |
 | `icon_size`         | `md` (default, 36px) or `sm` (30px, for a 4-across grid)                                                      |
 | `marker`            | optional short plain text above the card, such as a number. Shown only in the timeline layout                  |
@@ -562,7 +592,7 @@ Two short sentences of intro. Line breaks are kept.
 | `heading`               | plain text (required)                                                                         |
 | `heading_level`         | `auto` (default), `h1`, `h2`, `h3`                                                            |
 | text between the tags   | the intro: plain text, line breaks kept, other markup and shortcodes removed                  |
-| `button1_*`, `button2_*` | `_page` (post ID) or `_link` (`/path/` or the key of an AGM link; `_page` wins), `_label`, `_emphasis` (`primary`, `secondary`, `tertiary`; button 1 defaults to primary, button 2 to secondary), `_open` (`same`, `new-tab`, `modal`) |
+| `button1_*`, `button2_*` | `_page` (post ID) or `_link` (`/path/` or the key of an AGM link; `_page` wins), `_label`, `_emphasis` (`primary`, `secondary`, `tertiary`; button 1 defaults to primary, button 2 to secondary), `_open` (`same`, `new-tab`, `modal`; ignored for email, phone and text links) |
 | `overlay`               | `60`, `70` (default), `80`, `90`: opacity of the dark layer, in percent                       |
 | `height`                | `sm`, `md` (default, about 470px at 1366px wide), `lg`                                        |
 | `focus`                 | `center` (default), `top`, `bottom`, `left`, `right`, `top-left`, `top-right`, `bottom-left`, `bottom-right`, or `"X% Y%"` (0 to 100) |
@@ -1318,7 +1348,8 @@ add_filter( 'agm_card_facets', function ( $facets ) {
 ```
 
 `agm_render_card()`, `agm_render_cards_grid()`, `agm_render_nav()`, `agm_link_target()` and
-`agm_button_classes()` are the building blocks the components use.
+`agm_button_classes()` are the building blocks the components use. The `url` from `agm_link_target()`
+may be a `mailto:` address already obfuscated with `antispambot()`; still escape it with `esc_url()`.
 
 ## Development
 

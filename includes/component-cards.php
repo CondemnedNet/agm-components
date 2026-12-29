@@ -415,8 +415,12 @@ function agm_render_cards_grid( array $cards_html, array $atts ) {
 
 /**
  * How a card's link opens: extra attributes for the <a>, and the note for screen readers ('' for the same tab).
+ * Email, phone and text links always open in the same tab.
  */
 function agm_cards_open( $open, $url ) {
+	if ( agm_link_opens_app( $url ) ) {
+		return array( 'attrs' => '', 'note' => '' );
+	}
 	$open = agm_allowed( $open, array( 'same', 'new-tab', 'modal' ), 'same' );
 	if ( 'modal' === $open && agm_is_church_center( $url ) ) {
 		agm_enqueue_church_center_modal( true );
@@ -522,7 +526,7 @@ function agm_render_card( array $card, array $ctx ) {
 	$button = agm_cards_text( $card['button'] );
 	$fallback = agm_allowed( isset( $ctx['button_emphasis'] ) ? $ctx['button_emphasis'] : '', agm_emphasis_levels(), 'secondary' );
 	$emphasis = agm_allowed( $card['button_emphasis'], agm_emphasis_levels(), $fallback );
-	$heading = agm_cards_title_html( $title );
+	$heading = agm_obfuscate_emails( agm_cards_title_html( $title ), $url );
 	$whole = '' !== $url && 'card' === agm_allowed( isset( $ctx['card_link'] ) ? $ctx['card_link'] : '', array( 'button', 'card' ), 'button' );
 	$label = trim( (string) $card['label'] );
 	if ( $whole ) {
@@ -530,13 +534,13 @@ function agm_render_card( array $card, array $ctx ) {
 		$button    = '';
 		$open      = agm_cards_open( $card['open'], $url );
 		$name      = '' !== $label || '' !== $open['note'] ? ( '' !== $label ? $label : $title ) . $open['note'] : '';
-		$heading   = '<a class="agm-card__link" href="' . $url . '"' . $open['attrs'] . ( '' !== $name ? ' aria-label="' . esc_attr( $name ) . '"' : '' ) . '>' . $heading . '</a>'
+		$heading   = '<a class="agm-card__link" href="' . $url . '"' . $open['attrs'] . ( '' !== $name ? ' aria-label="' . agm_obfuscate_emails( esc_attr( $name ), $url ) . '"' : '' ) . '>' . $heading . '</a>'
 			. '<span class="agm-card__arrow" aria-hidden="true">&#160;&#8594;</span>';
 		$classes[] = 'agm-card--link';
 	} elseif ( '' !== $url && '' === $button ) {
 		$heading = '<a href="' . $url . '">' . $heading . '</a>';
 	}
-	$h3 = '<h3 class="agm-card__title"' . ( ! $whole && '' !== $label ? ' aria-label="' . esc_attr( $card['label'] ) . '"' : '' ) . '>' . $heading . '</h3>';
+	$h3 = '<h3 class="agm-card__title"' . ( ! $whole && '' !== $label ? ' aria-label="' . agm_obfuscate_emails( esc_attr( $card['label'] ), $url ) . '"' : '' ) . '>' . $heading . '</h3>';
 
 	$rest = '';
 	// Not the words the text picture already shows: they would be read twice.
@@ -563,10 +567,10 @@ function agm_render_card( array $card, array $ctx ) {
 		// Timeline buttons usually share one label, so the name includes the title. aria-label and not hidden
 		// text: Chromium reads hidden text in a flex button as "Label : Title".
 		if ( isset( $ctx['layout'] ) && 'timeline' === $ctx['layout'] ) {
-			$attrs .= ' aria-label="' . esc_attr( $button . ': ' . ( '' !== $label ? $label : $title ) . $open['note'] ) . '"';
+			$attrs .= ' aria-label="' . agm_obfuscate_emails( esc_attr( $button . ': ' . ( '' !== $label ? $label : $title ) . $open['note'] ), $url ) . '"';
 			$suffix = '';
 		}
-		$rest .= '<div class="agm-card__action"><a class="' . esc_attr( agm_button_classes( $emphasis, 'sm' ) ) . '" href="' . $url . '"' . $attrs . '>' . esc_html( $button ) . $suffix . '</a></div>';
+		$rest .= '<div class="agm-card__action"><a class="' . esc_attr( agm_button_classes( $emphasis, 'sm' ) ) . '" href="' . $url . '"' . $attrs . '>' . agm_obfuscate_emails( esc_html( $button ), $url ) . $suffix . '</a></div>';
 	}
 
 	$icon = agm_icon( $card['icon'] );

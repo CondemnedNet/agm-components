@@ -13,10 +13,12 @@
 - Ministries tagged **All** no longer show under every filter button. ([#31](https://github.com/CondemnedNet/agm-components/issues/31))
 - `audience="all"` shows every ministry. Before, it showed only those tagged All. ([#31](https://github.com/CondemnedNet/agm-components/issues/31))
 - The audience filter buttons follow each audience's Sort order (Women, Men, Youth, Kids, Families), not the order in which they appear on the cards. ([#31](https://github.com/CondemnedNet/agm-components/issues/31))
+- A link record now refuses a value that is not an address, instead of turning it into `http://...`. An address that was saved wrongly before (such as `http://example.org/` instead of an email address) must be typed again. ([#32](https://github.com/CondemnedNet/agm-components/issues/32))
 
 ### New
 
 - **Audiences are a list editors manage** under AGM Components > Audiences, with a Sort order. The former choices are moved over once, with the same slugs, so pages need no edits. ([#31](https://github.com/CondemnedNet/agm-components/issues/31))
+- **Link records can hold an email address, a phone number or a text message number**, not only a web address. The field is now called Destination. Email addresses are obfuscated, and these links always open in the same tab. ([#32](https://github.com/CondemnedNet/agm-components/issues/32))
 - For developers: the record type key `audience` and the filter facet key `any`. ([#31](https://github.com/CondemnedNet/agm-components/issues/31))
 
 ## 0.17.0
