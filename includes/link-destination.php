@@ -189,7 +189,7 @@ function agm_link_destination_number( $text, $kind ) {
 	}
 	$text      = trim( $text );
 	$extension = '';
-	if ( preg_match( '/\s*(?:;ext=|extension|ext\.?|x|#|,)\s*([0-9]{1,6})$/iu', $text, $m ) ) {
+	if ( preg_match( '/\s*(?:;ext=|,?\s*(?:extension|ext\.?|x|#)|,)\s*([0-9]{1,6})$/iu', $text, $m ) ) {
 		$extension = $m[1];
 		$text      = trim( substr( $text, 0, -strlen( $m[0] ) ) );
 	}
