@@ -28,8 +28,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * [agm_cards source="ministries"]
  * type      ministry | team   (default: both)
- * audience  one or more of all, women, men, youth, kids, families, separated by commas; keeps ministries
- *           that list at least one of them (default: every ministry)
+ * audience  one or more audience slugs (AGM Components > Audiences), separated by commas; keeps ministries
+ *           ticked for at least one of them (default: every ministry). "all" means every ministry.
  *
  * [agm_cards source="people"]
  * group     one or more of pastor, staff, leader, member, separated by commas (default: everyone)
@@ -84,8 +84,8 @@ function agm_record_cards( $type, $raw ) {
 		}
 	}
 
-	// Facets the shortcode narrows by (audience="women", group="staff", category="slug"). A record with only
-	// the "all" audience does not match audience="women": narrowing has no wildcard.
+	// Facets the shortcode narrows by (audience="women", group="staff", category="slug"). Narrowing has no
+	// wildcard; a facet's 'any' value (audience="all") switches narrowing by that facet off.
 	$facets = agm_card_facets_for( $type );
 	$narrow   = array();
 	$ranks    = array();
@@ -93,7 +93,10 @@ function agm_record_cards( $type, $raw ) {
 	foreach ( $facets as $key => $facet ) {
 		if ( isset( $raw[ $key ] ) && agm_list_attr( $raw[ $key ] ) ) {
 			$named = agm_list_attr( $raw[ $key ] );
-			$list  = $named;
+			if ( ! empty( $facet['any'] ) && in_array( $facet['any'], $named, true ) ) {
+				continue;
+			}
+			$list = $named;
 			if ( ! empty( $facet['expand'] ) && is_callable( $facet['expand'] ) ) {
 				// Sanitised like the records' values they are compared with.
 				$list = array_map( 'sanitize_key', (array) call_user_func( $facet['expand'], $list, $type ) );

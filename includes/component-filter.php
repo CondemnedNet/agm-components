@@ -19,10 +19,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  *   'applies'  callable( array $type ): bool   whether the facet works for a record type,
  *   'values'   callable( int $post_id, array $type ): array   the facet values (slugs) of a record,
  *   'choices'  callable( array $type ): array   every choice, value => label, in button order,
- *   'wildcard' a value that matches every button ('all' for audiences), '' for none,
+ *   'wildcard' a value that matches every button, '' for none,
  *   optional: 'order' => 'appearance' puts the buttons in the order the values first appear on the cards
  *   (default: the order of 'choices'), and 'keep_empty' => true keeps an empty data attribute on cards
- *   with no value (both keep the audience filter of 0.10.1 exactly as it was)
+ *   with no value (audiences use it)
+ *   optional, for any facet: 'any' => a shortcode value that means "do not narrow" ('all' for audiences)
  *   optional, for any facet: 'expand' => callable( array $slugs, array $type ): array widens the values a
  *   grid narrows by (a parent category includes its children), and 'scope' =>
  *   callable( array $choices, array $atts, array $type ): array returns the choices the buttons may use
@@ -89,16 +90,16 @@ function agm_card_facets() {
 		'audience' => array(
 			'label'    => 'audience',
 			'applies'  => function ( $type ) {
-				return agm_pod_name( 'ministry' ) === $type['post_type'];
+				return ! empty( $type['audience'] );
 			},
 			'values'   => function ( $post_id, $type ) {
-				return array_values( array_unique( array_map( 'sanitize_key', (array) get_post_meta( $post_id, 'audience', false ) ) ) );
+				return wp_list_pluck( agm_record_audiences( $post_id ), 'slug' );
 			},
 			'choices'  => function ( $type ) {
 				return agm_audience_choices();
 			},
-			'wildcard' => 'all',
-			'order'      => 'appearance',
+			'wildcard'   => '',
+			'any'        => 'all', // audience="all" does not narrow, so it never gives an empty grid.
 			'keep_empty' => true,
 		),
 		'group'    => array(

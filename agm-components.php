@@ -33,6 +33,7 @@ function agm_pod_name( $kind ) {
 		'series'    => 'agm_series', // Taxonomy of sermons; agm_get_record() does not apply to it.
 		'category'  => 'agm_category', // Shared taxonomy of the record types (includes/records.php); not a record.
 		'asset_role' => 'agm_asset_role', // Taxonomy of media items (includes/asset-roles.php); not a record.
+		'audience'  => 'agm_audience', // Shared taxonomy of record types (includes/audiences.php); not a record.
 	);
 	return isset( $map[ $kind ] ) ? $map[ $kind ] : '';
 }
@@ -43,6 +44,7 @@ require_once AGM_COMPONENTS_DIR . 'includes/records.php';
 require_once AGM_COMPONENTS_DIR . 'includes/record-placeholder.php';
 require_once AGM_COMPONENTS_DIR . 'includes/edit-links.php';
 require_once AGM_COMPONENTS_DIR . 'includes/schema.php';
+require_once AGM_COMPONENTS_DIR . 'includes/audiences.php';
 require_once AGM_COMPONENTS_DIR . 'includes/component-link.php';
 require_once AGM_COMPONENTS_DIR . 'includes/component-address.php';
 require_once AGM_COMPONENTS_DIR . 'includes/component-gathering.php';

@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *   - the shared field vocabulary (subtitle, summary, body, highlights, media_url, media_title, media_placement, media_cover, social_links, gallery, hero_image, hero_focus, visibility, sort_order)
  *   - the visibility rule and the privacy layer (hidden records are 404, and left out of lists,
  *     search, REST and sitemaps)
- *   - the shared Categories taxonomy (agm_category)
+ *   - the shared Categories taxonomy (agm_category); audiences are in includes/audiences.php
  *   - the previous / next sequence
  */
 
@@ -23,7 +23,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  *   post_type, source (the [agm_cards source="..."] name), label (plural, for kickers and settings),
  *   singular / plural (lowercase, for "3 people shown"), generic (false: the type has its own cards,
- *   page and navigation, as sermons do), category (uses agm_category), kicker_field (meta key shown as
+ *   page and navigation, as sermons do), category (uses agm_category), audience (uses agm_audience: tick boxes on
+ *   the record, the audience filter and audience="..."), kicker_field (meta key shown as
  *   the page's header line; the type's label when empty), fields (vocabulary name => meta key where they
  *   differ), visibility_default (true shown unless switched off, false hidden until switched on,
  *   null no visibility rule), card (style, size, image_style, subtitle keys, button, link: button | card,
@@ -43,6 +44,7 @@ function agm_record_types_builtin() {
 			'singular'           => 'ministry',
 			'plural'             => 'ministries',
 			'category'           => true,
+			'audience'           => true,
 			'kicker_field'       => '',
 			'fields'             => array( 'body' => 'description' ),
 			'visibility_default' => true,
@@ -133,6 +135,7 @@ function agm_record_type_defaults( $post_type ) {
 		'plural'             => 'items',
 		'generic'            => true,
 		'category'           => false,
+		'audience'           => false,
 		'kicker_field'       => '',
 		'fields'             => array(),
 		'visibility_default' => true,

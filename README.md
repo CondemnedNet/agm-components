@@ -76,6 +76,7 @@ To update, upload the new zip the same way and choose **Replace current with upl
 | Sermons       | AGM Sermons records                                                     |
 | Series        | the sermon series (a taxonomy of sermons)                               |
 | Categories    | the shared categories (a taxonomy for ministries, people and other record types) |
+| Audiences     | the audiences of ministries (a taxonomy that other record types can use)  |
 | Settings      | the AGM Settings page (contact details, back links, sermon import)      |
 | Sermon import | check the YouTube playlist, upload a CSV, see the log, restore discards |
 | Image sizes   | which generated copies are made for new uploads, and where each size is used |
@@ -94,11 +95,12 @@ underscores still finds its record. Fields marked * are required.
 | `agm_links`      | Destination URL\*, Default Label\*, Social network                                      |
 | `agm_locations`  | Street Address\*, Address Line 2, City\*, State\*, Postal Code\*, Country\* (default US), Directions URL, Parking Information, Accessibility Information |
 | `agm_gatherings` | Day\*, Start Time\*, End Time, Location (an AGM Location), Online Link (an AGM Link), Summary, Attendance Mode\* (online, hybrid, in person) |
-| `agm_ministries` | Type\* (ministry or serving team, default ministry), Audience (any of all, women, men, youth, kids, families), Subtitle, Summary (160 characters at most), Description, Highlights, Video URL, Gathering (an AGM Gathering), Contact (an email address or phone number), Sign-up link (an AGM Link), Sign-up button label, Leaders (AGM People, several), Show on the website (on by default), Sort order. The featured image is the card and page picture. |
+| `agm_ministries` | Type\* (ministry or serving team, default ministry), Subtitle, Summary (160 characters at most), Description, Highlights, Video URL, Gathering (an AGM Gathering), Contact (an email address or phone number), Sign-up link (an AGM Link), Sign-up button label, Leaders (AGM People, several), Show on the website (on by default), Sort order. The featured image is the card and page picture. |
 | `agm_people`     | Role, Subtitle, Summary (160 characters at most), Body, Highlights (one per line, plain text), a **Video** box: Video URL (a YouTube or Vimeo address, or a YouTube playlist), Video title (the text on the video card or cover), Video placement (Small card or Opens the story), Video cover (image), Photo gallery (images, in order), Hero image, Hero focus, Group (any of pastor, staff, leader, member), Social links (one profile address per line), Show on the website (off by default), Sort order, and Consent recorded on (administrators only). The featured image is the photo. |
 | `agm_sermons`    | Service date, YouTube video ID (11 characters), Sermon start (`h:mm:ss`, `mm:ss` or seconds), Preacher (an AGM Person), Preacher (name), Scripture, Audio URL, Notes, and Thumbnail URL (filled by the import). The featured image is the poster. |
 | `agm_series`     | The sermon series, a taxonomy of sermons. Artwork, Start date and End date, plus the standard name and description. |
 | `agm_category`   | Categories: the shared taxonomy of the record types (attached to ministries and people; more types can use it). Sort order, Back page (optional), plus the standard name, parent and description. Two levels: a parent and its children. No public pages. |
+| `agm_audience`   | Audiences: a shared taxonomy of record types (attached to ministries). Sort order, plus the standard name, slug and description. A flat list. No public pages. |
 | `agm_settings`   | Legal Name, Main Phone, Fax, Public Email, Mailing Address Line 1 and 2, Mailing City, Mailing State, Mailing Postal Code, Back links (one page per record type: ministries, serving teams, people, sermons, and any type added to the registry), YouTube playlist ID, Check the playlist automatically, How often to check, Status of imported sermons, Placeholders (one choice and one image per record type that offers it: people) |
 
 Notes on the newer types:
@@ -147,6 +149,33 @@ Make a top-level category for each list and put the list's categories under it a
 Categories with no parent and no children work as they did before. Only two levels are used; a deeper
 category counts as part of its top-level ancestor.
 
+#### Audiences
+
+Who a record is for. Editors manage the list under **AGM Components > Audiences** and tick audiences on a
+ministry. New audiences are added only on that screen, not from the record.
+
+- **Sort order** is the order of the filter buttons, lowest first; ties are ordered by name. A new audience
+  starts at 0, so it comes first. The five that the plugin creates have 10 to 50.
+- The **slug** is what `audience="..."` names on pages. Changing it breaks those pages. Renaming is safe.
+- The list is flat: a parent is ignored.
+- There is no wildcard. A record with no audience shows only when no filter button is chosen; a record for
+  several audiences gets each one ticked.
+- `audience="all"` means every record, alone or in a list, so do not add an audience whose slug is `all`.
+- Audiences do not change categories, Back links, Previous / Next or card order, and nothing is printed on
+  the record's page.
+- After editing audiences, clear any page cache.
+
+**Upgrading from 0.17.0 or earlier.** On the first request after the update, the plugin creates Women, Men,
+Youth, Kids and Families (keeping an existing audience with the same slug), and ticks them on each ministry
+from its old `audience` meta. It runs once, continues if it is interrupted, and does not create an audience
+again after it has been renamed or deleted. The old meta stays in the database and nothing else reads it.
+"All" is not an audience: ministries that had no other one are listed in a notice to Editors and
+administrators, until each has an audience or someone clicks **Hide this notice**.
+
+Where the ministries pod is defined in the database, the old Audience field stays on the edit screen, where
+it is no longer used. Remove the field in Pods Admin after the update; the stored values stay. **Do not delete
+the pod:** that deletes the records.
+
 #### Shared fields
 
 Every record type that opts in uses the same field names for the same meaning:
@@ -169,7 +198,7 @@ Every record type that opts in uses the same field names for the same meaning:
 Visibility defaults to **off for people** (consent) and **on for ministries** and other types;
 a ministry saved before the field existed counts as shown. Ministries keep `description` as their
 body field (the type registry maps it). Types keep their own extra fields (ministries: gathering,
-sign-up link, audience, leaders; people: role, group, consent date).
+sign-up link, leaders; people: role, group, consent date).
 
 The definitions are in `includes/schema.php`. To change a content type or its fields, edit that
 file and release a new version.
@@ -386,7 +415,7 @@ People cards show the role under the name, or the Subtitle for someone with no r
 
 | Source       | Options                                                                                                                  |
 |--------------|--------------------------------------------------------------------------------------------------------------------------|
-| `ministries` | `type`: `ministry` or `team` (default: both together). `audience`: one or more of `all`, `women`, `men`, `youth`, `kids`, `families`, separated by commas. `limit`. `filter="audience"`. Wide cards by default. |
+| `ministries` | `type`: `ministry` or `team` (default: both together). `audience`: one or more audience slugs, separated by commas (`all`: every record; see [Audiences](#audiences)). `limit`. `filter="audience"`. Wide cards by default. |
 | `people`     | `group`: one or more of `pastor`, `staff`, `leader`, `member`, separated by commas (default: everyone). `limit`. Only people set to show on the website. |
 | `sermons`    | `series`: a series slug. `limit` (12 when left out, 100 at most). `order`: `desc` (default, newest first) or `asc`.      |
 | `series`     | `limit` (24 when left out, 100 at most). Series that have published sermons, newest first.                               |
@@ -426,12 +455,11 @@ These options work for every record source (`ministries`, `people` and added typ
 |------------|------------------------------------------------------------------------------------------------------------------------------|
 | `category` | One or more category slugs, separated by commas. Keeps records in at least one of them (types that use categories). A parent includes all its children. |
 | `button`   | The button label on every card (default: Learn More). Not shown when the whole card is the link.                             |
-| `filter`   | `category` (any type with categories), `audience` (ministries) or `group` (people). More facets can be added with the `agm_card_facets` filter. |
+| `filter`   | `category` (any type with categories), `audience` (types with audiences: ministries) or `group` (people). More facets can be added with the `agm_card_facets` filter. |
 
 `filter` adds a row of buttons (All, then each value in use) above the grid. A button shows only the
 records for that value. The buttons for `category` are in the categories' Sort order, for `group` in
-the order pastor, staff, leader, member, and for `audience` in the order the audiences first appear
-on the cards; a ministry whose audience includes **All** shows under every button. The status line
+the order pastor, staff, leader, member, and for `audience` in the audiences' Sort order. The status line
 reads "N ministries shown", "N teams shown" (with `type="team"`), "N people shown", or the type's own
 plural. The buttons and the status line appear only when JavaScript runs, so without it every card
 stays visible. Records that are not shown on the website are not in the grid or the counts.
@@ -1225,6 +1253,7 @@ content is a Pods type plus one entry here; nothing else is needed. Add it befor
 | `label`              | Plural name: page kicker fallback, nav label, Back link setting (the post type's name)                     |
 | `singular`, `plural` | Lowercase, for the filter's "3 people shown" (`item`, `items`)                                              |
 | `category`           | `true` to use the shared categories (`false`)                                                               |
+| `audience`           | `true` to use the audiences: tick boxes on the record, `filter="audience"` and `audience="..."` (`false`)     |
 | `kicker_field`       | Meta key shown on the page's header line; the type's label when it is empty (none)                          |
 | `fields`             | Vocabulary name => meta key, where they differ (for example `array( 'body' => 'description' )`; `post_content` allowed for the body) |
 | `visibility_default` | `true` shown unless switched off, `false` hidden until switched on, `null` no visibility rule (`true`)      |
@@ -1267,7 +1296,8 @@ A facet is one way to sort records into filter buttons. Each entry is `key => ar
 (a value that matches every button, or an empty string). `category`, `audience` and `group` are built in.
 Two optional keys: `order => 'appearance'` puts the buttons in the order the values first appear on the
 cards instead of the order of `choices`, and `keep_empty => true` writes an empty `data-<key>` attribute
-on cards that have no value. The audience facet uses both, so it renders exactly as before.
+on cards that have no value; the audience facet uses `keep_empty`. `any` is a shortcode value that means
+"do not narrow" (audiences: `audience="all"`).
 Two more: `expand` (a callable `( array $slugs, array $type ): array`) widens the values the shortcode's
 attribute keeps, and `scope` (a callable `( array $choices, array $atts, array $type ): array`) returns the
 choices the buttons of this grid may use. The category facet uses both for parent categories.
