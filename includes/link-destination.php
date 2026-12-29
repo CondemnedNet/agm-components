@@ -349,10 +349,21 @@ add_filter( 'pods_form_ui_field_website_options', function ( $options, $value = 
 	if ( ! agm_is_link_destination_field( pods_v( 'name', $options ), $pod ) ) {
 		return $options;
 	}
-	$options['website_html5'] = 0;
+	$change = array( 'website_html5' => 0 );
 	if ( is_string( $value ) && agm_link_opens_app( $value ) ) {
-		$options['website_format']     = 'none';
-		$options['website_max_length'] = -1;
+		$change['website_format']     = 'none';
+		$change['website_max_length'] = -1;
+	}
+	foreach ( $change as $option => $setting ) {
+		$options[ $option ] = $setting;
+	}
+	// Pods builds the script-rendered input from the field object again, so change a copy of that too.
+	if ( ! empty( $options['_field_object'] ) && is_object( $options['_field_object'] ) ) {
+		$field = clone $options['_field_object'];
+		foreach ( $change as $option => $setting ) {
+			$field->set_arg( $option, $setting );
+		}
+		$options['_field_object'] = $field;
 	}
 	return $options;
 }, 10, 5 );
