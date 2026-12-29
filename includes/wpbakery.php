@@ -73,7 +73,7 @@ add_action( 'vc_before_init', function () {
 						'New tab'                   => 'new-tab',
 						'Church Center pop-up'      => 'modal',
 					),
-					'description' => 'Pop-up only works for Church Center links. On phones it opens a new window instead.',
+					'description' => 'Pop-up only works for Church Center links. On phones it opens a new window instead. Ignored for email, phone and text links.',
 				),
 				agm_vc_icon_param(),
 			),
@@ -344,16 +344,16 @@ add_action( 'vc_before_init', function () {
 					'type'        => 'checkbox',
 					'heading'     => 'Audience',
 					'param_name'  => 'audience',
-					'value'       => array_flip( agm_audience_choices() ),
-					'description' => 'Tick to show only ministries for those audiences. Leave all unticked for every ministry.',
-					'dependency'  => array( 'element' => 'source', 'value' => array( 'ministries' ) ),
+					'value'       => agm_vc_audience_options(),
+					'description' => 'Tick to show only records for those audiences. Leave all unticked for every record. Audiences are managed under AGM Components > Audiences.',
+					'dependency'  => array( 'element' => 'source', 'value' => agm_vc_generic_sources( 'audience' ) ),
 				),
 				array(
 					'type'        => 'dropdown',
 					'heading'     => 'Filter buttons',
 					'param_name'  => 'filter',
 					'value'       => array( 'None' => '', 'By category' => 'category', 'By audience' => 'audience', 'By group' => 'group' ),
-					'description' => 'Buttons above the cards that show one value at a time. Category works for types with categories, audience for ministries, group for people. They only appear when JavaScript runs.',
+					'description' => 'Buttons above the cards that show one value at a time. Category works for types with categories, audience for types with audiences, group for people. They only appear when JavaScript runs.',
 					'dependency'  => array( 'element' => 'source', 'value' => agm_vc_generic_sources() ),
 				),
 				array(
@@ -783,16 +783,28 @@ function agm_vc_sermon_options() {
 
 /**
  * Source names of the registered record types that use the shared cards (includes/records.php).
- * $only_categories: only the types that use categories.
+ * $uses: only the types with this registry key (true: 'category').
  */
-function agm_vc_generic_sources( $only_categories = false ) {
+function agm_vc_generic_sources( $uses = '' ) {
+	$key = true === $uses ? 'category' : (string) $uses;
 	$out = array();
 	foreach ( agm_record_types() as $type ) {
-		if ( $type['generic'] && ( ! $only_categories || $type['category'] ) ) {
+		if ( $type['generic'] && ( '' === $key || ! empty( $type[ $key ] ) ) ) {
 			$out[] = $type['source'];
 		}
 	}
 	return $out;
+}
+
+/**
+ * Audience tick boxes of AGM Cards: name => slug, in list order. A repeated name also shows its slug.
+ */
+function agm_vc_audience_options() {
+	$options = array();
+	foreach ( agm_audience_choices() as $slug => $name ) {
+		$options[ isset( $options[ $name ] ) ? $name . ' (' . $slug . ')' : $name ] = $slug;
+	}
+	return $options;
 }
 
 /**

@@ -14,6 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *   AGM Sermons      agm_sermons     public post type, /sermons/<slug>/
  *   Series           agm_series      taxonomy of sermons, /sermons/series/<slug>/
  *   Categories       agm_category    shared taxonomy of the record types, no public pages
+ *   Audiences        agm_audience    shared taxonomy of record types (ministries), no public pages
  *   AGM Settings     agm_settings    settings page (AGM Components > Settings)
  *
  * Stage 1 of moving the definitions into the plugin: a pod that already exists in the database
@@ -260,21 +261,6 @@ function agm_schema_phone( $name, $label ) {
 }
 
 /**
- * Choices of a ministry's Audience field, key => label. Also used by the audience filter
- * (includes/component-ministries.php), so the labels are defined once.
- */
-function agm_audience_choices() {
-	return array(
-		'all'      => 'All',
-		'women'    => 'Women',
-		'men'      => 'Men',
-		'youth'    => 'Youth',
-		'kids'     => 'Kids',
-		'families' => 'Families',
-	);
-}
-
-/**
  * Choices of a person's Group field, key => label. Also used by the group filter
  * (includes/component-filter.php), so the labels are defined once.
  */
@@ -396,8 +382,6 @@ function agm_schema() {
 		'supports_thumbnail'  => 1,
 	);
 
-	$audiences = agm_audience_choices();
-
 	// One Back link field per registered record type (ministries, serving teams, people, sermons, ...).
 	$back_links = array();
 	foreach ( agm_record_back_settings() as $setting ) {
@@ -430,7 +414,9 @@ function agm_schema() {
 					'name'   => 'more_fields',
 					'label'  => 'More Fields',
 					'fields' => array(
-						agm_schema_website( 'destination_url', 'Destination URL', true ),
+						array_merge( agm_schema_website( 'destination_url', 'Destination', true ), array(
+							'description' => 'A web address (https://example.org), an email address (name@example.org), a phone number to call (tel:212-555-0100) or to text (sms:212-555-0100). Optional: name@example.org?subject=Hello, sms:212-555-0100?body=HELLO. Calls and texts often do nothing on a computer, so put the number in the label.',
+						) ),
 						agm_schema_text( 'default_label', 'Default Label', true ),
 					),
 				),
@@ -524,9 +510,6 @@ function agm_schema() {
 							'default_value'         => 'ministry',
 							'pick_show_select_text' => 0,
 							'description'           => 'Ministries are listed on the Ministries page, serving teams on the Serve page.',
-						) ),
-						agm_schema_choice_multi( 'audience', 'Audience', $audiences, false, array(
-							'description' => 'Used by the optional audience filter.',
 						) ),
 						agm_schema_subtitle(),
 						agm_schema_text( 'summary', 'Summary', false, array(
@@ -707,6 +690,35 @@ function agm_schema() {
 						) ),
 						array_merge( agm_schema_relationship( 'back_page', 'Back page', 'page' ), array(
 							'description' => 'Optional. The page that Back links of its records go to: records whose first category is this one or one of its children. Empty: the Back link in AGM Settings.',
+						) ),
+					),
+				),
+			),
+		),
+
+		agm_pod_name( 'audience' )  => array(
+			'type'                         => 'taxonomy',
+			'label'                        => 'Audiences',
+			'label_singular'               => 'Audience',
+			'menu_name'                    => 'Audiences',
+			'public'                       => 0,
+			'publicly_queryable'           => 0,
+			'show_ui'                      => 1,
+			'show_in_menu'                 => 0, // Listed under AGM Components by includes/admin-menu.php.
+			'show_in_nav_menus'            => 0,
+			'show_admin_column'            => 1,
+			'hierarchical'                 => 1, // For tick boxes on the record. The list is flat: parents are ignored (includes/audiences.php).
+			'rewrite'                      => 0,
+			'rest_enable'                  => 1,
+			'label_slug_field_description' => 'Used in audience="..." on pages. Changing it breaks pages that name this audience.',
+			'groups'                       => array(
+				array(
+					'name'   => 'more_fields',
+					'label'  => 'Audience details',
+					'fields' => array(
+						agm_schema_number( 'sort_order', 'Sort order', array(
+							'default_value' => 0,
+							'description'   => 'Lowest first: the order of the filter buttons. Ties are ordered by name. Empty counts as 0.',
 						) ),
 					),
 				),

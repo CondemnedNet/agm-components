@@ -22,9 +22,9 @@
 			return;
 		}
 
-		// Which card attribute to read (data-<facet>) and which value matches every button (none, or "all" for audiences).
+		// Which card attribute to read (data-<facet>) and which value, if the facet has one, matches every button.
 		var facet = filter ? filter.getAttribute( 'data-facet' ) || 'audience' : '';
-		var wildcard = filter ? ( filter.hasAttribute( 'data-wildcard' ) ? filter.getAttribute( 'data-wildcard' ) : ( 'audience' === facet ? 'all' : '' ) ) : '';
+		var wildcard = filter ? filter.getAttribute( 'data-wildcard' ) || '' : '';
 		var value = '';
 		var most = moreBar ? step : Infinity;
 

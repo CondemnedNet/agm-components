@@ -15,6 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *     Sermons       (AGM Sermons list)
  *     Series        (the sermon series, a taxonomy)
  *     Categories    (the shared categories of ministries, people and other record types, a taxonomy)
+ *     Audiences     (the audiences of ministries and other record types, a taxonomy)
  *     Settings      (AGM Settings, made by Pods)
  *     Sermon import (includes/sermons-import.php)
  *     Image sizes   (includes/image-sizes.php)
@@ -67,6 +68,10 @@ add_action( 'admin_menu', function () {
 	if ( $category ) {
 		add_submenu_page( AGM_ADMIN_MENU, 'Categories', 'Categories', $category->cap->manage_terms, agm_category_menu_slug() );
 	}
+	$audience = get_taxonomy( agm_pod_name( 'audience' ) );
+	if ( $audience ) {
+		add_submenu_page( AGM_ADMIN_MENU, 'Audiences', 'Audiences', $audience->cap->manage_terms, agm_audience_menu_slug() );
+	}
 	add_submenu_page( AGM_ADMIN_MENU, 'AGM Components: where used', 'Where Used', 'edit_posts', 'agm-where-used', 'agm_usage_render_page' );
 }, 9 );
 
@@ -85,11 +90,18 @@ function agm_category_menu_slug() {
 }
 
 /**
- * While on the Series or Categories screens, keep AGM Components open with that item highlighted.
+ * Menu slug of the Audiences screen; post_type makes its Count links open the ministries list.
+ */
+function agm_audience_menu_slug() {
+	return 'edit-tags.php?taxonomy=' . agm_pod_name( 'audience' ) . '&post_type=' . agm_pod_name( 'ministry' );
+}
+
+/**
+ * While on the Series, Categories or Audiences screens, keep AGM Components open with that item highlighted.
  */
 add_filter( 'parent_file', function ( $parent_file ) {
 	global $taxonomy;
-	if ( isset( $taxonomy ) && in_array( $taxonomy, array( agm_pod_name( 'series' ), agm_pod_name( 'category' ) ), true ) ) {
+	if ( isset( $taxonomy ) && in_array( $taxonomy, array( agm_pod_name( 'series' ), agm_pod_name( 'category' ), agm_pod_name( 'audience' ) ), true ) ) {
 		return AGM_ADMIN_MENU;
 	}
 	return $parent_file;
@@ -101,6 +113,9 @@ add_filter( 'submenu_file', function ( $submenu_file ) {
 	}
 	if ( isset( $taxonomy ) && agm_pod_name( 'category' ) === $taxonomy ) {
 		return agm_category_menu_slug();
+	}
+	if ( isset( $taxonomy ) && agm_pod_name( 'audience' ) === $taxonomy ) {
+		return agm_audience_menu_slug();
 	}
 	return $submenu_file;
 } );
@@ -129,6 +144,7 @@ add_action( 'admin_menu', function () {
 		'edit.php?post_type=' . agm_pod_name( 'sermon' ),
 		agm_series_menu_slug(),
 		agm_category_menu_slug(),
+		agm_audience_menu_slug(),
 		$slug,
 		'agm-sermon-import',
 		'agm-image-sizes',
