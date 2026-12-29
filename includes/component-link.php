@@ -21,7 +21,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  *          it used to be a filled dark button), button-outline and button-brand (= secondary), button-accent (= primary).
  *          emphasis wins when both are given. Where Used lists the links that still use variant.
  * label    optional text override (default: the record's Default Label, then its title)
- * open     same | new-tab | modal   (default same; modal only applies to Church Center URLs)
+ * open     same | new-tab | modal   (default same; modal only applies to Church Center URLs; ignored for
+ *          email, phone and text links)
  * icon     optional icon name, shown inside the link before the label (see agm_icons())
  */
 add_shortcode( 'agm_link', function ( $atts ) {
@@ -52,7 +53,8 @@ add_shortcode( 'agm_link', function ( $atts ) {
  *
  * Returns array( 'url' => '', 'label' => '', 'pod' => Pods|null, 'error' => '' ).
  * 'error' is set (and 'url' empty) when the target cannot be shown; callers pass it to agm_missing().
- * 'url' is ready for an href attribute (callers still escape it with esc_url()).
+ * 'url' is ready for an href attribute (callers still escape it with esc_url()). The address in a
+ * mailto: url is already obfuscated with antispambot().
  */
 function agm_link_target( $atts ) {
 	$atts = wp_parse_args( $atts, array(
@@ -135,9 +137,16 @@ function agm_link_target_from_record( $pod ) {
 		'error' => '',
 	);
 
-	// Remove the Church Center modal parameter if it was stored with the URL. How a link opens
-	// is decided by the placement (the "open" attribute), never by the record.
-	$url = esc_url( remove_query_arg( 'open-in-church-center-modal', agm_field( $pod, 'destination_url' ) ) );
+	$raw = agm_field( $pod, 'destination_url' );
+	if ( agm_link_opens_app( $raw ) ) {
+		// No remove_query_arg() here: it would turn "%20" in a subject or message into "+".
+		$result = agm_link_destination( $raw );
+		$url    = esc_url( agm_link_destination_href( '' === $result['error'] ? $result['value'] : $raw ) );
+	} else {
+		// Remove the Church Center modal parameter if it was stored with the URL. How a link opens
+		// is decided by the placement (the "open" attribute), never by the record.
+		$url = esc_url( remove_query_arg( 'open-in-church-center-modal', $raw ) );
+	}
 	if ( '' === $url ) {
 		$target['error'] = 'link "' . $pod->field( 'post_name' ) . '" has no destination URL';
 		return $target;
@@ -252,6 +261,9 @@ function agm_render_link( $pod_or_target, $args = array() ) {
 
 	$resolved = agm_link_emphasis( $args['emphasis'], $args['variant'] );
 	$open     = agm_allowed( $args['open'], array( 'same', 'new-tab', 'modal' ), 'same' );
+	if ( agm_link_opens_app( $url ) ) {
+		$open = 'same';
+	}
 
 	$classes = array( 'agm-link' );
 	if ( 'inline' === $resolved['variant'] ) {
@@ -291,7 +303,7 @@ function agm_render_link( $pod_or_target, $args = array() ) {
 		esc_attr( implode( ' ', $classes ) ),
 		$url,
 		$attrs,
-		agm_icon( $args['icon'] ) . esc_html( $label ),
+		agm_icon( $args['icon'] ) . agm_obfuscate_emails( esc_html( $label ), $url ),
 		$suffix
 	);
 }

@@ -430,7 +430,9 @@ function agm_schema() {
 					'name'   => 'more_fields',
 					'label'  => 'More Fields',
 					'fields' => array(
-						agm_schema_website( 'destination_url', 'Destination URL', true ),
+						array_merge( agm_schema_website( 'destination_url', 'Destination', true ), array(
+							'description' => 'A web address (https://example.org), an email address (name@example.org), a phone number to call (tel:212-555-0100) or to text (sms:212-555-0100). Optional: name@example.org?subject=Hello, sms:212-555-0100?body=HELLO. Calls and texts often do nothing on a computer, so put the number in the label.',
+						) ),
 						agm_schema_text( 'default_label', 'Default Label', true ),
 					),
 				),

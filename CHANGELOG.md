@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.18.0
+
+### What changes on the live site on install
+
+- A link record now refuses a value that is not an address, instead of turning it into `http://...`. An address that was saved wrongly before (such as `http://example.org/` instead of an email address) must be typed again. ([#32](https://github.com/CondemnedNet/agm-components/issues/32))
+
+### New
+
+- **Link records can hold an email address, a phone number or a text message number**, not only a web address. The field is now called Destination. Email addresses are obfuscated, and these links always open in the same tab. ([#32](https://github.com/CondemnedNet/agm-components/issues/32))
+
 ## 0.17.0
 
 ### What to do after updating
