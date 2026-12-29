@@ -167,8 +167,8 @@ function agm_audience_move_save( $state ) {
 
 /**
  * Creates the former choices as terms and ticks them on the records from their `audience` meta, which is
- * read here only and never changed. Runs on every request until done, one request at a time, and picks up
- * where an interrupted run stopped.
+ * read here only and never changed. Runs on every request until done, one request at a time (the others wait
+ * for it, so their pages have the audiences too), and picks up where an interrupted run stopped.
  */
 function agm_audience_move() {
 	global $wpdb;
@@ -182,8 +182,8 @@ function agm_audience_move() {
 		return;
 	}
 	$lock = 'agm_audience_' . md5( DB_NAME . $wpdb->prefix );
-	if ( '1' !== (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK( %s, 0 )', $lock ) ) ) {
-		return; // Another request is doing it.
+	if ( '1' !== (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK( %s, 5 )', $lock ) ) ) {
+		return; // Another request is still doing it after 5 seconds: this page is not cached (below).
 	}
 	try {
 		// This request read the options before it had the lock: another may have finished since.
@@ -209,6 +209,22 @@ function agm_audience_move() {
 add_action( 'init', 'agm_audience_move', 30 ); // Every request: a visitor must not see a grid without audiences.
 
 /**
+ * While the move is not finished (it failed, or takes longer than the wait), a page may show some of the
+ * audiences only: keep it out of page caches.
+ */
+add_action( 'template_redirect', function () {
+	if ( agm_audience_move_state()['done'] || ! taxonomy_exists( agm_pod_name( 'audience' ) ) || ! post_type_exists( agm_pod_name( 'ministry' ) ) ) {
+		return;
+	}
+	if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+		define( 'DONOTCACHEPAGE', true );
+	}
+	if ( ! headers_sent() ) {
+		nocache_headers();
+	}
+}, 0 );
+
+/**
  * A term already made by the move is skipped, even if it has been renamed or deleted since. An existing
  * term with the slug is used as it is. False when a term could not be made.
  */
@@ -223,6 +239,9 @@ function agm_audience_move_create_terms( &$state ) {
 		$term = get_term_by( 'slug', $slug, $taxonomy ); // Not term_exists(), which also matches names.
 		if ( $term instanceof WP_Term ) {
 			$id = (int) $term->term_id;
+			if ( ! metadata_exists( 'term', $id, 'sort_order' ) ) {
+				update_term_meta( $id, 'sort_order', $order ); // A run stopped between making the term and this.
+			}
 		} else {
 			$made = wp_insert_term( $name, $taxonomy, array( 'slug' => $slug ) );
 			if ( is_wp_error( $made ) ) {
